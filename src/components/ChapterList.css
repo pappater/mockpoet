@@ -148,7 +148,7 @@
 
 .sidebar-diff-tab.active {
   background: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-contrast);
   border-color: var(--accent-color);
 }
 

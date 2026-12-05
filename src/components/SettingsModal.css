@@ -273,7 +273,7 @@
   padding: 8px 16px;
   border-radius: 6px;
   background: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-contrast);
 }
 
 .settings-btn-primary:hover:not(:disabled) {

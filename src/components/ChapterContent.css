@@ -283,7 +283,7 @@
 .pop-chip.active {
   background: var(--accent-color);
   border-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-contrast);
 }
 
 /* Main Reading Sheet */
@@ -759,7 +759,7 @@
   padding: 7px 14px;
   border-radius: 6px;
   background: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-contrast);
   font-size: 0.82rem;
   font-weight: 500;
 }

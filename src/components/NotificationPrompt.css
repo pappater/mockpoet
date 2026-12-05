@@ -58,7 +58,7 @@
 
 .notification-btn-allow {
   background: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-contrast);
 }
 
 .notification-btn-allow:hover {

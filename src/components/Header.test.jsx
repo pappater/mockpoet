@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import Header from './Header';
@@ -7,7 +7,7 @@ describe('Header', () => {
   it('renders floating mockpoet title without section nav clutter', () => {
     render(
       <BrowserRouter>
-        <Header onThemeToggle={() => {}} />
+        <Header />
       </BrowserRouter>
     );
     expect(screen.getByText('mockpoet')).toBeInTheDocument();
@@ -17,7 +17,7 @@ describe('Header', () => {
   it('keeps floating mockpoet title visible at full opacity on scroll', () => {
     render(
       <BrowserRouter>
-        <Header onThemeToggle={() => {}} />
+        <Header />
       </BrowserRouter>
     );
     const leftZone = screen.getByText('mockpoet').closest('.floating-header-left');
@@ -32,63 +32,38 @@ describe('Header', () => {
     fireEvent.scroll(window);
   });
 
-  it('calls onThemeToggle when theme button is clicked', () => {
-    const mockToggle = vi.fn();
+  it('keeps only Hourly Ink on the top right on home page without Tumblr, Settings, or Theme clutter', () => {
     render(
       <BrowserRouter>
-        <Header onThemeToggle={mockToggle} />
+        <Header showBack={false} isHourlyPage={false} />
       </BrowserRouter>
     );
 
-    const themeButton = screen.getByLabelText('Toggle theme');
-    fireEvent.click(themeButton);
-    expect(mockToggle).toHaveBeenCalledTimes(1);
+    const hourlyLink = screen.getByLabelText('Hourly Ink');
+    expect(hourlyLink).toBeInTheDocument();
+    expect(hourlyLink).toHaveAttribute('href', '/hourly');
+
+    expect(screen.queryByLabelText('Follow us on Tumblr')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Open settings')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Toggle theme')).not.toBeInTheDocument();
   });
 
-  it('shows back button when showBack is true', () => {
+  it('shows back button and hides Hourly Ink when showBack is true', () => {
     render(
       <BrowserRouter>
-        <Header onThemeToggle={() => {}} showBack={true} />
+        <Header showBack={true} />
       </BrowserRouter>
     );
     expect(screen.getByLabelText('Back to Home')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Hourly Ink')).not.toBeInTheDocument();
   });
 
   it('shows menu button when showMenu is true', () => {
     render(
       <BrowserRouter>
-        <Header onThemeToggle={() => {}} showMenu={true} />
+        <Header showBack={true} showMenu={true} />
       </BrowserRouter>
     );
     expect(screen.getByLabelText('Toggle chapter list')).toBeInTheDocument();
-  });
-
-  it('shows Tumblr icon on home page and omits Twitter', () => {
-    render(
-      <BrowserRouter>
-        <Header onThemeToggle={() => {}} showBack={false} />
-      </BrowserRouter>
-    );
-    expect(screen.getByLabelText('Follow us on Tumblr')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Follow us on Twitter')).not.toBeInTheDocument();
-  });
-
-  it('hides Tumblr icon and Hourly Ink trigger on reader or hourly page (showBack is true)', () => {
-    render(
-      <BrowserRouter>
-        <Header onThemeToggle={() => {}} showBack={true} />
-      </BrowserRouter>
-    );
-    expect(screen.queryByLabelText('Follow us on Tumblr')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Hourly Ink wire')).not.toBeInTheDocument();
-  });
-
-  it('shows Hourly Ink wire trigger on home page', () => {
-    render(
-      <BrowserRouter>
-        <Header onThemeToggle={() => {}} showBack={false} isHourlyPage={false} />
-      </BrowserRouter>
-    );
-    expect(screen.getByLabelText('Hourly Ink wire')).toHaveAttribute('href', '/hourly');
   });
 });

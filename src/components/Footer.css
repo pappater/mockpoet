@@ -2,11 +2,11 @@
   border-top: 1px solid var(--border-color);
   color: var(--muted-color);
   margin-top: 56px;
-  padding: 24px 20px 40px;
+  padding: 24px 20px 44px;
 }
 
 .footer-inner {
-  max-width: 740px;
+  max-width: 780px;
   margin: 0 auto;
   display: flex;
   justify-content: space-between;
@@ -17,31 +17,41 @@
 
 .footer-wordmark {
   font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 500;
+  font-size: 1.15rem;
+  font-weight: 600;
   color: var(--primary-color);
 }
 
-.footer-right-group {
+.footer-utility-club {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 14px;
 }
 
-.footer-links-row {
+.footer-club-item,
+.footer-club-btn {
   font-family: var(--font-sans);
   font-size: 0.84rem;
-  color: var(--muted-color);
-}
-
-.footer-link {
-  color: var(--accent-color);
   font-weight: 500;
+  color: var(--secondary-color);
+  padding: 4px 2px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.footer-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.footer-club-item:hover,
+.footer-club-btn:hover {
+  color: var(--primary-color);
+}
+
+.footer-user-avatar {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .footer-secret-fleuron {
@@ -55,6 +65,6 @@
 
 .footer-secret-fleuron:hover {
   opacity: 1;
-  color: var(--accent-color);
+  color: var(--primary-color);
   transform: rotate(-12deg) scale(1.1);
 }

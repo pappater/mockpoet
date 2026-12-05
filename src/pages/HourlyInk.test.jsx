@@ -15,7 +15,7 @@ describe('HourlyInk', () => {
     expect(works.some((w) => w.key === 'hourly_ink')).toBe(false);
   });
 
-  it('shows calm waiting state when no hourly poems have landed yet', async () => {
+  it('shows calm waiting state without Tumblr or Gist links when empty', async () => {
     vi.spyOn(api, 'fetchChaptersData').mockResolvedValue({
       novel_title: 'Hourly Ink',
       total_chapters: 0,
@@ -32,10 +32,11 @@ describe('HourlyInk', () => {
     await waitFor(() => {
       expect(screen.getByText('Fresh ink on the hour.')).toBeInTheDocument();
     });
-    expect(screen.getByText(/Visit @mockpoet on Tumblr/)).toBeInTheDocument();
+    expect(screen.queryByText(/Tumblr/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Gist/i)).not.toBeInTheDocument();
   });
 
-  it('displays the newest poem first and allows switching archive dispatches', async () => {
+  it('displays the newest poem in reader mode with metadata and dispatches below, without Tumblr or Gist links', async () => {
     vi.spyOn(api, 'fetchChaptersData').mockResolvedValue({
       novel_title: 'Hourly Ink',
       total_chapters: 2,
@@ -81,6 +82,10 @@ describe('HourlyInk', () => {
       expect(screen.getByRole('heading', { name: 'Rain on Glass' })).toBeInTheDocument();
       expect(screen.getByText(/Two lines of rain stay warm/)).toBeInTheDocument();
     });
+
+    expect(screen.queryByText(/Tumblr/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Gist/i)).not.toBeInTheDocument();
+    expect(screen.getByText('Recent Dispatches')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /First Bell/i }));
 

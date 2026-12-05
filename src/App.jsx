@@ -76,10 +76,6 @@ function AppContent() {
     <>
       <NotificationPrompt />
       <Header
-        theme={theme}
-        user={user}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-        onThemeToggle={toggleTheme}
         onEasterEggTrigger={() => setIsMuseOpen(true)}
         showBack={isReaderPage || isHourlyPage}
         showMenu={isReaderPage}
@@ -96,7 +92,14 @@ function AppContent() {
         <Route path="/reader/:novelKey" element={<Reader />} />
         <Route path="/reader" element={<Reader />} />
       </Routes>
-      <Footer isReaderPage={isReaderPage} onEasterEggTrigger={() => setIsMuseOpen(true)} />
+      <Footer
+        isReaderPage={isReaderPage || isHourlyPage}
+        theme={theme}
+        user={user}
+        onThemeToggle={toggleTheme}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        onEasterEggTrigger={() => setIsMuseOpen(true)}
+      />
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}

@@ -61,13 +61,13 @@
   padding: 9px 18px;
   border-radius: 6px;
   background: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-contrast);
   white-space: nowrap;
 }
 
 .btn-primary:hover {
   background: var(--accent-hover);
-  color: #ffffff;
+  color: var(--accent-contrast);
 }
 
 .btn-text-action {
