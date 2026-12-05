@@ -3,12 +3,12 @@
   "genre": "Drama",
   "subgenre": "Mystery Drama",
   "difficulty": "medium",
-  "update_frequency": "Updated daily (2 of 12 scenes)",
-  "total_chapters": 2,
+  "update_frequency": "Updated daily (3 of 12 scenes)",
   "planned_chapters": 12,
-  "last_updated": "2026-12-05 21:13:05 UTC",
-  "gist_id": "c7708d673376868fb0306ae83cfc90fc",
+  "last_updated": "2026-12-05 22:57:37 UTC",
   "completed": false,
+  "total_chapters": 3,
+  "gist_id": "c7708d673376868fb0306ae83cfc90fc",
   "chapters": [
     {
       "chapter": 1,
@@ -29,6 +29,16 @@
       "gist_url": "https://gist.github.com/c7708d673376868fb0306ae83cfc90fc#act_1_scene_02.md",
       "chapter_name": "Act 1, Scene 2: The Platform Ticket",
       "published_date": "2026-11-13 17:00:00 UTC"
+    },
+    {
+      "chapter": 3,
+      "act": 1,
+      "scene": 3,
+      "filename": "act_1_scene_03.md",
+      "url": "https://gist.githubusercontent.com/pappater/c7708d673376868fb0306ae83cfc90fc/raw/d51397279533f8fe4a9f613189faad48f31f1f6a/act_1_scene_03.md",
+      "gist_url": "https://gist.github.com/c7708d673376868fb0306ae83cfc90fc#act_1_scene_03.md",
+      "chapter_name": "Act 1, Scene 3: Two Keys in Brass",
+      "published_date": "2026-12-05 22:57:37 UTC"
     }
   ]
 }
