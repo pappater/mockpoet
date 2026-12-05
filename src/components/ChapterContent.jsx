@@ -529,8 +529,8 @@ export default function ChapterContent({
                       <span className="pop-label">Typeface</span>
                       <div className="pop-btn-row">
                         {[
-                          { key: 'serif', label: 'Lora' },
-                          { key: 'classic', label: 'Display' },
+                          { key: 'serif', label: 'Serif' },
+                          { key: 'classic', label: 'Book' },
                           { key: 'sans', label: 'Sans' },
                         ].map((f) => (
                           <button

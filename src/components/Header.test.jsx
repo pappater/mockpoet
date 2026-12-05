@@ -4,16 +4,32 @@ import { BrowserRouter } from 'react-router-dom';
 import Header from './Header';
 
 describe('Header', () => {
-  it('renders title and section nav links on home', () => {
+  it('renders floating mockpoet title without section nav clutter', () => {
     render(
       <BrowserRouter>
         <Header onThemeToggle={() => {}} />
       </BrowserRouter>
     );
     expect(screen.getByText('mockpoet')).toBeInTheDocument();
-    expect(screen.getByText('Novels')).toBeInTheDocument();
-    expect(screen.getByText('Essays')).toBeInTheDocument();
-    expect(screen.getByText('Drama')).toBeInTheDocument();
+    expect(screen.queryByText('Novels')).not.toBeInTheDocument();
+  });
+
+  it('keeps floating mockpoet title visible at full opacity on scroll', () => {
+    render(
+      <BrowserRouter>
+        <Header onThemeToggle={() => {}} />
+      </BrowserRouter>
+    );
+    const leftZone = screen.getByText('mockpoet').closest('.floating-header-left');
+    expect(leftZone).toBeInTheDocument();
+    expect(leftZone.style.opacity).not.toBe('0');
+
+    Object.defineProperty(window, 'scrollY', { value: 160, writable: true });
+    fireEvent.scroll(window);
+    expect(leftZone.style.opacity).not.toBe('0');
+
+    Object.defineProperty(window, 'scrollY', { value: 0, writable: true });
+    fireEvent.scroll(window);
   });
 
   it('calls onThemeToggle when theme button is clicked', () => {
@@ -57,12 +73,22 @@ describe('Header', () => {
     expect(screen.queryByLabelText('Follow us on Twitter')).not.toBeInTheDocument();
   });
 
-  it('hides Tumblr icon on reader page (showBack is true)', () => {
+  it('hides Tumblr icon and Hourly Ink trigger on reader or hourly page (showBack is true)', () => {
     render(
       <BrowserRouter>
         <Header onThemeToggle={() => {}} showBack={true} />
       </BrowserRouter>
     );
     expect(screen.queryByLabelText('Follow us on Tumblr')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Hourly Ink wire')).not.toBeInTheDocument();
+  });
+
+  it('shows Hourly Ink wire trigger on home page', () => {
+    render(
+      <BrowserRouter>
+        <Header onThemeToggle={() => {}} showBack={false} isHourlyPage={false} />
+      </BrowserRouter>
+    );
+    expect(screen.getByLabelText('Hourly Ink wire')).toHaveAttribute('href', '/hourly');
   });
 });

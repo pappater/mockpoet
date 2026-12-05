@@ -38,6 +38,7 @@ jobs:
           CLOCKMAKERS_ALIBI_GIST_ID: ${{ secrets.CLOCKMAKERS_ALIBI_GIST_ID }}
           MONSOON_STREET_GIST_ID: ${{ secrets.MONSOON_STREET_GIST_ID }}
           POCKET_WISDOM_GIST_ID: ${{ secrets.POCKET_WISDOM_GIST_ID }}
+          TUMBLR_POETRY_GIST_ID: ${{ secrets.TUMBLR_POETRY_GIST_ID }}
         run: |
           python scripts/sync_all_gists.py
 

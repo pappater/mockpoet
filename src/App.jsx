@@ -1,14 +1,18 @@
-import { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import NotificationPrompt from './components/NotificationPrompt';
 import SettingsModal from './components/SettingsModal';
+import SecretMuseModal from './components/SecretMuseModal';
 import Home from './pages/Home';
 import Reader from './pages/Reader';
+import HourlyInk from './pages/HourlyInk';
 import { useTheme } from './hooks/useTheme';
 import { initAuth } from './services/authService';
 import { initializeNotificationPolling } from './services/notificationService';
+import { getAvailableNovels, fetchChaptersData } from './services/api';
+import { getChapterSlug } from './utils/slugify';
 
 function getRouterBasename() {
   const base = import.meta.env.BASE_URL || '/';
@@ -19,9 +23,13 @@ function getRouterBasename() {
 function AppContent() {
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
+  const navigate = useNavigate();
   const isReaderPage = location.pathname.startsWith('/reader');
+  const isHourlyPage = location.pathname.startsWith('/hourly');
   const [user, setUser] = useState(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isMuseOpen, setIsMuseOpen] = useState(false);
+  const secretBufferRef = useRef('');
 
   useEffect(() => {
     const unsubscribe = initAuth(({ user: authUser }) => {
@@ -33,6 +41,37 @@ function AppContent() {
     };
   }, []);
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
+      const next = (secretBufferRef.current + e.key.toLowerCase()).slice(-8);
+      secretBufferRef.current = next;
+      if (next.endsWith('muse')) {
+        secretBufferRef.current = '';
+        setIsMuseOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleOpenRandomFromEgg = async () => {
+    try {
+      const novels = getAvailableNovels();
+      if (!novels.length) return;
+      const picked = novels[Math.floor(Math.random() * novels.length)];
+      const data = await fetchChaptersData(picked.key);
+      if (data?.chapters?.length) {
+        const ch = data.chapters[Math.floor(Math.random() * data.chapters.length)];
+        sessionStorage.setItem('selectedNovel', picked.key);
+        navigate(`/reader/${picked.key}/${getChapterSlug(ch)}`);
+      }
+    } catch {
+      // ignore fallback
+    }
+  };
+
   return (
     <>
       <NotificationPrompt />
@@ -41,8 +80,10 @@ function AppContent() {
         user={user}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onThemeToggle={toggleTheme}
-        showBack={isReaderPage}
+        onEasterEggTrigger={() => setIsMuseOpen(true)}
+        showBack={isReaderPage || isHourlyPage}
         showMenu={isReaderPage}
+        isHourlyPage={isHourlyPage}
         onMenuToggle={() => {
           const event = new CustomEvent('toggleChapterList');
           window.dispatchEvent(event);
@@ -50,15 +91,22 @@ function AppContent() {
       />
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/hourly" element={<HourlyInk />} />
         <Route path="/reader/:novelKey/:chapterSlug" element={<Reader />} />
         <Route path="/reader/:novelKey" element={<Reader />} />
         <Route path="/reader" element={<Reader />} />
       </Routes>
-      <Footer isReaderPage={isReaderPage} />
+      <Footer isReaderPage={isReaderPage} onEasterEggTrigger={() => setIsMuseOpen(true)} />
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         user={user}
+      />
+      <SecretMuseModal
+        isOpen={isMuseOpen}
+        onClose={() => setIsMuseOpen(false)}
+        onRandomRead={handleOpenRandomFromEgg}
+        onOpenHourly={() => navigate('/hourly')}
       />
     </>
   );

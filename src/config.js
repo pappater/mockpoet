@@ -183,6 +183,17 @@ export const CONFIG = {
       localPath: 'docs/pocket-wisdom',
       type: 'quotes',
       language: 'English & Tamil'
+    },
+    hourly_ink: {
+      title: "Hourly Ink",
+      description: "An hourly wire of original poems posted live to Tumblr and archived to Gist.",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/tumblr-poems',
+      type: 'poems',
+      hiddenFromCatalog: true
     }
   },
 

@@ -154,6 +154,16 @@ const CONFIG = {
       },
       localPath: 'docs/farce-drama',
       type: 'drama'
+    },
+    hourly_ink: {
+      title: "Hourly Ink",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/tumblr-poems',
+      type: 'poems',
+      hiddenFromCatalog: true
     }
   },
 

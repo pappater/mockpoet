@@ -1,23 +1,21 @@
 .tumblr-icon-button {
   background: transparent;
-  border: 1px solid var(--border-color);
   border-radius: 6px;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.16s ease, color 0.16s ease;
   padding: 0;
-  color: var(--primary-color);
+  color: var(--secondary-color);
   flex-shrink: 0;
 }
 
 .tumblr-icon-button:hover {
   background: var(--surface-color);
-  border-color: var(--accent-color);
-  color: var(--accent-color);
+  color: var(--primary-color);
 }
 
 .tumblr-icon {

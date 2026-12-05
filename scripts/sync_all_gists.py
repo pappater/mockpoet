@@ -87,6 +87,14 @@ COLLECTIONS = [
         "ensure_ascii": False,
         "extra_files": [],
     },
+    {
+        "slug": "tumblr-poems",
+        "config_key": "hourly_ink",
+        "env_var": "TUMBLR_POETRY_GIST_ID",
+        "file_prefix": "poem_",
+        "ensure_ascii": True,
+        "extra_files": [],
+    },
 ]
 
 

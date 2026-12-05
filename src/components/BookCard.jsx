@@ -13,10 +13,8 @@ export default function BookCard({
   isEssays = false,
   isDrama = false,
   isQuotes = false,
-  subgenre = null,
   language = 'English',
   completed = false,
-  updateFrequency = 'Updated periodically',
   progressCount = 0,
 }) {
   const navigate = useNavigate();
@@ -67,64 +65,43 @@ export default function BookCard({
       role="button"
       aria-label={`Open ${title}`}
     >
-      <div className="book-card-top">
-        <div className="book-card-kicker">
-          {subgenre && <span className="book-kicker-text">{subgenre}</span>}
-          {language && language !== 'English' && (
-            <>
-              <span className="kicker-dot" aria-hidden="true">·</span>
-              <span className="book-kicker-lang">{language}</span>
-            </>
-          )}
-        </div>
-
+      <div className="book-card-header-row">
+        <h3 className="book-card-title">{title}</h3>
         <span className={`book-status-label ${completed ? 'status-complete' : 'status-ongoing'}`}>
-          {completed ? (
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-          ) : (
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <polyline points="12 7 12 12 15 14" />
-            </svg>
-          )}
           {completed ? 'Completed' : 'Ongoing'}
         </span>
       </div>
 
-      <h3 className="book-card-title">{title}</h3>
-
       {description && <p className="book-card-description">{description}</p>}
 
-      <div className="book-card-footer">
-        <div className="book-card-meta-row">
-          <span className="book-card-chapters">{contentLabel}</span>
-          {plannedChapters && !completed && (
-            <>
-              <span className="kicker-dot" aria-hidden="true">·</span>
-              <span className="book-card-planned">{chapters} / {plannedChapters} planned</span>
-            </>
-          )}
-        </div>
-
-        <div className="book-card-submeta">
-          <span>{updateFrequency}</span>
-          <span className="kicker-dot" aria-hidden="true">·</span>
-          <span>Last updated: {formattedDate}</span>
-        </div>
-
-        {progressCount > 0 && (
-          <div className="book-card-progress" aria-label={`Read ${progressCount} of ${chapters}`}>
-            <div className="book-progress-track">
-              <div className="book-progress-fill" style={{ width: `${progressPct}%` }} />
-            </div>
-            <span className="book-progress-label">
-              {progressCount} of {chapters} read
-            </span>
-          </div>
+      <div className="book-card-meta-row">
+        <span>{contentLabel}</span>
+        {plannedChapters && !completed && (
+          <>
+            <span className="kicker-dot" aria-hidden="true">·</span>
+            <span>{chapters} / {plannedChapters} planned</span>
+          </>
         )}
+        {language && language !== 'English' && (
+          <>
+            <span className="kicker-dot" aria-hidden="true">·</span>
+            <span className="book-kicker-lang">{language}</span>
+          </>
+        )}
+        <span className="kicker-dot" aria-hidden="true">·</span>
+        <span>Last updated: {formattedDate}</span>
       </div>
+
+      {progressCount > 0 && (
+        <div className="book-card-progress" aria-label={`Read ${progressCount} of ${chapters}`}>
+          <div className="book-progress-track">
+            <div className="book-progress-fill" style={{ width: `${progressPct}%` }} />
+          </div>
+          <span className="book-progress-label">
+            {progressCount} of {chapters} read
+          </span>
+        </div>
+      )}
     </article>
   );
 }

@@ -1,58 +1,64 @@
-import { Link } from 'react-router-dom';
+import { useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import TumblrIcon from './TumblrIcon';
 import './Header.css';
-
-const NAV_SECTIONS = [
-  { id: 'section-novel', label: 'Novels' },
-  { id: 'section-short_stories', label: 'Short Stories' },
-  { id: 'section-poems', label: 'Poetry' },
-  { id: 'section-essays', label: 'Essays' },
-  { id: 'section-drama', label: 'Drama' },
-  { id: 'section-quotes', label: 'Quotes' },
-];
 
 export default function Header({
   theme = 'light',
   user = null,
   onOpenSettings,
   onThemeToggle,
+  onEasterEggTrigger,
   showBack = false,
   showMenu = false,
+  isHourlyPage = false,
   onMenuToggle,
 }) {
-  const scrollToSection = (sectionId) => {
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const location = useLocation();
+  const clickCountRef = useRef(0);
+  const clickTimerRef = useRef(null);
+
+  const handleBrandClick = () => {
+    if (location.pathname !== '/' || !onEasterEggTrigger) return;
+    clickCountRef.current += 1;
+    clearTimeout(clickTimerRef.current);
+    if (clickCountRef.current >= 5) {
+      clickCountRef.current = 0;
+      onEasterEggTrigger();
+      return;
     }
+    clickTimerRef.current = setTimeout(() => {
+      clickCountRef.current = 0;
+    }, 1500);
   };
 
   return (
     <header className="floating-header">
       <div className="floating-header-inner">
         <div className="floating-header-left">
-          <Link to="/" className="floating-title">mockpoet</Link>
+          <Link to="/" className="floating-title" onClick={handleBrandClick}>
+            mockpoet
+          </Link>
         </div>
-
-        {!showBack && (
-          <nav className="header-nav" aria-label="Literary sections">
-            {NAV_SECTIONS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="header-nav-link"
-                onClick={() => scrollToSection(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-        )}
 
         <div className="floating-header-right">
           {showBack && (
             <Link to="/" className="back-link" aria-label="Back to Home">
               ← Library
+            </Link>
+          )}
+          {!showBack && !isHourlyPage && (
+            <Link
+              to="/hourly"
+              className="hourly-wire-trigger"
+              aria-label="Hourly Ink wire"
+              title="Hourly Ink — check hourly Tumblr poems"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <polyline points="12 7 12 12 15.5 14" />
+              </svg>
+              <span className="hourly-wire-dot" aria-hidden="true" />
             </Link>
           )}
           {!showBack && <TumblrIcon />}
@@ -80,7 +86,7 @@ export default function Header({
             onClick={onThemeToggle}
             className="theme-toggle"
             aria-label="Toggle theme"
-            title={theme === 'dark' ? 'Switch to Warm Paper theme' : 'Switch to Deep Ink theme'}
+            title={theme === 'dark' ? 'Switch to Light theme' : 'Switch to Dark theme'}
           >
             {theme === 'dark' ? (
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

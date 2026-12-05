@@ -52,13 +52,15 @@ export function getAvailableNovels() {
       type: 'novel',
     }];
   }
-  return Object.keys(CONFIG.novels).map(key => ({
-    key,
-    title: CONFIG.novels[key].title,
-    description: CONFIG.novels[key].description || '',
-    type: CONFIG.novels[key].type || 'novel',
-    language: CONFIG.novels[key].language || 'English',
-  }));
+  return Object.keys(CONFIG.novels)
+    .filter(key => !CONFIG.novels[key].hiddenFromCatalog)
+    .map(key => ({
+      key,
+      title: CONFIG.novels[key].title,
+      description: CONFIG.novels[key].description || '',
+      type: CONFIG.novels[key].type || 'novel',
+      language: CONFIG.novels[key].language || 'English',
+    }));
 }
 
 /**

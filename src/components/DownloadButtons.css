@@ -7,7 +7,7 @@
 
 .download-buttons {
   display: flex;
-  gap: 5px;
+  gap: 2px;
   flex-wrap: wrap;
   justify-content: flex-end;
 }
@@ -16,28 +16,25 @@
   font-family: var(--font-mono);
   font-size: 0.7rem;
   font-weight: 500;
-  padding: 4px 8px;
+  padding: 5px 7px;
   border-radius: 5px;
-  border: 1px solid var(--border-color);
-  background: var(--surface-elevated);
-  color: var(--secondary-color);
+  background: transparent;
+  color: var(--reader-muted, var(--muted-color));
   white-space: nowrap;
 }
 
 .download-button.download-kindle {
-  border-color: var(--accent-color);
   color: var(--accent-color);
   font-weight: 600;
 }
 
 .download-button:hover:not(:disabled) {
-  border-color: var(--accent-color);
-  background: var(--accent-tint);
+  background: var(--reader-surface, var(--surface-color));
   color: var(--accent-color);
 }
 
 .download-button:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: wait;
 }
 

@@ -16,6 +16,7 @@ on:
       - "Daily Pocket Wisdom Generator"
       - "Sync All Seed Data to Gists"
       - "Twitter Poem Bot"
+      - "Tumblr Poem Bot"
     types:
       - completed
 

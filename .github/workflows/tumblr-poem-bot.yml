@@ -4,35 +4,41 @@ on:
   # Run every hour
   schedule:
     - cron: '0 * * * *'
-  
+
   # Allow manual triggering
   workflow_dispatch:
+
+concurrency:
+  group: mockpoet-repo-write
+  cancel-in-progress: false
 
 jobs:
   post-poem:
     runs-on: ubuntu-latest
-    
+
     permissions:
-      contents: read
-    
+      contents: write
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r scripts/tumblr-poem-bot/requirements.txt
-      
-      - name: Generate and post poem to Tumblr
+
+      - name: Generate, post to Tumblr, and archive to Gist
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-2.5-flash
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          TUMBLR_POETRY_GIST_ID: ${{ secrets.TUMBLR_POETRY_GIST_ID }}
           TUMBLR_CONSUMER_KEY: ${{ secrets.TUMBLR_CONSUMER_KEY }}
           TUMBLR_CONSUMER_SECRET: ${{ secrets.TUMBLR_CONSUMER_SECRET }}
           TUMBLR_OAUTH_TOKEN: ${{ secrets.TUMBLR_OAUTH_TOKEN }}
@@ -40,3 +46,27 @@ jobs:
           TUMBLR_BLOG_NAME: ${{ secrets.TUMBLR_BLOG_NAME }}
         run: |
           python scripts/tumblr-poem-bot/tumblr_poem_bot.py
+
+      - name: Sync catalog to public folder
+        run: |
+          mkdir -p public/docs/tumblr-poems
+          cp docs/tumblr-poems/chapters.json public/docs/tumblr-poems/chapters.json
+
+      - name: Commit and push updated catalog
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add docs/tumblr-poems/ public/docs/tumblr-poems/ src/config.js config.js
+          if ! git diff --staged --quiet; then
+            git commit -m "Update Hourly Ink (Tumblr Poetry) catalog & Gist sync"
+            for attempt in 1 2 3; do
+              git push && break
+              git pull --rebase -X theirs origin main || {
+                git rebase --abort || true
+                git fetch origin main
+                git reset --soft origin/main
+                git add docs/tumblr-poems/ public/docs/tumblr-poems/ src/config.js config.js
+                git diff --staged --quiet || git commit -m "Update Hourly Ink (Tumblr Poetry) catalog & Gist sync"
+              }
+            done
+          fi
