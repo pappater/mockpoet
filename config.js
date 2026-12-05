@@ -60,7 +60,7 @@ const CONFIG = {
       title: "The Paper Lantern",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'df89c0f6cab9fa9f899cfdfdce730c79'
       },
       localPath: 'docs/paper-lantern',
       type: 'short_stories'
@@ -78,7 +78,7 @@ const CONFIG = {
       title: "Salt & Amber",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'a6d1d75647e261d3c71ad9b3ef9defcb'
       },
       localPath: 'docs/salt-and-amber',
       type: 'poems'
@@ -87,7 +87,7 @@ const CONFIG = {
       title: "காற்றில் கலந்த கவிதை (Tamil Poetry)",
       gist: {
         username: 'pappater',
-        id: ''
+        id: '010a1b677a803e4b158eedee887102b0'
       },
       localPath: 'docs/tamil-poetry',
       type: 'poems'
@@ -123,7 +123,7 @@ const CONFIG = {
       title: "The Curious Ledger",
       gist: {
         username: 'pappater',
-        id: ''
+        id: '432d971dd0ae285eb95d6a3617a33b23'
       },
       localPath: 'docs/curious-ledger',
       type: 'essays'
@@ -132,7 +132,7 @@ const CONFIG = {
       title: "The Clockmaker's Alibi",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'c7708d673376868fb0306ae83cfc90fc'
       },
       localPath: 'docs/clockmakers-alibi',
       type: 'drama'
@@ -141,7 +141,7 @@ const CONFIG = {
       title: "Glass Houses on Monsoon Street",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'c2e60a58858e2b82096478f58a57fe4d'
       },
       localPath: 'docs/monsoon-street',
       type: 'drama'

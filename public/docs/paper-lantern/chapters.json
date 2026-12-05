@@ -5,15 +5,15 @@
   "difficulty": "medium",
   "update_frequency": "Updated daily",
   "total_chapters": 3,
-  "last_updated": "2026-11-13 13:00:00 UTC",
-  "gist_id": "",
+  "last_updated": "2026-12-05 21:12:57 UTC",
+  "gist_id": "df89c0f6cab9fa9f899cfdfdce730c79",
   "completed": false,
   "chapters": [
     {
       "chapter": 1,
       "filename": "story_001.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/df89c0f6cab9fa9f899cfdfdce730c79/raw/484033824f267bc8aab8752176cead2eb3fff844/story_001.md",
+      "gist_url": "https://gist.github.com/df89c0f6cab9fa9f899cfdfdce730c79#story_001.md",
       "chapter_name": "The Cartographer of Fog",
       "author_style": "Italo Calvino",
       "published_date": "2026-11-11 13:00:00 UTC"
@@ -21,8 +21,8 @@
     {
       "chapter": 2,
       "filename": "story_002.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/df89c0f6cab9fa9f899cfdfdce730c79/raw/4cc9a6dd66616fbb3de0fc82bececd598b291acd/story_002.md",
+      "gist_url": "https://gist.github.com/df89c0f6cab9fa9f899cfdfdce730c79#story_002.md",
       "chapter_name": "The Second Key on the Ring",
       "author_style": "Anton Chekhov",
       "published_date": "2026-11-12 13:00:00 UTC"
@@ -30,8 +30,8 @@
     {
       "chapter": 3,
       "filename": "story_003.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/df89c0f6cab9fa9f899cfdfdce730c79/raw/fa2a1450d4941285b80abf2412d1d43b7b7c51b6/story_003.md",
+      "gist_url": "https://gist.github.com/df89c0f6cab9fa9f899cfdfdce730c79#story_003.md",
       "chapter_name": "Postcards from an Unbuilt Station",
       "author_style": "Jhumpa Lahiri",
       "published_date": "2026-11-13 13:00:00 UTC"

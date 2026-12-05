@@ -6,15 +6,15 @@
   "difficulty": "medium",
   "update_frequency": "Updated daily",
   "total_chapters": 5,
-  "last_updated": "2026-11-13 15:00:00 UTC",
-  "gist_id": "",
+  "last_updated": "2026-12-05 21:12:50 UTC",
+  "gist_id": "010a1b677a803e4b158eedee887102b0",
   "completed": false,
   "chapters": [
     {
       "chapter": 1,
       "filename": "poem_001.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/010a1b677a803e4b158eedee887102b0/raw/9a07ce329549913af14d944a7f948425887b0511/poem_001.md",
+      "gist_url": "https://gist.github.com/010a1b677a803e4b158eedee887102b0#poem_001.md",
       "chapter_name": "மழைக் குறிஞ்சி",
       "poetry_type": "சங்க இலக்கியம் - குறிஞ்சித் திணை (Sangam Kurinji)",
       "published_date": "2026-11-09 15:00:00 UTC"
@@ -22,8 +22,8 @@
     {
       "chapter": 2,
       "filename": "poem_002.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/010a1b677a803e4b158eedee887102b0/raw/9ffe6af4215547a699d7ccc2e91adc060e1c125d/poem_002.md",
+      "gist_url": "https://gist.github.com/010a1b677a803e4b158eedee887102b0#poem_002.md",
       "chapter_name": "அஞ்சா நெஞ்சின் வெளிச்சம்",
       "poetry_type": "மகாகவி பாரதியார் நடை (Bharathiyar Style)",
       "published_date": "2026-11-10 15:00:00 UTC"
@@ -31,8 +31,8 @@
     {
       "chapter": 3,
       "filename": "poem_003.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/010a1b677a803e4b158eedee887102b0/raw/701d9e071bab3f1c73702a21bc7ef86afac2c50e/poem_003.md",
+      "gist_url": "https://gist.github.com/010a1b677a803e4b158eedee887102b0#poem_003.md",
       "chapter_name": "நெய்தல் நிலத்துப் படகு",
       "poetry_type": "சங்க இலக்கியம் - நெய்தல் திணை (Sangam Neythal)",
       "published_date": "2026-11-11 15:00:00 UTC"
@@ -40,8 +40,8 @@
     {
       "chapter": 4,
       "filename": "poem_004.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/010a1b677a803e4b158eedee887102b0/raw/3d8f98850ef0b32ebe792557bdd0e09d70610ac1/poem_004.md",
+      "gist_url": "https://gist.github.com/010a1b677a803e4b158eedee887102b0#poem_004.md",
       "chapter_name": "அகல் விளக்கின் மௌனம்",
       "poetry_type": "நவீன புதுக்கவிதை (Modern Tamil Pudukkavithai)",
       "published_date": "2026-11-12 15:00:00 UTC"
@@ -49,8 +49,8 @@
     {
       "chapter": 5,
       "filename": "poem_005.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/010a1b677a803e4b158eedee887102b0/raw/9c2e4fb06dfec71dffc355aa9d2283b69c063f0b/poem_005.md",
+      "gist_url": "https://gist.github.com/010a1b677a803e4b158eedee887102b0#poem_005.md",
       "chapter_name": "சிறு துளி வெண்பா",
       "poetry_type": "திருக்குறள் / வெண்பா (Classical Couplet & Haiku)",
       "published_date": "2026-11-13 15:00:00 UTC"

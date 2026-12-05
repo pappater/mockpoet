@@ -67,7 +67,7 @@ export const CONFIG = {
       description: "Daily literary short stories in the spirit of Borges, Chekhov, Calvino, and Lahiri.",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'df89c0f6cab9fa9f899cfdfdce730c79'
       },
       localPath: 'docs/paper-lantern',
       type: 'short_stories'
@@ -87,7 +87,7 @@ export const CONFIG = {
       description: "A daily English verse collection exploring memory, nature, and lyric craft.",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'a6d1d75647e261d3c71ad9b3ef9defcb'
       },
       localPath: 'docs/salt-and-amber',
       type: 'poems'
@@ -97,7 +97,7 @@ export const CONFIG = {
       description: "Daily Tamil poetry spanning Sangam landscapes, Venba couplets, and modern Pudukkavithai.",
       gist: {
         username: 'pappater',
-        id: ''
+        id: '010a1b677a803e4b158eedee887102b0'
       },
       localPath: 'docs/tamil-poetry',
       type: 'poems',
@@ -138,7 +138,7 @@ export const CONFIG = {
       description: "Daily reflective essays randomly generated at Low, Medium, and High reading difficulty.",
       gist: {
         username: 'pappater',
-        id: ''
+        id: '432d971dd0ae285eb95d6a3617a33b23'
       },
       localPath: 'docs/curious-ledger',
       type: 'essays'
@@ -148,7 +148,7 @@ export const CONFIG = {
       description: "Ongoing 3-act chamber mystery at a fog-bound railway station, updating daily until finale.",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'c7708d673376868fb0306ae83cfc90fc'
       },
       localPath: 'docs/clockmakers-alibi',
       type: 'drama'
@@ -158,7 +158,7 @@ export const CONFIG = {
       description: "Ongoing 3-act family tragicomedy in a rain-swept Chennai courtyard, updating daily until finale.",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'c2e60a58858e2b82096478f58a57fe4d'
       },
       localPath: 'docs/monsoon-street',
       type: 'drama'
@@ -178,7 +178,7 @@ export const CONFIG = {
       description: "Daily bilingual aphorisms, Tamil couplets, and short contemplative reflections.",
       gist: {
         username: 'pappater',
-        id: ''
+        id: '84a9de0a64311bbf4801818391fcb3d2'
       },
       localPath: 'docs/pocket-wisdom',
       type: 'quotes',

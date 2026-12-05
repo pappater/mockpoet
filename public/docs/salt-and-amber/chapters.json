@@ -5,15 +5,15 @@
   "difficulty": "medium",
   "update_frequency": "Updated daily",
   "total_chapters": 4,
-  "last_updated": "2026-11-13 14:00:00 UTC",
-  "gist_id": "",
+  "last_updated": "2026-12-05 21:12:54 UTC",
+  "gist_id": "a6d1d75647e261d3c71ad9b3ef9defcb",
   "completed": false,
   "chapters": [
     {
       "chapter": 1,
       "filename": "poem_001.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/a6d1d75647e261d3c71ad9b3ef9defcb/raw/33e2d1e4dcdd6752911d5facd5ea30d7a21fcb6e/poem_001.md",
+      "gist_url": "https://gist.github.com/a6d1d75647e261d3c71ad9b3ef9defcb#poem_001.md",
       "chapter_name": "Inventory of a Coastal Kitchen",
       "poet_style": "Elizabeth Bishop",
       "published_date": "2026-11-10 14:00:00 UTC"
@@ -21,8 +21,8 @@
     {
       "chapter": 2,
       "filename": "poem_002.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/a6d1d75647e261d3c71ad9b3ef9defcb/raw/ec28c4a6b839f2441b9280abf7f40e64693c7c5a/poem_002.md",
+      "gist_url": "https://gist.github.com/a6d1d75647e261d3c71ad9b3ef9defcb#poem_002.md",
       "chapter_name": "Before the Lamps Are Lit",
       "poet_style": "Mary Oliver",
       "published_date": "2026-11-11 14:00:00 UTC"
@@ -30,8 +30,8 @@
     {
       "chapter": 3,
       "filename": "poem_003.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/a6d1d75647e261d3c71ad9b3ef9defcb/raw/4eba2f8b07e6afad25ee49290317203bef8222e8/poem_003.md",
+      "gist_url": "https://gist.github.com/a6d1d75647e261d3c71ad9b3ef9defcb#poem_003.md",
       "chapter_name": "Letters Never Mailed in Autumn",
       "poet_style": "Rainer Maria Rilke",
       "published_date": "2026-11-12 14:00:00 UTC"
@@ -39,8 +39,8 @@
     {
       "chapter": 4,
       "filename": "poem_004.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/a6d1d75647e261d3c71ad9b3ef9defcb/raw/b62c71c763e31cd7541de602edaceef7ff5ea289/poem_004.md",
+      "gist_url": "https://gist.github.com/a6d1d75647e261d3c71ad9b3ef9defcb#poem_004.md",
       "chapter_name": "Salt & Amber",
       "poet_style": "Ocean Vuong",
       "published_date": "2026-11-13 14:00:00 UTC"
