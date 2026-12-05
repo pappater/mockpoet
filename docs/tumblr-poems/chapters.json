@@ -4,9 +4,20 @@
   "subgenre": "Hourly Tumblr Dispatch",
   "difficulty": "medium",
   "update_frequency": "Updated hourly",
-  "last_updated": "",
+  "last_updated": "2026-12-05 22:43:55 UTC",
   "completed": false,
-  "total_chapters": 0,
-  "gist_id": "",
-  "chapters": []
+  "total_chapters": 1,
+  "gist_id": "b4029a5b8b923c072a39d1acfcb43486",
+  "chapters": [
+    {
+      "chapter": 1,
+      "filename": "poem_001.md",
+      "url": "https://gist.githubusercontent.com/pappater/b4029a5b8b923c072a39d1acfcb43486/raw/b279cab9f22eb587419b6a5440b8fb96ab71d40a/poem_001.md",
+      "gist_url": "https://gist.github.com/b4029a5b8b923c072a39d1acfcb43486#poem_001.md",
+      "chapter_name": "notes on taxidermy and other preservation methods",
+      "tumblr_url": "https://mockpoet.tumblr.com/post/835201936177430528",
+      "published_date": "2026-12-05 22:43:55 UTC",
+      "poetry_type": "Dirge"
+    }
+  ]
 }

@@ -159,7 +159,7 @@ const CONFIG = {
       title: "Hourly Ink",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'b4029a5b8b923c072a39d1acfcb43486'
       },
       localPath: 'docs/tumblr-poems',
       type: 'poems',
