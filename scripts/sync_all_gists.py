@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""
+One-shot Sync / Backfill Script for all Gist-backed Literary Collections.
+Uploads existing local seed markdown files, drama continuity files, and
+chapters.json catalogs to their configured GitHub Gists (using GIST_TOKEN and
+the *_GIST_ID repository secrets), updates raw_urls in docs/<slug>/chapters.json
+and public/docs/<slug>/chapters.json, and wires Gist IDs into src/config.js & config.js.
+Does not make any Gemini API calls.
+"""
+
+import json
+import os
+import sys
+from datetime import datetime
+from pathlib import Path
+from typing import Dict, List
+
+from github import Github
+
+SCRIPTS_DIR = Path(__file__).resolve().parent
+ROOT_DIR = SCRIPTS_DIR.parent
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+from gist_sync_helper import (  # noqa: E402
+    _extract_num_from_filename,
+    load_json_file,
+    load_text,
+    sanitize_gist_files,
+    save_text,
+    sync_config_gist_id,
+)
+
+COLLECTIONS = [
+    {
+        "slug": "tamil-poetry",
+        "config_key": "tamil_poetry",
+        "env_var": "TAMIL_POETRY_GIST_ID",
+        "file_prefix": "poem_",
+        "ensure_ascii": False,
+        "extra_files": [],
+    },
+    {
+        "slug": "salt-and-amber",
+        "config_key": "salt_and_amber",
+        "env_var": "SALT_AND_AMBER_GIST_ID",
+        "file_prefix": "poem_",
+        "ensure_ascii": True,
+        "extra_files": [],
+    },
+    {
+        "slug": "paper-lantern",
+        "config_key": "paper_lantern",
+        "env_var": "PAPER_LANTERN_GIST_ID",
+        "file_prefix": "story_",
+        "ensure_ascii": True,
+        "extra_files": [],
+    },
+    {
+        "slug": "curious-ledger",
+        "config_key": "curious_ledger",
+        "env_var": "CURIOUS_LEDGER_GIST_ID",
+        "file_prefix": "essay_",
+        "ensure_ascii": True,
+        "extra_files": [],
+    },
+    {
+        "slug": "clockmakers-alibi",
+        "config_key": "clockmakers_alibi",
+        "env_var": "CLOCKMAKERS_ALIBI_GIST_ID",
+        "file_prefix": "act_",
+        "ensure_ascii": True,
+        "extra_files": ["series_bible.md", "outline.md", "summaries.md"],
+    },
+    {
+        "slug": "monsoon-street",
+        "config_key": "monsoon_street",
+        "env_var": "MONSOON_STREET_GIST_ID",
+        "file_prefix": "act_",
+        "ensure_ascii": True,
+        "extra_files": ["series_bible.md", "outline.md", "summaries.md"],
+    },
+    {
+        "slug": "pocket-wisdom",
+        "config_key": "pocket_wisdom",
+        "env_var": "POCKET_WISDOM_GIST_ID",
+        "file_prefix": "quote_",
+        "ensure_ascii": False,
+        "extra_files": [],
+    },
+]
+
+
+def sync_collection(gh: Github, cfg: dict) -> bool:
+    slug = cfg["slug"]
+    env_var = cfg["env_var"]
+    file_prefix = cfg["file_prefix"]
+    docs_dir = ROOT_DIR / "docs" / slug
+    public_docs_dir = ROOT_DIR / "public" / "docs" / slug
+
+    meta = load_json_file(docs_dir / "chapters.json")
+    if not meta:
+        print(f"WARNING: Missing chapters.json for {slug}; skipping.")
+        return False
+
+    gist_id = (os.environ.get(env_var) or meta.get("gist_id") or "").strip()
+    if not gist_id:
+        print(f"INFO: {env_var} not set for {slug}; skipping.")
+        return False
+
+    gist = gh.get_gist(gist_id)
+    upload_files: Dict[str, str] = {}
+
+    readme = load_text(docs_dir / "README.md")
+    if readme:
+        upload_files["README.md"] = readme
+
+    for extra_name in cfg["extra_files"]:
+        extra_content = load_text(docs_dir / extra_name)
+        if extra_content:
+            upload_files[extra_name] = extra_content
+
+    if docs_dir.exists():
+        for md_path in sorted(docs_dir.glob(f"{file_prefix}*.md")):
+            upload_files[md_path.name] = md_path.read_text(encoding="utf-8")
+
+    if upload_files:
+        gist.edit(files=sanitize_gist_files(upload_files))
+
+    refreshed = gh.get_gist(gist_id)
+
+    merged_by_num: Dict[int, dict] = {}
+    filename_to_num: Dict[str, int] = {}
+    for item in meta.get("chapters") or []:
+        if isinstance(item, dict) and isinstance(item.get("chapter"), int):
+            merged_by_num[item["chapter"]] = dict(item)
+            if item.get("filename"):
+                filename_to_num[item["filename"]] = item["chapter"]
+
+    for fname, gfile in refreshed.files.items():
+        num = filename_to_num.get(fname) or _extract_num_from_filename(fname, file_prefix)
+        if num is None:
+            continue
+        if num in merged_by_num:
+            merged_by_num[num]["url"] = gfile.raw_url or merged_by_num[num].get("url", "")
+            merged_by_num[num]["gist_url"] = f"https://gist.github.com/{gist_id}#{fname}"
+        else:
+            merged_by_num[num] = {
+                "chapter": num,
+                "filename": fname,
+                "url": gfile.raw_url or "",
+                "gist_url": f"https://gist.github.com/{gist_id}#{fname}",
+                "chapter_name": fname.replace(".md", "").replace("_", " ").title(),
+            }
+
+    ordered_chapters: List[dict] = [merged_by_num[k] for k in sorted(merged_by_num.keys())]
+    meta["gist_id"] = gist_id
+    meta["total_chapters"] = len(ordered_chapters)
+    meta["last_updated"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S UTC")
+    meta["chapters"] = ordered_chapters
+
+    catalog_json = json.dumps(meta, indent=2, ensure_ascii=cfg["ensure_ascii"])
+    refreshed.edit(files=sanitize_gist_files({"chapters.json": catalog_json}))
+
+    save_text(docs_dir / "chapters.json", catalog_json)
+    save_text(public_docs_dir / "chapters.json", catalog_json)
+    sync_config_gist_id(ROOT_DIR, cfg["config_key"], gist_id)
+
+    print(f"✓ Synced {slug} -> https://gist.github.com/{gist_id} ({len(ordered_chapters)} entries)")
+    return True
+
+
+def main():
+    gist_token = (os.environ.get("GIST_TOKEN") or "").strip()
+    if not gist_token:
+        print("ERROR: Missing required secret GIST_TOKEN.", file=sys.stderr)
+        sys.exit(1)
+
+    gh = Github(gist_token)
+    synced_count = 0
+    for cfg in COLLECTIONS:
+        if sync_collection(gh, cfg):
+            synced_count += 1
+
+    print(f"\nCompleted backfill sync across {synced_count} collection(s).")
+
+
+if __name__ == "__main__":
+    main()

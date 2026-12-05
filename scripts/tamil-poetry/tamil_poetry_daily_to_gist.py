@@ -10,6 +10,10 @@ import random
 from datetime import datetime
 from pathlib import Path
 
+SCRIPTS_DIR = Path(__file__).resolve().parent
+ROOT_DIR = SCRIPTS_DIR.parent.parent
+sys.path.insert(0, str(SCRIPTS_DIR.parent))
+
 from gist_sync_helper import (  # noqa: E402
     generate_text_with_gemini,
     load_json_file,

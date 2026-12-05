@@ -14,6 +14,7 @@ on:
       - "Daily Clockmaker's Alibi Drama Scene"
       - "Daily Monsoon Street Drama Scene"
       - "Daily Pocket Wisdom Generator"
+      - "Sync All Seed Data to Gists"
     types:
       - completed
 
