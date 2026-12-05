@@ -3,6 +3,10 @@ name: Sync All Seed Data to Gists
 on:
   workflow_dispatch:
 
+concurrency:
+  group: mockpoet-repo-write
+  cancel-in-progress: false
+
 jobs:
   sync-gists:
     runs-on: ubuntu-latest
@@ -44,6 +48,14 @@ jobs:
           git add docs/*/chapters.json public/docs/*/chapters.json src/config.js config.js
           if ! git diff --staged --quiet; then
             git commit -m "Sync all Gist IDs and seed catalogs"
-            git pull --rebase origin main
-            git push
+            for attempt in 1 2 3; do
+              git push && break
+              git pull --rebase -X theirs origin main || {
+                git rebase --abort || true
+                git fetch origin main
+                git reset --soft origin/main
+                git add docs/*/chapters.json public/docs/*/chapters.json src/config.js config.js
+                git diff --staged --quiet || git commit -m "Sync all Gist IDs and seed catalogs"
+              }
+            done
           fi

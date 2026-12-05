@@ -5,6 +5,10 @@ on:
     - cron: '30 14 * * *'  # Daily at 14:30 UTC
   workflow_dispatch:
 
+concurrency:
+  group: mockpoet-repo-write
+  cancel-in-progress: false
+
 jobs:
   generate-quote:
     runs-on: ubuntu-latest
@@ -47,6 +51,14 @@ jobs:
           git add docs/pocket-wisdom/ public/docs/pocket-wisdom/ src/config.js config.js
           if ! git diff --staged --quiet; then
             git commit -m "Update Pocket Wisdom catalog & Gist sync"
-            git pull --rebase origin main
-            git push
+            for attempt in 1 2 3; do
+              git push && break
+              git pull --rebase -X theirs origin main || {
+                git rebase --abort || true
+                git fetch origin main
+                git reset --soft origin/main
+                git add docs/pocket-wisdom/ public/docs/pocket-wisdom/ src/config.js config.js
+                git diff --staged --quiet || git commit -m "Update Pocket Wisdom catalog & Gist sync"
+              }
+            done
           fi

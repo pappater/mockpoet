@@ -35,7 +35,17 @@ def read_latest_entry(folder):
         return None, ""
     latest = chapters[-1]
     md_path = DOCS_ROOT / folder / latest["filename"]
-    body = md_path.read_text(encoding="utf-8") if md_path.exists() else ""
+    if md_path.exists():
+        body = md_path.read_text(encoding="utf-8")
+    elif latest.get("url"):
+        import urllib.request
+        try:
+            with urllib.request.urlopen(latest["url"], timeout=15) as resp:
+                body = resp.read().decode("utf-8", errors="replace")
+        except Exception:
+            body = ""
+    else:
+        body = ""
     clean_lines = [
         line.strip()
         for line in body.splitlines()

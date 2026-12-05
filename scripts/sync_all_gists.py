@@ -130,11 +130,27 @@ def sync_collection(gh: Github, cfg: dict) -> bool:
 
     merged_by_num: Dict[int, dict] = {}
     filename_to_num: Dict[str, int] = {}
+
+    # Seed from local chapters.json first
     for item in meta.get("chapters") or []:
         if isinstance(item, dict) and isinstance(item.get("chapter"), int):
             merged_by_num[item["chapter"]] = dict(item)
             if item.get("filename"):
                 filename_to_num[item["filename"]] = item["chapter"]
+
+    # Also merge any newer metadata already recorded in Gist's chapters.json
+    if "chapters.json" in refreshed.files:
+        try:
+            gist_meta = json.loads(refreshed.files["chapters.json"].content or "{}")
+            if isinstance(gist_meta, dict):
+                for item in gist_meta.get("chapters") or []:
+                    if isinstance(item, dict) and isinstance(item.get("chapter"), int):
+                        num = item["chapter"]
+                        merged_by_num[num] = {**merged_by_num.get(num, {}), **item}
+                        if item.get("filename"):
+                            filename_to_num[item["filename"]] = num
+        except Exception:
+            pass
 
     for fname, gfile in refreshed.files.items():
         num = filename_to_num.get(fname) or _extract_num_from_filename(fname, file_prefix)
@@ -144,12 +160,19 @@ def sync_collection(gh: Github, cfg: dict) -> bool:
             merged_by_num[num]["url"] = gfile.raw_url or merged_by_num[num].get("url", "")
             merged_by_num[num]["gist_url"] = f"https://gist.github.com/{gist_id}#{fname}"
         else:
+            content = gfile.content or ""
+            title = ""
+            for line in content.splitlines():
+                s = line.strip()
+                if s.startswith("# "):
+                    title = s[2:].strip()
+                    break
             merged_by_num[num] = {
                 "chapter": num,
                 "filename": fname,
                 "url": gfile.raw_url or "",
                 "gist_url": f"https://gist.github.com/{gist_id}#{fname}",
-                "chapter_name": fname.replace(".md", "").replace("_", " ").title(),
+                "chapter_name": title or fname.replace(".md", "").replace("_", " ").title(),
             }
 
     ordered_chapters: List[dict] = [merged_by_num[k] for k in sorted(merged_by_num.keys())]
