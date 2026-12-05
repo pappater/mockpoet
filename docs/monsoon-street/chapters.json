@@ -3,12 +3,12 @@
   "genre": "Drama",
   "subgenre": "Tragicomedy",
   "difficulty": "medium",
-  "update_frequency": "Updated daily (2 of 12 scenes)",
-  "total_chapters": 2,
+  "update_frequency": "Updated daily (3 of 12 scenes)",
   "planned_chapters": 12,
-  "last_updated": "2026-12-05 21:13:09 UTC",
-  "gist_id": "c2e60a58858e2b82096478f58a57fe4d",
+  "last_updated": "2026-12-05 23:34:46 UTC",
   "completed": false,
+  "total_chapters": 3,
+  "gist_id": "c2e60a58858e2b82096478f58a57fe4d",
   "chapters": [
     {
       "chapter": 1,
@@ -29,6 +29,16 @@
       "gist_url": "https://gist.github.com/c2e60a58858e2b82096478f58a57fe4d#act_1_scene_02.md",
       "chapter_name": "Act 1, Scene 2: The Sealed Envelope",
       "published_date": "2026-11-13 18:00:00 UTC"
+    },
+    {
+      "chapter": 3,
+      "act": 1,
+      "scene": 3,
+      "filename": "act_1_scene_03.md",
+      "url": "https://gist.githubusercontent.com/pappater/c2e60a58858e2b82096478f58a57fe4d/raw/978bed10ce5c31734556eb4b7e71347d7bd20dad/act_1_scene_03.md",
+      "gist_url": "https://gist.github.com/c2e60a58858e2b82096478f58a57fe4d#act_1_scene_03.md",
+      "chapter_name": "Act 1, Scene 3: Filter Coffee and Deeds",
+      "published_date": "2026-12-05 23:34:46 UTC"
     }
   ]
 }

@@ -7,3 +7,8 @@ Architect Kavya returns home during a fierce November monsoon to find her brothe
 ## Act 1, Scene 2: The Sealed Envelope
 
 Raghav arrives pushing to sell the ancestral home, but their father's letter stipulates that before any wall is touched, all three thousand books in the upstairs library must be catalogued and gifted in person, one shelf per week.
+
+
+## Act 1, Scene 3: Filter Coffee and Deeds
+
+During a relentless monsoon, Raghav frantically searches for a loophole in their late father’s will—which requires gifting one shelf of books per week before altering the house—clashing with Kavya’s plan to repair the roof and Arjun’s stubborn refusal to rush. Their bickering erupts into raw resentment over past family burdens—with Raghav feeling crushed by bills, Kavya defending her financial support from Bengaluru, and Arjun revealing he cared for their father nightly—before Meenakshi Athai’s quiet prodding cracks Raghav’s composure. Exhausted, Raghav confesses he preemptively signed a sale agreement with Prakash Builders and took a ten-lakh advance to cover debts, leaving him facing a four-lakh penalty if they fail to deliver a clear title within fourteen days. Meenakshi and Kavya then uncover from a 1962 survey that the title is already clouded by an unregistered seven-foot boundary dispute with their estranged neighbor, V. Sundaram—just as Arjun discovers their father’s catalog cards instruct them to return the first books to Sundaram in person.
