@@ -1,9 +1,9 @@
 name: Twitter Poem Bot
 
 on:
-  # Run every 3 hours (8 posts/day)
+  # Run ~twice a week (strictly 8 posts/month = 960 IFTTT credits/month, within 1,000 free tier)
   schedule:
-    - cron: '0 */3 * * *'
+    - cron: '0 14 1,5,9,13,17,21,25,28 * *'
 
   workflow_dispatch:
 
