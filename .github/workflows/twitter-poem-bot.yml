@@ -1,18 +1,22 @@
 name: Twitter Poem Bot
 
 on:
-  # Run every 3 hours (8 posts/day) to stay safely inside X Free API Tier quotas
+  # Run every 3 hours (8 posts/day)
   schedule:
     - cron: '0 */3 * * *'
 
   workflow_dispatch:
+
+concurrency:
+  group: mockpoet-repo-write
+  cancel-in-progress: false
 
 jobs:
   post-poem:
     runs-on: ubuntu-latest
 
     permissions:
-      contents: read
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -28,7 +32,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r scripts/twitter-poem-bot/requirements.txt
 
-      - name: Generate and post poem to X (Twitter)
+      - name: Generate poem, update RSS feed, and post to X (if credits active)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-4-hydrogen
@@ -38,3 +42,22 @@ jobs:
           TWITTER_ACCESS_TOKEN_SECRET: ${{ secrets.TWITTER_ACCESS_TOKEN_SECRET }}
         run: |
           python scripts/twitter-poem-bot/twitter_poem_bot.py
+
+      - name: Commit and push updated RSS feed
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add public/twitter-poems-rss.xml
+          if ! git diff --staged --quiet; then
+            git commit -m "Update Twitter/X poems RSS feed"
+            for attempt in 1 2 3; do
+              git push && break
+              git pull --rebase -X theirs origin main || {
+                git rebase --abort || true
+                git fetch origin main
+                git reset --soft origin/main
+                git add public/twitter-poems-rss.xml
+                git diff --staged --quiet || git commit -m "Update Twitter/X poems RSS feed"
+              }
+            done
+          fi
