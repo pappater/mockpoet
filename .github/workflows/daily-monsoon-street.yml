@@ -51,17 +51,21 @@ jobs:
         run: |
           python scripts/monsoon-street/drama_daily_to_gist.py
 
-      - name: Sync to public folder
+      - name: Sync catalog to public folder
         if: steps.check_completion.outputs.skip_generation != 'true'
         run: |
           mkdir -p public/docs/monsoon-street
-          cp -r docs/monsoon-street/. public/docs/monsoon-street/
+          cp docs/monsoon-street/chapters.json public/docs/monsoon-street/chapters.json
+          [ -f docs/monsoon-street/summaries.md ] && cp docs/monsoon-street/summaries.md public/docs/monsoon-street/summaries.md || true
 
       - name: Commit and push updated files
         if: steps.check_completion.outputs.skip_generation != 'true'
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add docs/monsoon-street/ public/docs/monsoon-street/
-          git diff --staged --quiet || git commit -m "Update Monsoon Street drama scene"
-          git push
+          git add docs/monsoon-street/ public/docs/monsoon-street/ src/config.js config.js
+          if ! git diff --staged --quiet; then
+            git commit -m "Update Monsoon Street catalog & Gist sync"
+            git pull --rebase origin main
+            git push
+          fi

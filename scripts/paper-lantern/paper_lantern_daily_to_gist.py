@@ -11,13 +11,12 @@ import random
 from datetime import datetime
 from pathlib import Path
 
-from google import genai
-
 SCRIPTS_DIR = Path(__file__).resolve().parent
 ROOT_DIR = SCRIPTS_DIR.parent.parent
 sys.path.insert(0, str(SCRIPTS_DIR.parent))
 
 from gist_sync_helper import (  # noqa: E402
+    generate_text_with_gemini,
     load_json_file,
     load_text,
     publish_entry_and_sync_catalog,
@@ -44,11 +43,10 @@ def select_random_author():
 
 
 def generate_short_story(api_key, story_num, author, min_words, max_words):
-    client = genai.Client(api_key=api_key)
     template = load_text(PROMPTS_DIR / "story_prompt.txt")
     prompt = template.format(author=author, min_words=min_words, max_words=max_words)
     print(f"Generating Short Story #{story_num} in the style of {author} ({GEMINI_MODEL})...")
-    return client.models.generate_content(model=GEMINI_MODEL, contents=prompt).text
+    return generate_text_with_gemini(api_key, prompt, preferred_model=GEMINI_MODEL)
 
 
 def extract_story_title(story_text):
@@ -131,6 +129,8 @@ def main():
         gist_id=gist_id,
         gist_description=f"The Paper Lantern - Short Story Collection - {story_num} Stories",
         parse_gist_file_fn=parse_gist_story,
+        config_key="paper_lantern",
+        root_dir=ROOT_DIR,
     )
     print(f"✓ Daily Paper Lantern short story #{story_num} complete!")
 

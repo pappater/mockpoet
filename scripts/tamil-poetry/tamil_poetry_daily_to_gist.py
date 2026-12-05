@@ -10,13 +10,8 @@ import random
 from datetime import datetime
 from pathlib import Path
 
-from google import genai
-
-SCRIPTS_DIR = Path(__file__).resolve().parent
-ROOT_DIR = SCRIPTS_DIR.parent.parent
-sys.path.insert(0, str(SCRIPTS_DIR.parent))
-
 from gist_sync_helper import (  # noqa: E402
+    generate_text_with_gemini,
     load_json_file,
     load_text,
     publish_entry_and_sync_catalog,
@@ -42,11 +37,10 @@ def select_random_style():
 
 
 def generate_poem(api_key, poem_num, style):
-    client = genai.Client(api_key=api_key)
     template = load_text(PROMPTS_DIR / "poem_prompt.txt")
     prompt = template.format(style=style)
     print(f"Generating Tamil Poem #{poem_num} ({style}) with {GEMINI_MODEL}...")
-    return client.models.generate_content(model=GEMINI_MODEL, contents=prompt).text
+    return generate_text_with_gemini(api_key, prompt, preferred_model=GEMINI_MODEL)
 
 
 def extract_poem_title(poem_text):
@@ -127,6 +121,8 @@ def main():
         gist_description=f"Tamil Poetry Collection - {poem_num} Poems",
         parse_gist_file_fn=parse_gist_poem,
         ensure_ascii=False,
+        config_key="tamil_poetry",
+        root_dir=ROOT_DIR,
     )
     print(f"✓ Daily Tamil poem #{poem_num} complete!")
 

@@ -10,13 +10,12 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from google import genai
-
 SCRIPTS_DIR = Path(__file__).resolve().parent
 ROOT_DIR = SCRIPTS_DIR.parent.parent
 sys.path.insert(0, str(SCRIPTS_DIR.parent))
 
 from gist_sync_helper import (  # noqa: E402
+    generate_text_with_gemini,
     load_text,
     publish_entry_and_sync_catalog,
     require_gemini_key,
@@ -30,14 +29,9 @@ PROMPTS_DIR = SCRIPTS_DIR / "prompts"
 
 
 def generate_quote(api_key, language):
-    client = genai.Client(api_key=api_key)
     template = load_text(PROMPTS_DIR / "quote_prompt.txt")
     prompt = template.format(language=language)
-    response = client.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=prompt,
-    )
-    return response.text.strip()
+    return generate_text_with_gemini(api_key, prompt, preferred_model=GEMINI_MODEL)
 
 
 def extract_title_and_quote(text):
@@ -132,6 +126,8 @@ def main():
         gist_description=f"Pocket Wisdom & Kurals - {num} Reflections",
         parse_gist_file_fn=parse_gist_quote,
         ensure_ascii=False,
+        config_key="pocket_wisdom",
+        root_dir=ROOT_DIR,
     )
     print(f"✓ Daily Pocket Wisdom #{num} ({language}) published!")
 

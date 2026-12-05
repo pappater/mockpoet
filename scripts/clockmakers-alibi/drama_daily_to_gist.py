@@ -11,13 +11,12 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from google import genai
-
 SCRIPTS_DIR = Path(__file__).resolve().parent
 ROOT_DIR = SCRIPTS_DIR.parent.parent
 sys.path.insert(0, str(SCRIPTS_DIR.parent))
 
 from gist_sync_helper import (  # noqa: E402
+    generate_text_with_gemini,
     load_json_file,
     load_text,
     publish_entry_and_sync_catalog,
@@ -80,8 +79,8 @@ def main():
     series_bible = load_text(DOCS_DIR / "series_bible.md") or ""
     outline = load_text(DOCS_DIR / "outline.md") or ""
     previous_summary = load_text(DOCS_DIR / "summaries.md") or ""
-
-    client = genai.Client(api_key=api_key)
+    if gist is not None and "summaries.md" in gist.files and (gist.files["summaries.md"].content or "").strip():
+        previous_summary = gist.files["summaries.md"].content
 
     scene_prompt = load_text(PROMPTS_DIR / "scene_prompt.txt").format(
         act_num=act_num,
@@ -91,14 +90,14 @@ def main():
         outline=outline,
         previous_summary=previous_summary,
     )
-    scene_text = client.models.generate_content(model=GEMINI_MODEL, contents=scene_prompt).text
+    scene_text = generate_text_with_gemini(api_key, scene_prompt, preferred_model=GEMINI_MODEL)
 
     summary_prompt = load_text(PROMPTS_DIR / "summary_prompt.txt").format(
         act_num=act_num,
         scene_num=scene_num,
         scene_text=scene_text,
     )
-    summary = client.models.generate_content(model=GEMINI_MODEL, contents=summary_prompt).text
+    summary = generate_text_with_gemini(api_key, summary_prompt, preferred_model=GEMINI_MODEL)
 
     filename = f"act_{act_num}_scene_{scene_num:02d}.md"
     updated_summaries = previous_summary + f"\n\n## Act {act_num}, Scene {scene_num}: {scene_title}\n\n{summary}"
@@ -107,12 +106,6 @@ def main():
 
     is_completed = (next_index + 1) >= len(DRAMA_STRUCTURE)
     publish_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S UTC")
-
-    if gist is not None:
-        try:
-            gist.edit(files=sanitize_gist_files({"summaries.md": updated_summaries}))
-        except Exception:
-            pass
 
     entry_meta = {
         "chapter": next_chapter_num,
@@ -136,6 +129,12 @@ def main():
         "completed": is_completed,
     }
 
+    extra_files = {"summaries.md": updated_summaries}
+    if series_bible:
+        extra_files["series_bible.md"] = series_bible
+    if outline:
+        extra_files["outline.md"] = outline
+
     publish_entry_and_sync_catalog(
         docs_dir=DOCS_DIR,
         public_docs_dir=PUBLIC_DOCS_DIR,
@@ -147,6 +146,9 @@ def main():
         gist=gist,
         gist_id=gist_id,
         gist_description=f"The Clockmaker's Alibi - {next_chapter_num}/{len(DRAMA_STRUCTURE)} Scenes",
+        extra_gist_files=extra_files,
+        config_key="clockmakers_alibi",
+        root_dir=ROOT_DIR,
     )
     print(f"✓ Generated Act {act_num}, Scene {scene_num}: {scene_title} (completed={is_completed})")
 

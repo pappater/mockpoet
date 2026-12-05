@@ -64,6 +64,54 @@ def require_gemini_key() -> str:
     return api_key
 
 
+DEFAULT_GEMINI_MODELS = [
+    "gemini-4-hydrogen",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+]
+
+
+def generate_text_with_gemini(
+    api_key: str,
+    prompt: str,
+    preferred_model: Optional[str] = None,
+) -> str:
+    """
+    Generates text using google-genai, trying preferred_model (or GEMINI_MODEL) first
+    and automatically falling back to broadly available free-tier models (e.g. gemini-2.5-flash)
+    if an alias is unavailable on the caller's API endpoint or temporarily rate-limited.
+    """
+    from google import genai
+
+    primary = (preferred_model or os.environ.get("GEMINI_MODEL") or "gemini-4-hydrogen").strip()
+    candidates: List[str] = []
+    for m in [primary, *DEFAULT_GEMINI_MODELS]:
+        if m and m not in candidates:
+            candidates.append(m)
+
+    client = genai.Client(api_key=api_key)
+    errors: List[str] = []
+    for model_name in candidates:
+        try:
+            response = client.models.generate_content(model=model_name, contents=prompt)
+            text = (getattr(response, "text", None) or "").strip()
+            if text:
+                if model_name != primary:
+                    print(f"INFO: Generated using fallback model '{model_name}'.")
+                return text
+            errors.append(f"{model_name}: empty response text")
+            print(f"WARNING: Model '{model_name}' returned empty output; trying next fallback model...")
+        except Exception as exc:
+            errors.append(f"{model_name}: {exc}")
+            print(f"WARNING: Model '{model_name}' failed ({exc}); trying next fallback model...")
+
+    print(
+        "ERROR: All Gemini models failed:\n  - " + "\n  - ".join(errors),
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+
 def _extract_num_from_filename(filename: str, prefix: str) -> Optional[int]:
     if not (filename.startswith(prefix) and filename.endswith(".md")):
         return None
@@ -167,6 +215,34 @@ def resolve_gist_and_next_number(
     return gist, gist_id, next_num, existing_meta
 
 
+def sync_config_gist_id(root_dir: Path, config_key: str, gist_id: str) -> None:
+    """
+    Ensures src/config.js and config.js have the active gist_id for `config_key`.
+    """
+    if not gist_id or not config_key:
+        return
+
+    pattern = re.compile(
+        rf"(^[ \t]*{re.escape(config_key)}:\s*\{{[\s\S]*?gist:\s*\{{[\s\S]*?\bid:\s*)(['\"])([^'\"]*)(\2)",
+        re.MULTILINE,
+    )
+    for rel_path in ("src/config.js", "config.js"):
+        cfg_path = root_dir / rel_path
+        content = load_text(cfg_path)
+        if not content:
+            continue
+        match = pattern.search(content)
+        if not match or match.group(3) == gist_id:
+            continue
+        updated = (
+            content[: match.start(3)]
+            + gist_id
+            + content[match.end(3) :]
+        )
+        save_text(cfg_path, updated)
+        print(f"Updated {rel_path} ({config_key}.gist.id = {gist_id})")
+
+
 def publish_entry_and_sync_catalog(
     *,
     docs_dir: Path,
@@ -181,16 +257,17 @@ def publish_entry_and_sync_catalog(
     gist_description: str,
     parse_gist_file_fn: Optional[Callable[[str, str, str, str], Optional[dict]]] = None,
     ensure_ascii: bool = True,
+    extra_gist_files: Optional[Dict[str, str]] = None,
+    config_key: Optional[str] = None,
+    root_dir: Optional[Path] = None,
 ) -> dict:
     """
-    Writes the generated entry markdown + merged chapters.json to docs/<slug>/ and
-    public/docs/<slug>/, and syncs with GitHub Gist if available.
+    Publishes the generated entry to GitHub Gist as the single source of truth
+    (uploading any missing local seed files too), and syncs chapters.json metadata
+    to docs/<slug>/ and public/docs/<slug>/. Falls back to saving the entry locally
+    only if Gist publishing is unavailable.
     """
-    # 1. Write new entry markdown to both docs/ and public/docs/
-    save_text(docs_dir / filename, entry_content)
-    save_text(public_docs_dir / filename, entry_content)
-
-    # 2. Load existing local entries keyed by chapter number
+    # 1. Load existing local entries keyed by chapter number
     existing_local = load_json_file(docs_dir / "chapters.json") or {}
     merged_by_num: Dict[int, dict] = {}
     filename_to_num: Dict[str, int] = {}
@@ -201,13 +278,15 @@ def publish_entry_and_sync_catalog(
                 filename_to_num[item["filename"]] = item["chapter"]
     filename_to_num[filename] = entry_meta["chapter"]
 
-    # 3. Upload new entry (plus any missing local seed files) to Gist and collect Gist raw URLs
+    # 2. Upload new entry (plus any missing local seed/support files) to Gist and collect Gist raw URLs
+    uploaded_to_gist = False
+    refreshed = None
     if gist is not None and gist_id:
         try:
             gist_token = (os.environ.get("GIST_TOKEN") or "").strip()
-            upload_files = {filename: entry_content}
+            upload_files: Dict[str, str] = {filename: entry_content}
 
-            # Ensure existing local files are also present in the Gist
+            # Seed existing local files into Gist if not already present on Gist
             if docs_dir.exists():
                 for md_path in sorted(docs_dir.glob(f"{file_prefix}*.md")):
                     if md_path.name not in gist.files:
@@ -216,6 +295,10 @@ def publish_entry_and_sync_catalog(
             readme = load_text(docs_dir / "README.md")
             if readme and "README.md" not in gist.files:
                 upload_files["README.md"] = readme
+
+            for extra_name, extra_content in (extra_gist_files or {}).items():
+                if extra_content is not None:
+                    upload_files[extra_name] = extra_content
 
             gist.edit(
                 description=gist_description,
@@ -235,7 +318,11 @@ def publish_entry_and_sync_catalog(
                         f"https://gist.github.com/{gist_id}#{fname}",
                     )
                     if parsed:
-                        merged_by_num[num] = parsed
+                        existing = merged_by_num.get(num, {})
+                        merged_by_num[num] = {
+                            **existing,
+                            **{k: v for k, v in parsed.items() if v is not None and v != ""},
+                        }
                 elif num in merged_by_num:
                     merged_by_num[num]["url"] = gfile.raw_url or merged_by_num[num].get("url", "")
                     merged_by_num[num]["gist_url"] = f"https://gist.github.com/{gist_id}#{fname}"
@@ -252,13 +339,20 @@ def publish_entry_and_sync_catalog(
                     full_entry["url"] = gfile.raw_url or ""
                     full_entry["gist_url"] = f"https://gist.github.com/{gist_id}#{filename}"
                 merged_by_num[entry_meta["chapter"]] = full_entry
+
+            uploaded_to_gist = True
+            print(f"✓ Published {filename} to Gist: https://gist.github.com/{gist_id}#{filename}")
         except Exception as exc:
-            print(f"WARNING: Could not update Gist ({exc}); saved locally in docs/ and public/docs/.")
+            print(f"WARNING: Could not update Gist ({exc}); falling back to repository docs/.")
             merged_by_num[entry_meta["chapter"]] = dict(entry_meta)
             refreshed = None
     else:
         merged_by_num[entry_meta["chapter"]] = dict(entry_meta)
-        refreshed = None
+
+    # 3. Only write entry .md locally when Gist publishing was unavailable
+    if not uploaded_to_gist:
+        save_text(docs_dir / filename, entry_content)
+        save_text(public_docs_dir / filename, entry_content)
 
     ordered_chapters: List[dict] = [merged_by_num[k] for k in sorted(merged_by_num.keys())]
 
@@ -270,6 +364,10 @@ def publish_entry_and_sync_catalog(
     catalog_json = json.dumps(catalog, indent=2, ensure_ascii=ensure_ascii)
     save_text(docs_dir / "chapters.json", catalog_json)
     save_text(public_docs_dir / "chapters.json", catalog_json)
+
+    # Keep config files synced when gist_id is known
+    if gist_id and config_key:
+        sync_config_gist_id(root_dir or docs_dir.parent.parent, config_key, gist_id)
 
     # Also copy README.md to public if present
     readme = load_text(docs_dir / "README.md")

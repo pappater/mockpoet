@@ -11,13 +11,12 @@ import random
 from datetime import datetime
 from pathlib import Path
 
-from google import genai
-
 SCRIPTS_DIR = Path(__file__).resolve().parent
 ROOT_DIR = SCRIPTS_DIR.parent.parent
 sys.path.insert(0, str(SCRIPTS_DIR.parent))
 
 from gist_sync_helper import (  # noqa: E402
+    generate_text_with_gemini,
     load_json_file,
     load_text,
     publish_entry_and_sync_catalog,
@@ -49,7 +48,6 @@ def select_random_difficulty_and_topic():
 
 
 def generate_essay(api_key, essay_num, difficulty, topic, min_words, max_words):
-    client = genai.Client(api_key=api_key)
     template = load_text(PROMPTS_DIR / "essay_prompt.txt")
     prompt = template.format(
         topic=topic,
@@ -58,7 +56,7 @@ def generate_essay(api_key, essay_num, difficulty, topic, min_words, max_words):
         max_words=max_words,
     )
     print(f"Generating Essay #{essay_num} ({difficulty}) with {GEMINI_MODEL}...")
-    return client.models.generate_content(model=GEMINI_MODEL, contents=prompt).text
+    return generate_text_with_gemini(api_key, prompt, preferred_model=GEMINI_MODEL)
 
 
 def extract_title(text):
@@ -146,6 +144,8 @@ def main():
         gist_id=gist_id,
         gist_description=f"The Curious Ledger - Daily Essays - {essay_num} Essays",
         parse_gist_file_fn=parse_gist_essay,
+        config_key="curious_ledger",
+        root_dir=ROOT_DIR,
     )
     print(f"✓ Daily essay #{essay_num} ({difficulty}) complete!")
 

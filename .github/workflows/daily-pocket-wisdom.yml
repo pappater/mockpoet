@@ -35,15 +35,18 @@ jobs:
         run: |
           python scripts/pocket-wisdom/pocket_wisdom_daily_to_gist.py
 
-      - name: Sync Pocket Wisdom files to public folder
+      - name: Sync Pocket Wisdom catalog to public folder
         run: |
           mkdir -p public/docs/pocket-wisdom
-          cp -r docs/pocket-wisdom/. public/docs/pocket-wisdom/
+          cp docs/pocket-wisdom/chapters.json public/docs/pocket-wisdom/chapters.json
 
       - name: Commit updated files
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add docs/pocket-wisdom/ public/docs/pocket-wisdom/
-          git diff --staged --quiet || git commit -m "Update Pocket Wisdom reflections"
-          git push
+          git add docs/pocket-wisdom/ public/docs/pocket-wisdom/ src/config.js config.js
+          if ! git diff --staged --quiet; then
+            git commit -m "Update Pocket Wisdom catalog & Gist sync"
+            git pull --rebase origin main
+            git push
+          fi

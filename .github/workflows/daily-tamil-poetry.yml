@@ -35,15 +35,18 @@ jobs:
         run: |
           python scripts/tamil-poetry/tamil_poetry_daily_to_gist.py
 
-      - name: Sync Tamil poetry files to public folder
+      - name: Sync Tamil poetry catalog to public folder
         run: |
           mkdir -p public/docs/tamil-poetry
-          cp -r docs/tamil-poetry/. public/docs/tamil-poetry/
+          cp docs/tamil-poetry/chapters.json public/docs/tamil-poetry/chapters.json
 
       - name: Commit and push updated files
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add docs/tamil-poetry/ public/docs/tamil-poetry/
-          git diff --staged --quiet || git commit -m "Update Tamil Poetry files after poem generation"
-          git push
+          git add docs/tamil-poetry/ public/docs/tamil-poetry/ src/config.js config.js
+          if ! git diff --staged --quiet; then
+            git commit -m "Update Tamil Poetry catalog & Gist sync"
+            git pull --rebase origin main
+            git push
+          fi

@@ -51,17 +51,21 @@ jobs:
         run: |
           python scripts/clockmakers-alibi/drama_daily_to_gist.py
 
-      - name: Sync to public folder
+      - name: Sync catalog to public folder
         if: steps.check_completion.outputs.skip_generation != 'true'
         run: |
           mkdir -p public/docs/clockmakers-alibi
-          cp -r docs/clockmakers-alibi/. public/docs/clockmakers-alibi/
+          cp docs/clockmakers-alibi/chapters.json public/docs/clockmakers-alibi/chapters.json
+          [ -f docs/clockmakers-alibi/summaries.md ] && cp docs/clockmakers-alibi/summaries.md public/docs/clockmakers-alibi/summaries.md || true
 
       - name: Commit and push updated files
         if: steps.check_completion.outputs.skip_generation != 'true'
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add docs/clockmakers-alibi/ public/docs/clockmakers-alibi/
-          git diff --staged --quiet || git commit -m "Update Clockmaker's Alibi drama scene"
-          git push
+          git add docs/clockmakers-alibi/ public/docs/clockmakers-alibi/ src/config.js config.js
+          if ! git diff --staged --quiet; then
+            git commit -m "Update Clockmaker's Alibi catalog & Gist sync"
+            git pull --rebase origin main
+            git push
+          fi
