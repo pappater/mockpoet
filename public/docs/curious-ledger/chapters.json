@@ -4,10 +4,10 @@
   "subgenre": "Essays",
   "difficulty": "mixed",
   "update_frequency": "Updated daily (Low / Medium / High)",
-  "total_chapters": 6,
-  "last_updated": "2026-12-05 21:13:01 UTC",
-  "gist_id": "432d971dd0ae285eb95d6a3617a33b23",
+  "last_updated": "2026-12-05 22:35:28 UTC",
   "completed": false,
+  "total_chapters": 7,
+  "gist_id": "432d971dd0ae285eb95d6a3617a33b23",
   "chapters": [
     {
       "chapter": 1,
@@ -68,6 +68,16 @@
       "difficulty": "high",
       "topic": "What happens to memory when photography becomes effortless",
       "published_date": "2026-11-13 16:00:00 UTC"
+    },
+    {
+      "chapter": 7,
+      "filename": "essay_007.md",
+      "url": "https://gist.githubusercontent.com/pappater/432d971dd0ae285eb95d6a3617a33b23/raw/c92209c9dec7467c2ffdd3ec0da228f4d05772b3/essay_007.md",
+      "gist_url": "https://gist.github.com/432d971dd0ae285eb95d6a3617a33b23#essay_007.md",
+      "chapter_name": "The Geography of Being Alone",
+      "difficulty": "medium",
+      "published_date": "2026-12-05 22:35:28 UTC",
+      "topic": "The difference between solitude and loneliness"
     }
   ]
 }
