@@ -8,6 +8,10 @@ on:
 jobs:
   generate-quote:
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -19,6 +23,7 @@ jobs:
 
       - name: Install Python dependencies
         run: |
+          python -m pip install --upgrade pip
           pip install -r scripts/pocket-wisdom/requirements.txt
 
       - name: Generate and publish daily reflection
@@ -30,10 +35,15 @@ jobs:
         run: |
           python scripts/pocket-wisdom/pocket_wisdom_daily_to_gist.py
 
-      - name: Commit updated chapters.json
+      - name: Sync Pocket Wisdom files to public folder
         run: |
-          git config --local user.email "action@github.com"
-          git config --local user.name "GitHub Action"
-          git add docs/pocket-wisdom/chapters.json public/docs/pocket-wisdom/chapters.json
-          git diff --quiet && git diff --staged --quiet || git commit -m "Update Pocket Wisdom chapters.json"
+          mkdir -p public/docs/pocket-wisdom
+          cp -r docs/pocket-wisdom/. public/docs/pocket-wisdom/
+
+      - name: Commit updated files
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add docs/pocket-wisdom/ public/docs/pocket-wisdom/
+          git diff --staged --quiet || git commit -m "Update Pocket Wisdom reflections"
           git push

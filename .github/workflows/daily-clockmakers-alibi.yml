@@ -55,7 +55,7 @@ jobs:
         if: steps.check_completion.outputs.skip_generation != 'true'
         run: |
           mkdir -p public/docs/clockmakers-alibi
-          cp docs/clockmakers-alibi/chapters.json public/docs/clockmakers-alibi/chapters.json
+          cp -r docs/clockmakers-alibi/. public/docs/clockmakers-alibi/
 
       - name: Commit and push updated files
         if: steps.check_completion.outputs.skip_generation != 'true'

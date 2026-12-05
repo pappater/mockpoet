@@ -40,6 +40,7 @@ An archival literary reading room hosting completed novels, daily short fiction,
 - **Of Old Man** *(Completed · 297 Poems)*
 - **Wandering Minstrel** *(Completed · 298 Ballads)*
 - **Tumblr Poem Bot** *(Active · Hourly)* — Posts original poems to [@mockpoet on Tumblr](https://mockpoet.tumblr.com/).
+- **Twitter/X Poem Bot** *(Active · Every 3 Hours)* — Posts short poems (<280 chars) across 100 literary forms using `gemini-4-hydrogen`.
 
 ### 4. Essays
 - **The Curious Ledger** *(Ongoing · Daily at 16:00 UTC)* — Daily essays with a randomly selected reading difficulty of **Low**, **Medium**, or **High**.
@@ -56,13 +57,14 @@ An archival literary reading room hosting completed novels, daily short fiction,
 
 ## Automated GitHub Actions & Secrets
 
-All daily generators use the free-tier **`gemini-4-hydrogen`** model via the `google-genai` Python SDK.
+All daily generators use **`gemini-4-hydrogen`** via the `google-genai` Python SDK.
 
-### Required Repository Secrets
-- `GEMINI_API_KEY` — Google Gemini API key
-- `GIST_TOKEN` — GitHub Personal Access Token with `gist` scope
-- Collection Gist IDs: `PAPER_LANTERN_GIST_ID`, `SALT_AND_AMBER_GIST_ID`, `TAMIL_POETRY_GIST_ID`, `CURIOUS_LEDGER_GIST_ID`, `CLOCKMAKERS_ALIBI_GIST_ID`, `MONSOON_STREET_GIST_ID`, `POCKET_WISDOM_GIST_ID`
-- Optional Free Daily Email Digest Secrets: `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, `SUBSCRIBERS_GIST_ID`
+### Required & Optional Repository Secrets
+- `GEMINI_API_KEY` — Google Gemini API key *(required)*
+- `GIST_TOKEN` — GitHub Personal Access Token with `gist` scope *(optional; if omitted or if a collection Gist ID is omitted, workflows automatically create/reuse Gists or publish directly to `docs/` & `public/docs/`)*
+- Collection Gist IDs *(optional)*: `PAPER_LANTERN_GIST_ID`, `SALT_AND_AMBER_GIST_ID`, `TAMIL_POETRY_GIST_ID`, `CURIOUS_LEDGER_GIST_ID`, `CLOCKMAKERS_ALIBI_GIST_ID`, `MONSOON_STREET_GIST_ID`, `POCKET_WISDOM_GIST_ID`
+- Twitter/X Poem Bot Secrets *(OAuth 1.0a Read & Write app)*: `TWITTER_API_KEY`, `TWITTER_API_SECRET`, `TWITTER_ACCESS_TOKEN`, `TWITTER_ACCESS_TOKEN_SECRET`
+- Optional Email Digest Secrets: `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, `SUBSCRIBERS_GIST_ID`
 - Tumblr Bot Secrets (untouched): `TUMBLR_CONSUMER_KEY`, `TUMBLR_CONSUMER_SECRET`, `TUMBLR_OAUTH_TOKEN`, `TUMBLR_OAUTH_SECRET`, `TUMBLR_BLOG_NAME`
 
 ---

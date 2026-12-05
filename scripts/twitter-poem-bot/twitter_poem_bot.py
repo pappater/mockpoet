@@ -1,212 +1,167 @@
 #!/usr/bin/env python3
 """
-Twitter Poem Bot
-Posts a short poem (max 280 characters) to Twitter/X every 15 minutes.
-Randomly selects a poetry type from a configurable list and generates
-a poem in that style.
+Twitter/X Poem Bot
+Generates a short poem (< 280 characters) in one of 100 literary forms using Gemini 4 Hydrogen
+and posts it via X API v2 using OAuth 1.0a User Context.
 """
 
-import os
-import sys
 import json
+import os
 import random
+import sys
 from pathlib import Path
 
-import google.generativeai as genai
+from google import genai
 import tweepy
 
-# Configuration
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_API_KEY = (os.environ.get("GEMINI_API_KEY") or "").strip()
+GEMINI_MODEL = (os.environ.get("GEMINI_MODEL") or "gemini-4-hydrogen").strip()
 
-# Twitter API credentials
-TWITTER_API_KEY = os.environ.get("TWITTER_API_KEY")
-TWITTER_API_SECRET = os.environ.get("TWITTER_API_SECRET")
-TWITTER_ACCESS_TOKEN = os.environ.get("TWITTER_ACCESS_TOKEN")
-TWITTER_ACCESS_TOKEN_SECRET = os.environ.get("TWITTER_ACCESS_TOKEN_SECRET")
-TWITTER_BEARER_TOKEN = os.environ.get("TWITTER_BEARER_TOKEN")
+TWITTER_API_KEY = (os.environ.get("TWITTER_API_KEY") or "").strip()
+TWITTER_API_SECRET = (os.environ.get("TWITTER_API_SECRET") or "").strip()
+TWITTER_ACCESS_TOKEN = (os.environ.get("TWITTER_ACCESS_TOKEN") or "").strip()
+TWITTER_ACCESS_TOKEN_SECRET = (os.environ.get("TWITTER_ACCESS_TOKEN_SECRET") or "").strip()
 
-SCRIPTS_DIR = Path(__file__).parent
+SCRIPTS_DIR = Path(__file__).resolve().parent
 PROMPTS_DIR = SCRIPTS_DIR / "prompts"
-
-# Configuration files
 POETRY_TYPES_FILE = SCRIPTS_DIR / "poetry_types.json"
 CONFIG_FILE = SCRIPTS_DIR / "config.json"
 
-# Character limit for Twitter
 TWITTER_CHAR_LIMIT = 280
 
 
 def load_file(filepath):
-    """Load text content from a file."""
     try:
-        with open(filepath, "r", encoding="utf-8") as f:
-            return f.read()
+        return Path(filepath).read_text(encoding="utf-8")
     except FileNotFoundError:
         return None
 
 
 def load_json(filepath):
-    """Load JSON content from a file."""
     try:
-        with open(filepath, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except FileNotFoundError:
+        return json.loads(Path(filepath).read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
         return None
 
 
 def select_random_poetry_type():
-    """
-    Select a random poetry type from the poetry_types.json file.
-    
-    Returns:
-        str: Name of the selected poetry type
-    """
     poetry_types_data = load_json(POETRY_TYPES_FILE)
-    if not poetry_types_data or "poetry_types" not in poetry_types_data:
+    if not poetry_types_data or not poetry_types_data.get("poetry_types"):
         print("ERROR: Could not load poetry types list from poetry_types.json")
         sys.exit(1)
-    
-    poetry_types = poetry_types_data["poetry_types"]
-    if not poetry_types:
-        print("ERROR: Poetry types list is empty")
-        sys.exit(1)
-    
-    selected = random.choice(poetry_types)
+
+    selected = random.choice(poetry_types_data["poetry_types"])
     print(f"Selected poetry type: {selected}")
     return selected
 
 
 def generate_poem(poetry_type, max_attempts=5):
-    """
-    Generate a new poem using Gemini AI in the selected poetry type style.
-    Ensures the poem is under the Twitter character limit.
-    
-    Args:
-        poetry_type: The type of poetry to generate
-        max_attempts: Maximum number of attempts to generate a poem under the limit
-        
-    Returns:
-        str: The generated poem text
-    """
     try:
-        genai.configure(api_key=GEMINI_API_KEY)
-        model = genai.GenerativeModel(GEMINI_MODEL)
-        
-        poem_prompt_template = load_file(PROMPTS_DIR / "poem_prompt.txt")
-        prompt = poem_prompt_template.format(poetry_type=poetry_type)
-        
+        client = genai.Client(api_key=GEMINI_API_KEY)
+        template = load_file(PROMPTS_DIR / "poem_prompt.txt")
+        if not template:
+            print("ERROR: Missing prompts/poem_prompt.txt")
+            sys.exit(1)
+        prompt = template.format(poetry_type=poetry_type)
+
+        poem_text = ""
         for attempt in range(1, max_attempts + 1):
-            print(f"Generating poem in the style of {poetry_type} (attempt {attempt}/{max_attempts})...")
-            response = model.generate_content(prompt)
-            poem_text = response.text.strip()
-            
-            # Count characters
+            print(f"Generating poem in style '{poetry_type}' with {GEMINI_MODEL} (attempt {attempt}/{max_attempts})...")
+            response = client.models.generate_content(model=GEMINI_MODEL, contents=prompt)
+            poem_text = (response.text or "").strip()
+            if not poem_text:
+                continue
+
             char_count = len(poem_text)
             print(f"Generated poem length: {char_count} characters")
-            
             if char_count <= TWITTER_CHAR_LIMIT:
-                print(f"✓ Poem fits within Twitter's {TWITTER_CHAR_LIMIT} character limit")
                 return poem_text
-            else:
-                print(f"⚠ Poem exceeds limit by {char_count - TWITTER_CHAR_LIMIT} characters, regenerating...")
-        
-        # If we couldn't generate a short enough poem, truncate it
-        print(f"⚠ Could not generate poem under {TWITTER_CHAR_LIMIT} characters after {max_attempts} attempts")
-        print(f"Truncating poem to fit...")
-        truncated = poem_text[:TWITTER_CHAR_LIMIT - 3] + "..."
-        return truncated
-        
-    except Exception as e:
-        print(f"ERROR: Failed to generate poem using model '{GEMINI_MODEL}': {e}")
+
+            print(f"Poem exceeds {TWITTER_CHAR_LIMIT} characters by {char_count - TWITTER_CHAR_LIMIT}; retrying...")
+
+        if not poem_text:
+            print("ERROR: Gemini returned an empty response.")
+            sys.exit(1)
+
+        return poem_text[: TWITTER_CHAR_LIMIT - 3].rstrip() + "..."
+    except Exception as exc:
+        print(f"ERROR: Failed to generate poem using '{GEMINI_MODEL}': {exc}")
         sys.exit(1)
 
 
-def post_to_twitter(poem_text, poetry_type):
-    """
-    Post the generated poem to Twitter/X.
-    
-    Args:
-        poem_text: The poem to post
-        poetry_type: The type of poetry (for logging)
-    """
+def post_to_twitter(poem_text):
     try:
-        # Authenticate using OAuth 1.0a (for v2 API with user context)
+        # Use strict OAuth 1.0a User Context (do not attach app-only bearer_token for write endpoints)
         client = tweepy.Client(
-            bearer_token=TWITTER_BEARER_TOKEN,
             consumer_key=TWITTER_API_KEY,
             consumer_secret=TWITTER_API_SECRET,
             access_token=TWITTER_ACCESS_TOKEN,
-            access_token_secret=TWITTER_ACCESS_TOKEN_SECRET
+            access_token_secret=TWITTER_ACCESS_TOKEN_SECRET,
         )
-        
-        # Post the tweet
-        print(f"\nPosting to Twitter/X...")
-        print(f"Tweet content ({len(poem_text)} characters):")
+
+        print(f"\nPosting to X ({len(poem_text)} characters):")
         print("-" * 60)
         print(poem_text)
         print("-" * 60)
-        
+
         response = client.create_tweet(text=poem_text)
-        
-        tweet_id = response.data['id']
-        print(f"✓ Successfully posted to Twitter!")
+        tweet_id = response.data["id"]
+        print("✓ Successfully posted to X!")
         print(f"  Tweet ID: {tweet_id}")
-        print(f"  View at: https://twitter.com/i/web/status/{tweet_id}")
-        
-    except Exception as e:
-        print(f"ERROR: Failed to post to Twitter: {e}")
+        print(f"  View at: https://x.com/i/web/status/{tweet_id}")
+    except tweepy.Unauthorized as exc:
+        print(
+            f"ERROR 401 Unauthorized: {exc}\n"
+            "Fix: Verify TWITTER_API_KEY, TWITTER_API_SECRET, TWITTER_ACCESS_TOKEN, and "
+            "TWITTER_ACCESS_TOKEN_SECRET belong to the same X App and regenerate Access Tokens."
+        )
+        sys.exit(1)
+    except tweepy.Forbidden as exc:
+        print(
+            f"ERROR 403 Forbidden: {exc}\n"
+            "Fix: In the X Developer Portal, verify (1) App is inside a Project, "
+            "(2) User authentication permissions are set to 'Read and write', and "
+            "(3) Access Token & Secret were regenerated AFTER enabling 'Read and write'."
+        )
+        sys.exit(1)
+    except tweepy.TooManyRequests as exc:
+        print(
+            f"ERROR 429 Rate Limited: {exc}\n"
+            "Fix: X Free Tier daily/monthly post quota reached. Lower cron frequency if persistent."
+        )
+        sys.exit(1)
+    except Exception as exc:
+        print(f"ERROR: Failed to post to X: {exc}")
         sys.exit(1)
 
 
 def main():
-    """Main execution flow."""
-    # Validate environment variables
-    if not GEMINI_API_KEY:
-        print("ERROR: GEMINI_API_KEY environment variable not set")
+    required = {
+        "GEMINI_API_KEY": GEMINI_API_KEY,
+        "TWITTER_API_KEY": TWITTER_API_KEY,
+        "TWITTER_API_SECRET": TWITTER_API_SECRET,
+        "TWITTER_ACCESS_TOKEN": TWITTER_ACCESS_TOKEN,
+        "TWITTER_ACCESS_TOKEN_SECRET": TWITTER_ACCESS_TOKEN_SECRET,
+    }
+    missing = [name for name, val in required.items() if not val]
+    if missing:
+        print(
+            f"ERROR: Missing required secret(s): {', '.join(missing)}. "
+            "Add them in GitHub Repository Settings -> Secrets and variables -> Actions."
+        )
         sys.exit(1)
-    
-    if not TWITTER_API_KEY:
-        print("ERROR: TWITTER_API_KEY environment variable not set")
-        sys.exit(1)
-    
-    if not TWITTER_API_SECRET:
-        print("ERROR: TWITTER_API_SECRET environment variable not set")
-        sys.exit(1)
-    
-    if not TWITTER_ACCESS_TOKEN:
-        print("ERROR: TWITTER_ACCESS_TOKEN environment variable not set")
-        sys.exit(1)
-    
-    if not TWITTER_ACCESS_TOKEN_SECRET:
-        print("ERROR: TWITTER_ACCESS_TOKEN_SECRET environment variable not set")
-        sys.exit(1)
-    
-    if not TWITTER_BEARER_TOKEN:
-        print("ERROR: TWITTER_BEARER_TOKEN environment variable not set")
-        sys.exit(1)
-    
+
     print("=" * 60)
-    print("Twitter Poem Bot")
+    print("Twitter/X Poem Bot")
     print("=" * 60)
-    
-    # Load configuration
+
     config_data = load_json(CONFIG_FILE)
     if config_data:
         print(f"Configuration: {config_data.get('note', 'Default settings')}")
-    
-    # Select random poetry type
+
     poetry_type = select_random_poetry_type()
-    
-    # Generate the poem
     poem_text = generate_poem(poetry_type)
-    
-    # Post to Twitter
-    post_to_twitter(poem_text, poetry_type)
-    
-    print("\n" + "=" * 60)
-    print("✓ Poem posted successfully!")
-    print("=" * 60)
+    post_to_twitter(poem_text)
 
 
 if __name__ == "__main__":

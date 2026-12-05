@@ -35,15 +35,15 @@ jobs:
         run: |
           python scripts/salt-and-amber/salt_and_amber_daily_to_gist.py
 
-      - name: Sync chapters.json to public folder
+      - name: Sync Salt & Amber files to public folder
         run: |
           mkdir -p public/docs/salt-and-amber
-          cp docs/salt-and-amber/chapters.json public/docs/salt-and-amber/chapters.json
+          cp -r docs/salt-and-amber/. public/docs/salt-and-amber/
 
       - name: Commit and push updated files
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add docs/salt-and-amber/chapters.json public/docs/salt-and-amber/chapters.json
+          git add docs/salt-and-amber/ public/docs/salt-and-amber/
           git diff --staged --quiet || git commit -m "Update Salt & Amber files after poem generation"
           git push

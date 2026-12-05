@@ -6,74 +6,33 @@ Generates one original Tamil poem per day across classical Sangam and modern Pud
 
 import os
 import sys
-import json
 import random
 from datetime import datetime
 from pathlib import Path
 
 from google import genai
-from github import Github, InputFileContent
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+SCRIPTS_DIR = Path(__file__).resolve().parent
+ROOT_DIR = SCRIPTS_DIR.parent.parent
+sys.path.insert(0, str(SCRIPTS_DIR.parent))
+
+from gist_sync_helper import (  # noqa: E402
+    load_json_file,
+    load_text,
+    publish_entry_and_sync_catalog,
+    require_gemini_key,
+    resolve_gist_and_next_number,
+)
+
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen")
-GIST_TOKEN = os.environ.get("GIST_TOKEN")
-TAMIL_POETRY_GIST_ID = os.environ.get("TAMIL_POETRY_GIST_ID")
-
-SCRIPTS_DIR = Path(__file__).parent
-DOCS_DIR = Path(__file__).parent.parent.parent / "docs" / "tamil-poetry"
+DOCS_DIR = ROOT_DIR / "docs" / "tamil-poetry"
+PUBLIC_DOCS_DIR = ROOT_DIR / "public" / "docs" / "tamil-poetry"
 PROMPTS_DIR = SCRIPTS_DIR / "prompts"
 STYLES_FILE = SCRIPTS_DIR / "poets.json"
 
 
-def load_file(filepath):
-    try:
-        with open(filepath, "r", encoding="utf-8") as f:
-            return f.read()
-    except FileNotFoundError:
-        return None
-
-
-def save_file(filepath, content):
-    filepath.parent.mkdir(parents=True, exist_ok=True)
-    with open(filepath, "w", encoding="utf-8") as f:
-        f.write(content)
-
-
-def load_json(filepath):
-    try:
-        with open(filepath, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except FileNotFoundError:
-        return None
-
-
-def _sanitize_gist_files(files: dict) -> dict:
-    sanitized = {}
-    for name, value in (files or {}).items():
-        if value is None:
-            sanitized[name] = None
-        elif isinstance(value, InputFileContent):
-            sanitized[name] = value
-        elif isinstance(value, dict):
-            sanitized[name] = InputFileContent(value.get("content", str(value)))
-        else:
-            sanitized[name] = InputFileContent(str(value))
-    return sanitized
-
-
-def get_poem_number(gist):
-    poem_files = [f for f in gist.files.keys() if f.startswith("poem_") and f.endswith(".md")]
-    nums = []
-    for filename in poem_files:
-        try:
-            nums.append(int(filename.replace("poem_", "").replace(".md", "")))
-        except ValueError:
-            continue
-    return max(nums) + 1 if nums else 1
-
-
 def select_random_style():
-    data = load_json(STYLES_FILE)
+    data = load_json_file(STYLES_FILE)
     if not data or not data.get("styles"):
         print("ERROR: Could not load poets.json")
         sys.exit(1)
@@ -82,9 +41,9 @@ def select_random_style():
     return style
 
 
-def generate_poem(poem_num, style):
-    client = genai.Client(api_key=GEMINI_API_KEY)
-    template = load_file(PROMPTS_DIR / "poem_prompt.txt")
+def generate_poem(api_key, poem_num, style):
+    client = genai.Client(api_key=api_key)
+    template = load_text(PROMPTS_DIR / "poem_prompt.txt")
     prompt = template.format(style=style)
     print(f"Generating Tamil Poem #{poem_num} ({style}) with {GEMINI_MODEL}...")
     return client.models.generate_content(model=GEMINI_MODEL, contents=prompt).text
@@ -97,72 +56,79 @@ def extract_poem_title(poem_text):
     return f"தமிழ் கவிதை {datetime.now().strftime('%Y-%m-%d')}"
 
 
-def update_chapters_json(gist):
-    poem_files = sorted([f for f in gist.files.keys() if f.startswith("poem_") and f.endswith(".md")])
-    poems = []
-    for filename in poem_files:
-        try:
-            poem_num = int(filename.replace("poem_", "").replace(".md", ""))
-            content = gist.files[filename].content
-            poem_data = {
-                "chapter": poem_num,
-                "filename": filename,
-                "url": gist.files[filename].raw_url,
-                "gist_url": f"https://gist.github.com/{TAMIL_POETRY_GIST_ID}#{filename}",
-                "chapter_name": extract_poem_title(content),
-            }
-            for line in reversed(content.split("\n")[-5:]):
-                if line.startswith("<!-- Published: ") and line.endswith(" -->"):
-                    poem_data["published_date"] = line.replace("<!-- Published: ", "").replace(" -->", "").strip()
-                if line.startswith("<!-- Poetry Type: ") and line.endswith(" -->"):
-                    poem_data["poetry_type"] = line.replace("<!-- Poetry Type: ", "").replace(" -->", "").strip()
-            poems.append(poem_data)
-        except (ValueError, KeyError):
-            continue
+def parse_gist_poem(filename, content, raw_url, gist_url):
+    try:
+        poem_num = int(filename.replace("poem_", "").replace(".md", ""))
+    except ValueError:
+        return None
+    item = {
+        "chapter": poem_num,
+        "filename": filename,
+        "url": raw_url,
+        "gist_url": gist_url,
+        "chapter_name": extract_poem_title(content),
+    }
+    for line in reversed(content.split("\n")[-6:]):
+        if line.startswith("<!-- Published: ") and line.endswith(" -->"):
+            item["published_date"] = line.replace("<!-- Published: ", "").replace(" -->", "").strip()
+        if line.startswith("<!-- Poetry Type: ") and line.endswith(" -->"):
+            item["poetry_type"] = line.replace("<!-- Poetry Type: ", "").replace(" -->", "").strip()
+    return item
 
-    chapters_data = {
+
+def main():
+    api_key = require_gemini_key()
+
+    gist, gist_id, poem_num, _ = resolve_gist_and_next_number(
+        docs_dir=DOCS_DIR,
+        file_prefix="poem_",
+        gist_env_var="TAMIL_POETRY_GIST_ID",
+        gist_description="Tamil Poetry Collection - காற்றில் கலந்த கவிதை",
+    )
+
+    style = select_random_style()
+    poem_text = generate_poem(api_key, poem_num, style)
+
+    poem_filename = f"poem_{poem_num:03d}.md"
+    publish_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S UTC")
+    full_content = f"{poem_text}\n\n<!-- Poetry Type: {style} -->\n<!-- Published: {publish_datetime} -->"
+
+    entry_meta = {
+        "chapter": poem_num,
+        "filename": poem_filename,
+        "url": "",
+        "gist_url": f"https://gist.github.com/{gist_id}#{poem_filename}" if gist_id else "",
+        "chapter_name": extract_poem_title(poem_text),
+        "poetry_type": style,
+        "published_date": publish_datetime,
+    }
+
+    base_catalog_meta = {
         "novel_title": "காற்றில் கலந்த கவிதை (Tamil Poetry)",
         "genre": "Poetry",
         "subgenre": "Tamil Poetry",
         "language": "Tamil",
         "difficulty": "medium",
         "update_frequency": "Updated daily",
-        "total_chapters": len(poems),
-        "last_updated": datetime.now().strftime("%Y-%m-%d %H:%M:%S UTC"),
-        "gist_id": TAMIL_POETRY_GIST_ID,
+        "last_updated": publish_datetime,
         "completed": False,
-        "chapters": poems,
     }
-    return json.dumps(chapters_data, ensure_ascii=False, indent=2)
 
-
-def main():
-    if not GEMINI_API_KEY or not GIST_TOKEN or not TAMIL_POETRY_GIST_ID:
-        print("ERROR: Missing required environment variables")
-        sys.exit(1)
-
-    gist = Github(GIST_TOKEN).get_gist(TAMIL_POETRY_GIST_ID)
-    poem_num = get_poem_number(gist)
-    style = select_random_style()
-    poem_text = generate_poem(poem_num, style)
-
-    poem_filename = f"poem_{poem_num:03d}.md"
-    publish_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S UTC")
-    files = {poem_filename: f"{poem_text}\n\n<!-- Poetry Type: {style} -->\n<!-- Published: {publish_datetime} -->"}
-    readme = load_file(DOCS_DIR / "README.md")
-    if readme:
-        files["README.md"] = readme
-
-    gist.edit(
-        description=f"Tamil Poetry Collection - {poem_num} Poems",
-        files=_sanitize_gist_files(files),
+    publish_entry_and_sync_catalog(
+        docs_dir=DOCS_DIR,
+        public_docs_dir=PUBLIC_DOCS_DIR,
+        file_prefix="poem_",
+        filename=poem_filename,
+        entry_content=full_content,
+        entry_meta=entry_meta,
+        base_catalog_meta=base_catalog_meta,
+        gist=gist,
+        gist_id=gist_id,
+        gist_description=f"Tamil Poetry Collection - {poem_num} Poems",
+        parse_gist_file_fn=parse_gist_poem,
+        ensure_ascii=False,
     )
-
-    refreshed_gist = Github(GIST_TOKEN).get_gist(TAMIL_POETRY_GIST_ID)
-    chapters_json = update_chapters_json(refreshed_gist)
-    refreshed_gist.edit(files=_sanitize_gist_files({"chapters.json": chapters_json}))
-    save_file(DOCS_DIR / "chapters.json", chapters_json)
-    print("✓ Daily Tamil poem generation complete!")
+    print(f"✓ Daily Tamil poem #{poem_num} complete!")
 
 
 if __name__ == "__main__":

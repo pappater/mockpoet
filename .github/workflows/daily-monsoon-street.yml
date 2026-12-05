@@ -55,7 +55,7 @@ jobs:
         if: steps.check_completion.outputs.skip_generation != 'true'
         run: |
           mkdir -p public/docs/monsoon-street
-          cp docs/monsoon-street/chapters.json public/docs/monsoon-street/chapters.json
+          cp -r docs/monsoon-street/. public/docs/monsoon-street/
 
       - name: Commit and push updated files
         if: steps.check_completion.outputs.skip_generation != 'true'

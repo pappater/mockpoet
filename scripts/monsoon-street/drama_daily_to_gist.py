@@ -12,15 +12,24 @@ from datetime import datetime
 from pathlib import Path
 
 from google import genai
-from github import Github, InputFileContent
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+SCRIPTS_DIR = Path(__file__).resolve().parent
+ROOT_DIR = SCRIPTS_DIR.parent.parent
+sys.path.insert(0, str(SCRIPTS_DIR.parent))
+
+from gist_sync_helper import (  # noqa: E402
+    load_json_file,
+    load_text,
+    publish_entry_and_sync_catalog,
+    require_gemini_key,
+    resolve_gist_and_next_number,
+    sanitize_gist_files,
+    save_text,
+)
+
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen")
-GIST_TOKEN = os.environ.get("GIST_TOKEN")
-GIST_ID = os.environ.get("MONSOON_STREET_GIST_ID")
-
-SCRIPTS_DIR = Path(__file__).parent
-DOCS_DIR = Path(__file__).parent.parent.parent / "docs" / "monsoon-street"
+DOCS_DIR = ROOT_DIR / "docs" / "monsoon-street"
+PUBLIC_DOCS_DIR = ROOT_DIR / "public" / "docs" / "monsoon-street"
 PROMPTS_DIR = SCRIPTS_DIR / "prompts"
 
 DRAMA_STRUCTURE = [
@@ -39,66 +48,42 @@ DRAMA_STRUCTURE = [
 ]
 
 
-def load_file(filepath):
-    try:
-        with open(filepath, "r", encoding="utf-8") as f:
-            return f.read()
-    except FileNotFoundError:
-        return None
-
-
-def save_file(filepath, content):
-    filepath.parent.mkdir(parents=True, exist_ok=True)
-    with open(filepath, "w", encoding="utf-8") as f:
-        f.write(content)
-
-
-def _sanitize_gist_files(files: dict) -> dict:
-    sanitized = {}
-    for name, value in (files or {}).items():
-        if value is None:
-            sanitized[name] = None
-        elif isinstance(value, InputFileContent):
-            sanitized[name] = value
-        elif isinstance(value, dict):
-            sanitized[name] = InputFileContent(value.get("content", str(value)))
-        else:
-            sanitized[name] = InputFileContent(str(value))
-    return sanitized
-
-
 def main():
     chapters_path = DOCS_DIR / "chapters.json"
-    existing_meta = json.loads(load_file(chapters_path) or "{}")
+    existing_meta = load_json_file(chapters_path) or {}
     if existing_meta.get("completed", False):
         print("Drama is already completed. Exiting.")
         sys.exit(0)
 
-    if not GEMINI_API_KEY or not GIST_TOKEN or not GIST_ID:
-        print("ERROR: Missing required environment variables")
-        sys.exit(1)
+    api_key = require_gemini_key()
 
-    gist = Github(GIST_TOKEN).get_gist(GIST_ID)
-    existing_chapters = existing_meta.get("chapters", [])
-    next_index = len(existing_chapters)
+    gist, gist_id, next_chapter_num, _ = resolve_gist_and_next_number(
+        docs_dir=DOCS_DIR,
+        file_prefix="act_",
+        gist_env_var="MONSOON_STREET_GIST_ID",
+        gist_description="Glass Houses on Monsoon Street - 3-Act Tragicomedy",
+    )
 
+    next_index = next_chapter_num - 1
     if next_index >= len(DRAMA_STRUCTURE):
         existing_meta["completed"] = True
         existing_meta["update_frequency"] = "Complete drama"
         out = json.dumps(existing_meta, indent=2)
-        save_file(chapters_path, out)
-        gist.edit(files=_sanitize_gist_files({"chapters.json": out}))
+        save_text(chapters_path, out)
+        save_text(PUBLIC_DOCS_DIR / "chapters.json", out)
+        if gist is not None:
+            gist.edit(files=sanitize_gist_files({"chapters.json": out}))
         print("All scenes finished; marked drama as completed.")
         sys.exit(0)
 
     act_num, scene_num, scene_title = DRAMA_STRUCTURE[next_index]
-    series_bible = load_file(DOCS_DIR / "series_bible.md") or ""
-    outline = load_file(DOCS_DIR / "outline.md") or ""
-    previous_summary = load_file(DOCS_DIR / "summaries.md") or ""
+    series_bible = load_text(DOCS_DIR / "series_bible.md") or ""
+    outline = load_text(DOCS_DIR / "outline.md") or ""
+    previous_summary = load_text(DOCS_DIR / "summaries.md") or ""
 
-    client = genai.Client(api_key=GEMINI_API_KEY)
+    client = genai.Client(api_key=api_key)
 
-    scene_prompt = load_file(PROMPTS_DIR / "scene_prompt.txt").format(
+    scene_prompt = load_text(PROMPTS_DIR / "scene_prompt.txt").format(
         act_num=act_num,
         scene_num=scene_num,
         scene_title=scene_title,
@@ -108,7 +93,7 @@ def main():
     )
     scene_text = client.models.generate_content(model=GEMINI_MODEL, contents=scene_prompt).text
 
-    summary_prompt = load_file(PROMPTS_DIR / "summary_prompt.txt").format(
+    summary_prompt = load_text(PROMPTS_DIR / "summary_prompt.txt").format(
         act_num=act_num,
         scene_num=scene_num,
         scene_text=scene_text,
@@ -116,46 +101,53 @@ def main():
     summary = client.models.generate_content(model=GEMINI_MODEL, contents=summary_prompt).text
 
     filename = f"act_{act_num}_scene_{scene_num:02d}.md"
-    save_file(DOCS_DIR / filename, scene_text)
-
     updated_summaries = previous_summary + f"\n\n## Act {act_num}, Scene {scene_num}: {scene_title}\n\n{summary}"
-    save_file(DOCS_DIR / "summaries.md", updated_summaries)
+    save_text(DOCS_DIR / "summaries.md", updated_summaries)
+    save_text(PUBLIC_DOCS_DIR / "summaries.md", updated_summaries)
 
     is_completed = (next_index + 1) >= len(DRAMA_STRUCTURE)
-    files_to_upload = {
-        filename: scene_text,
-        "summaries.md": updated_summaries,
-    }
-    gist.edit(files=_sanitize_gist_files(files_to_upload))
-    refreshed = Github(GIST_TOKEN).get_gist(GIST_ID)
+    publish_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S UTC")
 
-    existing_chapters.append({
-        "chapter": next_index + 1,
+    if gist is not None:
+        try:
+            gist.edit(files=sanitize_gist_files({"summaries.md": updated_summaries}))
+        except Exception:
+            pass
+
+    entry_meta = {
+        "chapter": next_chapter_num,
         "act": act_num,
         "scene": scene_num,
         "filename": filename,
-        "url": refreshed.files[filename].raw_url,
-        "gist_url": f"https://gist.github.com/{GIST_ID}#{filename}",
+        "url": "",
+        "gist_url": f"https://gist.github.com/{gist_id}#{filename}" if gist_id else "",
         "chapter_name": f"Act {act_num}, Scene {scene_num}: {scene_title}",
-        "published_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S UTC"),
-    })
+        "published_date": publish_datetime,
+    }
 
-    new_meta = {
+    base_catalog_meta = {
         "novel_title": "Glass Houses on Monsoon Street",
         "genre": "Drama",
         "subgenre": "Tragicomedy",
         "difficulty": "medium",
-        "update_frequency": "Complete drama" if is_completed else f"Updated daily ({len(existing_chapters)} of {len(DRAMA_STRUCTURE)} scenes)",
-        "total_chapters": len(existing_chapters),
+        "update_frequency": "Complete drama" if is_completed else f"Updated daily ({next_chapter_num} of {len(DRAMA_STRUCTURE)} scenes)",
         "planned_chapters": len(DRAMA_STRUCTURE),
-        "last_updated": datetime.now().strftime("%Y-%m-%d %H:%M:%S UTC"),
-        "gist_id": GIST_ID,
+        "last_updated": publish_datetime,
         "completed": is_completed,
-        "chapters": existing_chapters,
     }
-    out_json = json.dumps(new_meta, indent=2)
-    save_file(chapters_path, out_json)
-    refreshed.edit(files=_sanitize_gist_files({"chapters.json": out_json}))
+
+    publish_entry_and_sync_catalog(
+        docs_dir=DOCS_DIR,
+        public_docs_dir=PUBLIC_DOCS_DIR,
+        file_prefix="act_",
+        filename=filename,
+        entry_content=scene_text,
+        entry_meta=entry_meta,
+        base_catalog_meta=base_catalog_meta,
+        gist=gist,
+        gist_id=gist_id,
+        gist_description=f"Glass Houses on Monsoon Street - {next_chapter_num}/{len(DRAMA_STRUCTURE)} Scenes",
+    )
     print(f"✓ Generated Act {act_num}, Scene {scene_num}: {scene_title} (completed={is_completed})")
 
 
