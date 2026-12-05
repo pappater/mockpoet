@@ -4,10 +4,10 @@
   "subgenre": "Modern Verse",
   "difficulty": "medium",
   "update_frequency": "Updated daily",
-  "total_chapters": 4,
-  "last_updated": "2026-12-05 21:12:54 UTC",
-  "gist_id": "a6d1d75647e261d3c71ad9b3ef9defcb",
+  "last_updated": "2026-12-05 21:38:06 UTC",
   "completed": false,
+  "total_chapters": 5,
+  "gist_id": "a6d1d75647e261d3c71ad9b3ef9defcb",
   "chapters": [
     {
       "chapter": 1,
@@ -44,6 +44,15 @@
       "chapter_name": "Salt & Amber",
       "poet_style": "Ocean Vuong",
       "published_date": "2026-11-13 14:00:00 UTC"
+    },
+    {
+      "chapter": 5,
+      "filename": "poem_005.md",
+      "url": "https://gist.githubusercontent.com/pappater/a6d1d75647e261d3c71ad9b3ef9defcb/raw/ffb1ed2e08729a0e9a3ef21cd7535a5ebfd15e14/poem_005.md",
+      "gist_url": "https://gist.github.com/a6d1d75647e261d3c71ad9b3ef9defcb#poem_005.md",
+      "chapter_name": "Elegy with a Moth in the Sugar Bowl",
+      "published_date": "2026-12-05 21:38:06 UTC",
+      "poet_style": "Ocean Vuong"
     }
   ]
 }
