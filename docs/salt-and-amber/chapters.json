@@ -4,9 +4,9 @@
   "subgenre": "Modern Verse",
   "difficulty": "medium",
   "update_frequency": "Updated daily",
-  "last_updated": "2026-12-06 09:33:49 UTC",
+  "last_updated": "2026-12-06 21:34:04 UTC",
   "completed": false,
-  "total_chapters": 5,
+  "total_chapters": 6,
   "gist_id": "a6d1d75647e261d3c71ad9b3ef9defcb",
   "chapters": [
     {
@@ -53,6 +53,15 @@
       "chapter_name": "Elegy with a Moth in the Sugar Bowl",
       "published_date": "2026-12-05 21:38:06 UTC",
       "poet_style": "Ocean Vuong"
+    },
+    {
+      "chapter": 6,
+      "filename": "poem_006.md",
+      "url": "https://gist.githubusercontent.com/pappater/a6d1d75647e261d3c71ad9b3ef9defcb/raw/6fd4d3ebb470b7432970861fd13c747a56b550d7/poem_006.md",
+      "gist_url": "https://gist.github.com/a6d1d75647e261d3c71ad9b3ef9defcb#poem_006.md",
+      "chapter_name": "Late October, Clearing the Beds",
+      "published_date": "2026-12-06 21:34:04 UTC",
+      "poet_style": "Ada Lim\u00f3n"
     }
   ]
 }
