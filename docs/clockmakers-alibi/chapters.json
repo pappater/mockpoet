@@ -3,11 +3,11 @@
   "genre": "Drama",
   "subgenre": "Mystery Drama",
   "difficulty": "medium",
-  "update_frequency": "Updated daily (3 of 12 scenes)",
+  "update_frequency": "Updated daily (4 of 12 scenes)",
   "planned_chapters": 12,
-  "last_updated": "2026-12-06 09:34:01 UTC",
+  "last_updated": "2026-12-06 23:08:21 UTC",
   "completed": false,
-  "total_chapters": 3,
+  "total_chapters": 4,
   "gist_id": "c7708d673376868fb0306ae83cfc90fc",
   "chapters": [
     {
@@ -39,6 +39,16 @@
       "gist_url": "https://gist.github.com/c7708d673376868fb0306ae83cfc90fc#act_1_scene_03.md",
       "chapter_name": "Act 1, Scene 3: Two Keys in Brass",
       "published_date": "2026-12-05 22:57:37 UTC"
+    },
+    {
+      "chapter": 4,
+      "act": 1,
+      "scene": 4,
+      "filename": "act_1_scene_04.md",
+      "url": "https://gist.githubusercontent.com/pappater/c7708d673376868fb0306ae83cfc90fc/raw/ede0d7f7f1fd6b6db544b8ff6202751404e4a67c/act_1_scene_04.md",
+      "gist_url": "https://gist.github.com/c7708d673376868fb0306ae83cfc90fc#act_1_scene_04.md",
+      "chapter_name": "Act 1, Scene 4: The Midnight Express",
+      "published_date": "2026-12-06 23:08:21 UTC"
     }
   ]
 }
