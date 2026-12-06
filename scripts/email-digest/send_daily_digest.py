@@ -23,6 +23,12 @@ from pathlib import Path
 GIST_TOKEN = os.environ.get("GIST_TOKEN")
 SUBSCRIBERS_GIST_ID = os.environ.get("SUBSCRIBERS_GIST_ID")
 DIGEST_RECIPIENTS = os.environ.get("DIGEST_RECIPIENTS", "")
+FIREBASE_SERVICE_ACCOUNT = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "")
+FIRESTORE_PROJECT_ID = os.environ.get("FIRESTORE_PROJECT_ID", "gen-lang-client-0332395852")
+FIRESTORE_DATABASE_ID = os.environ.get(
+    "FIRESTORE_DATABASE_ID",
+    "ai-studio-mockpoet-a1a9e200-9bc9-41a7-851c-9659f872db8b",
+)
 GMAIL_ADDRESS = os.environ.get("GMAIL_ADDRESS")
 GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
 SITE_URL = os.environ.get("SITE_URL", "https://pappater.github.io/mockpoet/")
@@ -153,9 +159,54 @@ def read_random_quote():
     return entry, quote_text
 
 
+def load_firestore_subscribers():
+    raw_sa = (FIREBASE_SERVICE_ACCOUNT or "").strip()
+    if not raw_sa:
+        return []
+    try:
+        from google.cloud import firestore
+        from google.oauth2 import service_account
+
+        info = json.loads(raw_sa)
+        creds = service_account.Credentials.from_service_account_info(info)
+        project_id = info.get("project_id") or FIRESTORE_PROJECT_ID
+        client = firestore.Client(
+            project=project_id,
+            credentials=creds,
+            database=FIRESTORE_DATABASE_ID,
+        )
+
+        emails = []
+        for snap in client.collection("digestSubscribers").where("optedIn", "==", True).stream():
+            data = snap.to_dict() or {}
+            email = (data.get("email") or "").strip()
+            if email:
+                emails.append(email)
+
+        for user_ref in client.collection("users").list_documents():
+            pref_snap = user_ref.collection("private").document("preferences").get()
+            if not pref_snap.exists:
+                continue
+            data = pref_snap.to_dict() or {}
+            if data.get("emailDigestOptedIn") is True:
+                email = (data.get("digestEmail") or data.get("email") or "").strip()
+                if email:
+                    emails.append(email)
+
+        return emails
+    except Exception as exc:
+        print(f"Warning: could not load subscribers from Firestore: {exc}")
+        return []
+
+
 def load_subscribers():
     subscribers = []
     seen = set()
+
+    for email in load_firestore_subscribers():
+        if email.lower() not in seen:
+            seen.add(email.lower())
+            subscribers.append({"email": email, "emailDigest": {"optedIn": True}})
 
     if GIST_TOKEN and SUBSCRIBERS_GIST_ID:
         try:

@@ -17,14 +17,17 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install PyGithub
-        run: pip install PyGithub>=2.1.1
+      - name: Install dependencies
+        run: pip install PyGithub>=2.1.1 google-cloud-firestore>=2.16.0
 
       - name: Send daily digest emails (free Gmail SMTP)
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           SUBSCRIBERS_GIST_ID: ${{ secrets.SUBSCRIBERS_GIST_ID }}
           DIGEST_RECIPIENTS: ${{ secrets.DIGEST_RECIPIENTS }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIRESTORE_PROJECT_ID: gen-lang-client-0332395852
+          FIRESTORE_DATABASE_ID: ai-studio-mockpoet-a1a9e200-9bc9-41a7-851c-9659f872db8b
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           SITE_URL: https://pappater.github.io/mockpoet/
