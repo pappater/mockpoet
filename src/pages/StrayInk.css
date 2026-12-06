@@ -196,6 +196,11 @@
 }
 
 /* Bottom Recent Dispatches */
+.stray-digest-bar {
+  margin-top: 8px;
+  margin-bottom: 12px;
+}
+
 .stray-archive {
   margin-top: 12px;
   padding-top: 28px;

@@ -86,12 +86,27 @@ function AppContent() {
         }}
       />
       <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/stray-ink" element={<StrayInk />} />
+        <Route
+          path="/"
+          element={<Home user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+        />
+        <Route
+          path="/stray-ink"
+          element={<StrayInk user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+        />
         <Route path="/hourly" element={<Navigate to="/stray-ink" replace />} />
-        <Route path="/reader/:novelKey/:chapterSlug" element={<Reader />} />
-        <Route path="/reader/:novelKey" element={<Reader />} />
-        <Route path="/reader" element={<Reader />} />
+        <Route
+          path="/reader/:novelKey/:chapterSlug"
+          element={<Reader user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+        />
+        <Route
+          path="/reader/:novelKey"
+          element={<Reader user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+        />
+        <Route
+          path="/reader"
+          element={<Reader user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+        />
       </Routes>
       <Footer
         isReaderPage={isReaderPage || isStrayInkPage}

@@ -7,7 +7,7 @@ import { findChapterBySlug, getChapterSlug } from '../utils/slugify';
 import { recordReadingProgress, getReadingProgress } from '../utils/readingState';
 import './Reader.css';
 
-export default function Reader() {
+export default function Reader({ user = null, onOpenSettings = null }) {
   const { novelKey: urlNovelKey, chapterSlug } = useParams();
   const navigate = useNavigate();
   const [chaptersData, setChaptersData] = useState(null);
@@ -277,6 +277,8 @@ export default function Reader() {
         allChaptersData={chaptersData ? getAllChaptersForDownload : null}
         isFocusMode={isFocusMode}
         onToggleFocus={() => setIsFocusMode((prev) => !prev)}
+        user={user}
+        onOpenSettings={onOpenSettings}
       />
     </div>
   );

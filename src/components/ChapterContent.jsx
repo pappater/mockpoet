@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import TextToSpeech from './TextToSpeech';
 import DownloadButtons from './DownloadButtons';
+import DigestSubscribeBar from './DigestSubscribeBar';
 import { getTextStats } from '../services/api';
 import {
   getReaderPrefs,
@@ -133,6 +134,8 @@ export default function ChapterContent({
   allChaptersData = null,
   isFocusMode = false,
   onToggleFocus,
+  user = null,
+  onOpenSettings = null,
 }) {
   const contentRef = useRef(null);
   const blockRefs = useRef({});
@@ -862,6 +865,10 @@ export default function ChapterContent({
                     <div />
                   )}
                 </nav>
+              )}
+
+              {!isFocusMode && (!isPaged || currentPage === pages.length - 1) && (
+                <DigestSubscribeBar user={user} onOpenSettings={onOpenSettings} />
               )}
             </>
           )}

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import DigestSubscribeBar from '../components/DigestSubscribeBar';
 import { fetchChaptersData, fetchChapterContent, parseMarkdown, getTextStats } from '../services/api';
 import './StrayInk.css';
 
@@ -118,7 +119,7 @@ function extractPlainBody(markdown) {
     .trim();
 }
 
-export default function StrayInk() {
+export default function StrayInk({ user = null, onOpenSettings = null }) {
   const [catalog, setCatalog] = useState(null);
   const [selectedNum, setSelectedNum] = useState(null);
   const [poemHtml, setPoemHtml] = useState('');
@@ -402,6 +403,12 @@ export default function StrayInk() {
           </footer>
         </article>
       )}
+
+      <DigestSubscribeBar
+        user={user}
+        onOpenSettings={onOpenSettings}
+        className="stray-digest-bar"
+      />
 
       {chaptersNewestFirst.length > 0 && (
         <section className="stray-archive" aria-label="Recent dispatches">
