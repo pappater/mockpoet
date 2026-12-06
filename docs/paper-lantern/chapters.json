@@ -4,8 +4,8 @@
   "subgenre": "Short Stories",
   "difficulty": "medium",
   "update_frequency": "Updated daily",
-  "total_chapters": 3,
-  "last_updated": "2026-12-05 21:12:57 UTC",
+  "total_chapters": 5,
+  "last_updated": "2026-12-06 09:33:53 UTC",
   "gist_id": "df89c0f6cab9fa9f899cfdfdce730c79",
   "completed": false,
   "chapters": [
@@ -35,6 +35,24 @@
       "chapter_name": "Postcards from an Unbuilt Station",
       "author_style": "Jhumpa Lahiri",
       "published_date": "2026-11-13 13:00:00 UTC"
+    },
+    {
+      "chapter": 4,
+      "filename": "story_004.md",
+      "url": "https://gist.githubusercontent.com/pappater/df89c0f6cab9fa9f899cfdfdce730c79/raw/d011f56b975f1907e4cc43ca7dcb22bd6b4be6f4/story_004.md",
+      "gist_url": "https://gist.github.com/df89c0f6cab9fa9f899cfdfdce730c79#story_004.md",
+      "chapter_name": "The Weight of a Feather",
+      "published_date": "2026-12-05 21:15:36 UTC",
+      "author_style": "Clarice Lispector"
+    },
+    {
+      "chapter": 5,
+      "filename": "story_005.md",
+      "url": "https://gist.githubusercontent.com/pappater/df89c0f6cab9fa9f899cfdfdce730c79/raw/92240878ea8754541856fd2c8ef2870a45b5ce30/story_005.md",
+      "gist_url": "https://gist.github.com/df89c0f6cab9fa9f899cfdfdce730c79#story_005.md",
+      "chapter_name": "The Best Silver",
+      "published_date": "2026-12-05 21:31:16 UTC",
+      "author_style": "Shirley Jackson"
     }
   ]
 }
