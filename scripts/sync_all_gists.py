@@ -89,10 +89,11 @@ COLLECTIONS = [
     },
     {
         "slug": "tumblr-poems",
-        "config_key": "hourly_ink",
+        "config_key": "stray_ink",
         "env_var": "TUMBLR_POETRY_GIST_ID",
         "file_prefix": "poem_",
-        "ensure_ascii": True,
+        "ensure_ascii": False,
+        "gist_only": True,
         "extra_files": [],
     },
 ]
@@ -104,6 +105,14 @@ def sync_collection(gh: Github, cfg: dict) -> bool:
     file_prefix = cfg["file_prefix"]
     docs_dir = ROOT_DIR / "docs" / slug
     public_docs_dir = ROOT_DIR / "public" / "docs" / slug
+
+    if cfg.get("gist_only") and cfg["config_key"] == "stray_ink":
+        sys.path.insert(0, str(SCRIPTS_DIR / "tumblr-poem-bot"))
+        from sync_tumblr_archive import DEFAULT_GIST_ID, sync_stray_ink_to_gist
+
+        gist_id = (os.environ.get(env_var) or DEFAULT_GIST_ID).strip()
+        sync_stray_ink_to_gist(gh, gist_id=gist_id)
+        return True
 
     meta = load_json_file(docs_dir / "chapters.json")
     if not meta:

@@ -6,7 +6,7 @@ export default function Header({
   onEasterEggTrigger,
   showBack = false,
   showMenu = false,
-  isHourlyPage = false,
+  isStrayInkPage = false,
   onMenuToggle,
 }) {
   const location = useLocation();
@@ -42,15 +42,15 @@ export default function Header({
               ← Library
             </Link>
           )}
-          {!showBack && !isHourlyPage && (
+          {!showBack && !isStrayInkPage && (
             <Link
-              to="/hourly"
-              className="hourly-wire-trigger"
-              aria-label="Hourly Ink"
-              title="Hourly Ink — latest hourly poem"
+              to="/stray-ink"
+              className="stray-wire-trigger"
+              aria-label="Stray Ink"
+              title="Stray Ink — poems as they arrive"
             >
-              <span className="hourly-wire-dot" aria-hidden="true" />
-              <span>Hourly Ink</span>
+              <span className="stray-wire-dot" aria-hidden="true" />
+              <span>Stray Ink</span>
             </Link>
           )}
           {showMenu && (

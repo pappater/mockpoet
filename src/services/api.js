@@ -70,23 +70,28 @@ export function getAvailableNovels() {
  */
 export async function fetchChaptersData(novelKey) {
   const novel = getNovelConfig(novelKey);
-  const localUrl = joinBasePath(`${novel.localPath}/chapters.json`);
+  const hasLocalPath = Boolean(
+    !novel.gistOnly && novel.localPath && novel.localPath.trim().length > 0
+  );
+  const localUrl = hasLocalPath ? joinBasePath(`${novel.localPath}/chapters.json`) : null;
   const hasGistId = Boolean(novel.gist?.id && novel.gist.id.trim().length > 0);
   const gistUrl = hasGistId
     ? `https://gist.githubusercontent.com/${novel.gist.username}/${novel.gist.id}/raw/chapters.json`
     : null;
 
   let localData = null;
-  try {
-    const localRes = await fetch(localUrl);
-    if (localRes.ok) {
-      const text = await localRes.text();
-      if (!isHtmlFallback(text)) {
-        localData = JSON.parse(text);
+  if (localUrl) {
+    try {
+      const localRes = await fetch(localUrl);
+      if (localRes.ok) {
+        const text = await localRes.text();
+        if (!isHtmlFallback(text)) {
+          localData = JSON.parse(text);
+        }
       }
+    } catch (err) {
+      console.warn(`Local chapters.json load failed for ${novelKey}:`, err);
     }
-  } catch (err) {
-    console.warn(`Local chapters.json load failed for ${novelKey}:`, err);
   }
 
   // If ongoing and has a Gist ID, check Gist for newer published entries
@@ -102,7 +107,8 @@ export async function fetchChaptersData(novelKey) {
             genre: localData.genre || gistData.genre,
             subgenre: localData.subgenre || gistData.subgenre,
             difficulty: localData.difficulty || gistData.difficulty,
-            update_frequency: localData.update_frequency || gistData.update_frequency,
+            update_frequency: gistData.update_frequency || localData.update_frequency,
+            cadence: gistData.cadence || localData.cadence,
           };
         }
       }
@@ -125,28 +131,98 @@ export async function fetchChaptersData(novelKey) {
   throw new Error(`Failed to load metadata for ${novelKey}`);
 }
 
+const bundleCache = new Map();
+
+async function fetchBundleEntry(novel, novelKey, bundle, filename) {
+  const cacheKey = `${novelKey}:${bundle}`;
+  const cached = bundleCache.get(cacheKey);
+  if (cached && typeof cached[filename] === 'string') {
+    return cached[filename];
+  }
+
+  const hasLocalPath = Boolean(
+    !novel.gistOnly && novel.localPath && novel.localPath.trim().length > 0
+  );
+
+  if (!cached && hasLocalPath) {
+    const localBundleUrl = joinBasePath(`${novel.localPath}/${bundle}`);
+    try {
+      const localRes = await fetch(localBundleUrl);
+      if (localRes.ok) {
+        const text = await localRes.text();
+        if (!isHtmlFallback(text)) {
+          const parsed = JSON.parse(text);
+          if (parsed && typeof parsed === 'object') {
+            bundleCache.set(cacheKey, parsed);
+            if (typeof parsed[filename] === 'string') {
+              return parsed[filename];
+            }
+          }
+        }
+      }
+    } catch {
+      // Fall through to remote bundle
+    }
+  }
+
+  if (novel.gist?.id && novel.gist?.username) {
+    const remoteBundleUrl = `https://gist.githubusercontent.com/${novel.gist.username}/${novel.gist.id}/raw/${bundle}`;
+    try {
+      const remoteRes = await fetch(remoteBundleUrl);
+      if (remoteRes.ok) {
+        const parsed = await remoteRes.json();
+        if (parsed && typeof parsed === 'object') {
+          bundleCache.set(cacheKey, parsed);
+          if (typeof parsed[filename] === 'string') {
+            return parsed[filename];
+          }
+        }
+      }
+    } catch {
+      // Fall through to single-file lookup
+    }
+  }
+
+  return null;
+}
+
 /**
- * Fetch chapter content (checks local static docs first, then remote Gist raw URL)
+ * Fetch chapter content (checks local static docs/bundles when configured, otherwise remote Gist raw URL)
  * @param {string} url - Remote Gist raw URL
  * @param {string} filename - Local filename
  * @param {string} novelKey - Work key
+ * @param {string|null} bundle - Optional JSON bundle filename containing entries
  * @returns {Promise<string>} Markdown content
  */
-export async function fetchChapterContent(url, filename, novelKey) {
+export async function fetchChapterContent(url, filename, novelKey, bundle = null) {
   const novel = getNovelConfig(novelKey);
-  const localUrl = joinBasePath(`${novel.localPath}/${filename}`);
 
-  // Try local copy first when available (instant & avoids rate-limits)
-  try {
-    const localRes = await fetch(localUrl);
-    if (localRes.ok) {
-      const text = await localRes.text();
-      if (!isHtmlFallback(text) && text.trim().length > 0) {
-        return text;
-      }
+  if (bundle) {
+    const bundledText = await fetchBundleEntry(novel, novelKey, bundle, filename);
+    if (typeof bundledText === 'string' && bundledText.trim().length > 0) {
+      return bundledText;
     }
-  } catch {
-    // Fall through to remote URL
+  }
+
+  const hasLocalPath = Boolean(
+    !novel.gistOnly && novel.localPath && novel.localPath.trim().length > 0
+  );
+
+  if (hasLocalPath) {
+    const localUrl = joinBasePath(`${novel.localPath}/${filename}`);
+
+    // Try local copy first when available (instant & avoids rate-limits)
+    try {
+      const localRes = await fetch(localUrl);
+      if (localRes.ok) {
+        const text = await localRes.text();
+        if (!isHtmlFallback(text) && text.trim().length > 0) {
+          return text;
+        }
+      }
+    } catch {
+      // Fall through to remote URL
+    }
   }
 
   if (url && url.trim().length > 0) {

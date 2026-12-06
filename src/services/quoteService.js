@@ -1,4 +1,5 @@
 import { fetchChaptersData, fetchChapterContent } from './api';
+import { getChapterSlug } from '../utils/slugify';
 
 const SOURCE_MAP = {
   quotes: [
@@ -105,25 +106,89 @@ export async function getQuoteForNotification({
   };
 }
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function cleanParagraphs(md) {
+  const stripped = (md || '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/^#\s+.*$/m, '')
+    .trim();
+  return stripped
+    .split(/\n\s*\n/)
+    .map((block) =>
+      block
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line && line !== '---')
+        .join(' ')
+        .replace(/^>+\s*/, '')
+        .replace(/[*_`]/g, '')
+        .trim()
+    )
+    .filter(Boolean);
+}
+
+function fitStoryInEmailBody(paragraphs, maxChars = 1800) {
+  if (!paragraphs.length) return { selected: [], wasTruncated: false };
+  const selected = [];
+  let total = 0;
+  let wasTruncated = false;
+
+  for (let i = 0; i < paragraphs.length; i += 1) {
+    const para = paragraphs[i];
+    const nextLen = para.length + (selected.length ? 2 : 0);
+    if (total + nextLen <= maxChars) {
+      selected.push(para);
+      total += nextLen;
+    } else {
+      if (i === 0) {
+        const sliced = para.slice(0, maxChars - 1);
+        const lastSpace = sliced.lastIndexOf(' ');
+        const clean = lastSpace > maxChars / 2 ? sliced.slice(0, lastSpace) : sliced;
+        selected.push(`${clean.replace(/[,;:\-\s]+$/, '')}…`);
+      } else {
+        selected[selected.length - 1] = `${selected[selected.length - 1].replace(/\.$/, '')}…`;
+      }
+      wasTruncated = true;
+      break;
+    }
+  }
+
+  return { selected, wasTruncated };
+}
+
 /**
- * Build today's daily digest (latest short story gist + daily quote) for email notifications
+ * Build a daily digest featuring a random short story (trimmed cleanly with a link if longer) and quote
  */
 export async function buildDailyEmailDigestContent({ language = 'both' } = {}) {
+  const siteUrl = 'https://pappater.github.io/mockpoet/';
   let storyTitle = 'Daily Short Fiction';
-  let storyGist = 'Explore today’s literary short story on mockpoet.';
+  let storyParagraphs = ['Explore a quiet literary short story on mockpoet.'];
+  let wasTruncated = false;
+  let storyUrl = siteUrl;
 
   try {
-    const storyMeta = await fetchChaptersData('paper_lantern');
-    const latestStory = storyMeta.chapters?.[storyMeta.chapters.length - 1];
-    if (latestStory) {
-      storyTitle = latestStory.chapter_name || storyTitle;
-      const md = await fetchChapterContent(latestStory.url, latestStory.filename, 'paper_lantern');
-      const cleaned = md
-        .replace(/<!--[\s\S]*?-->/g, '')
-        .replace(/^#.*$/gm, '')
-        .replace(/[*_`>#]/g, '')
-        .trim();
-      storyGist = cleaned.slice(0, 420).trim() + (cleaned.length > 420 ? '…' : '');
+    const storyKeys = ['paper_lantern', 'flying_banana'];
+    const chosenKey = storyKeys[Math.floor(Math.random() * storyKeys.length)];
+    const storyMeta = await fetchChaptersData(chosenKey);
+    const chapters = storyMeta?.chapters || [];
+    if (chapters.length > 0) {
+      const picked = chapters[Math.floor(Math.random() * chapters.length)];
+      storyTitle = picked.chapter_name || storyTitle;
+      storyUrl = `${siteUrl}reader/${chosenKey}/${getChapterSlug(picked)}`;
+      const md = await fetchChapterContent(picked.url, picked.filename, chosenKey);
+      const paragraphs = cleanParagraphs(md);
+      if (paragraphs.length > 0) {
+        const fitted = fitStoryInEmailBody(paragraphs);
+        storyParagraphs = fitted.selected;
+        wasTruncated = fitted.wasTruncated;
+      }
     }
   } catch {
     // fallback already set
@@ -134,39 +199,63 @@ export async function buildDailyEmailDigestContent({ language = 'both' } = {}) {
     contentTypes: ['quotes', 'poems'],
   });
 
-  const siteUrl = 'https://pappater.github.io/mockpoet/';
-  const subject = `mockpoet Digest: ${storyTitle}`;
+  const subject = `mockpoet · ${storyTitle}`;
+  const storyBodyText = storyParagraphs.join('\n\n');
   const plainText = [
-    `SHORT STORY GIST — ${storyTitle}`,
-    storyGist,
+    storyTitle,
     '',
-    `QUOTE OF THE MOMENT (${quote.title})`,
+    storyBodyText,
+    wasTruncated ? `\nContinue reading full story: ${storyUrl}` : '',
+    '',
+    `QUOTE (${quote.title})`,
     `"${quote.body}"`,
     '',
-    `Read full editions: ${siteUrl}`,
-  ].join('\n');
+    `Visit mockpoet: ${siteUrl}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const safeStoryTitle = escapeHtml(storyTitle);
+  const safeParagraphsHtml = storyParagraphs
+    .map(
+      (p) =>
+        `<p style="margin:0 0 16px; font-size:16px; line-height:1.78; color:#242428;">${escapeHtml(p)}</p>`
+    )
+    .join('\n');
+  const ctaLabel = wasTruncated ? 'Continue reading full story &rarr;' : 'Open story on mockpoet &rarr;';
+  const safeQuoteTitle = escapeHtml(quote.title);
+  const safeQuoteBody = escapeHtml(quote.body);
 
   const htmlBody = `
-    <div style="font-family: Georgia, serif; background:#FBF9F5; color:#1C1917; padding:24px;">
-      <div style="max-width:600px; margin:0 auto; background:#FFFFFF; border:1px solid #E3DDD3; border-radius:8px; padding:24px;">
-        <p style="font-family:monospace; font-size:12px; color:#9A3412; text-transform:uppercase; margin:0 0 8px;">
-          mockpoet · Literary Digest
+    <div style="background:#FAFAF8; color:#242428; padding:32px 16px; font-family: Georgia, 'Times New Roman', serif;">
+      <div style="max-width:600px; margin:0 auto; background:#FFFFFF; border:1px solid #E3E3DD; border-radius:10px; padding:32px 28px;">
+        <p style="font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:#74747D; margin:0 0 18px;">
+          mockpoet &middot; Daily Literary Digest
         </p>
-        <h2 style="margin:0 0 12px; font-size:22px;">Short Story Gist: ${storyTitle}</h2>
-        <p style="line-height:1.65; color:#292524;">${storyGist}</p>
-        <hr style="border:none; border-top:1px solid #E3DDD3; margin:20px 0;" />
-        <p style="font-family:monospace; font-size:11px; color:#6B655E; text-transform:uppercase; margin:0 0 6px;">
-          ${quote.title}
+        <h1 style="margin:0 0 18px; font-size:26px; font-weight:600; line-height:1.22; letter-spacing:-0.015em; color:#141416;">
+          ${safeStoryTitle}
+        </h1>
+        ${safeParagraphsHtml}
+        <div style="margin:20px 0 8px;">
+          <a href="${escapeHtml(storyUrl)}" style="display:inline-block; background:#18181B; color:#FAFAF8; text-decoration:none; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size:13px; font-weight:500; padding:10px 18px; border-radius:6px;">
+            ${ctaLabel}
+          </a>
+        </div>
+        <hr style="border:none; border-top:1px solid #E3E3DD; margin:24px 0;" />
+        <p style="font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:#74747D; margin:0 0 10px;">
+          ${safeQuoteTitle}
         </p>
-        <blockquote style="margin:0 0 16px; padding-left:14px; border-left:2px solid #9A3412; font-style:italic; font-size:16px;">
-          ${quote.body}
+        <blockquote style="margin:0 0 24px; padding:2px 0 2px 16px; border-left:2px solid #18181B; font-style:italic; font-size:17px; line-height:1.7; color:#141416;">
+          &ldquo;${safeQuoteBody}&rdquo;
         </blockquote>
-        <p style="margin-top:20px;">
-          <a href="${siteUrl}" style="color:#9A3412; font-weight:bold;">Open mockpoet Reading Room →</a>
-        </p>
+        <div style="padding-top:16px; border-top:1px solid #E3E3DD;">
+          <a href="${siteUrl}" style="font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size:12px; color:#52525A; text-decoration:none;">
+            Visit mockpoet &rarr;
+          </a>
+        </div>
       </div>
     </div>
   `;
 
-  return { subject, plainText, htmlBody, storyTitle, storyGist, quote };
+  return { subject, plainText, htmlBody, storyTitle, storyUrl, wasTruncated, quote };
 }

@@ -3,6 +3,7 @@
   "appId": "1:835417930484:web:b5ed7a7a070dad80d5fca1",
   "apiKey": "AIzaSyBHiKDq1XEHztcXxe9iwySirMZrVEG7Mtc",
   "authDomain": "gen-lang-client-0332395852.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-mockpoet-a1a9e200-9bc9-41a7-851c-9659f872db8b",
   "storageBucket": "gen-lang-client-0332395852.firebasestorage.app",
   "messagingSenderId": "835417930484",
   "measurementId": "",

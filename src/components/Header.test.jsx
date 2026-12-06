@@ -32,30 +32,30 @@ describe('Header', () => {
     fireEvent.scroll(window);
   });
 
-  it('keeps only Hourly Ink on the top right on home page without Tumblr, Settings, or Theme clutter', () => {
+  it('keeps only Stray Ink on the top right on home page without Tumblr, Settings, or Theme clutter', () => {
     render(
       <BrowserRouter>
-        <Header showBack={false} isHourlyPage={false} />
+        <Header showBack={false} isStrayInkPage={false} />
       </BrowserRouter>
     );
 
-    const hourlyLink = screen.getByLabelText('Hourly Ink');
-    expect(hourlyLink).toBeInTheDocument();
-    expect(hourlyLink).toHaveAttribute('href', '/hourly');
+    const strayLink = screen.getByLabelText('Stray Ink');
+    expect(strayLink).toBeInTheDocument();
+    expect(strayLink).toHaveAttribute('href', '/stray-ink');
 
     expect(screen.queryByLabelText('Follow us on Tumblr')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Open settings')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Toggle theme')).not.toBeInTheDocument();
   });
 
-  it('shows back button and hides Hourly Ink when showBack is true', () => {
+  it('shows back button and hides Stray Ink when showBack is true', () => {
     render(
       <BrowserRouter>
         <Header showBack={true} />
       </BrowserRouter>
     );
     expect(screen.getByLabelText('Back to Home')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Hourly Ink')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Stray Ink')).not.toBeInTheDocument();
   });
 
   it('shows menu button when showMenu is true', () => {

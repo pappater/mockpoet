@@ -184,14 +184,14 @@ export const CONFIG = {
       type: 'quotes',
       language: 'English & Tamil'
     },
-    hourly_ink: {
-      title: "Hourly Ink",
-      description: "An hourly wire of original poems posted live to Tumblr and archived to Gist.",
+    stray_ink: {
+      title: "Stray Ink",
+      description: "Original poems gathered as they arrive across changing intervals.",
       gist: {
         username: 'pappater',
-        id: 'b4029a5b8b923c072a39d1acfcb43486'
+        id: 'eee4d7cb1f5b2b0c67473ff483b9d43a'
       },
-      localPath: 'docs/tumblr-poems',
+      gistOnly: true,
       type: 'poems',
       hiddenFromCatalog: true
     }

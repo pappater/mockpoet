@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import NotificationPrompt from './components/NotificationPrompt';
@@ -7,7 +7,7 @@ import SettingsModal from './components/SettingsModal';
 import SecretMuseModal from './components/SecretMuseModal';
 import Home from './pages/Home';
 import Reader from './pages/Reader';
-import HourlyInk from './pages/HourlyInk';
+import StrayInk from './pages/StrayInk';
 import { useTheme } from './hooks/useTheme';
 import { initAuth } from './services/authService';
 import { initializeNotificationPolling } from './services/notificationService';
@@ -25,7 +25,7 @@ function AppContent() {
   const location = useLocation();
   const navigate = useNavigate();
   const isReaderPage = location.pathname.startsWith('/reader');
-  const isHourlyPage = location.pathname.startsWith('/hourly');
+  const isStrayInkPage = location.pathname.startsWith('/stray-ink') || location.pathname.startsWith('/hourly');
   const [user, setUser] = useState(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMuseOpen, setIsMuseOpen] = useState(false);
@@ -77,9 +77,9 @@ function AppContent() {
       <NotificationPrompt />
       <Header
         onEasterEggTrigger={() => setIsMuseOpen(true)}
-        showBack={isReaderPage || isHourlyPage}
+        showBack={isReaderPage || isStrayInkPage}
         showMenu={isReaderPage}
-        isHourlyPage={isHourlyPage}
+        isStrayInkPage={isStrayInkPage}
         onMenuToggle={() => {
           const event = new CustomEvent('toggleChapterList');
           window.dispatchEvent(event);
@@ -87,13 +87,14 @@ function AppContent() {
       />
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/hourly" element={<HourlyInk />} />
+        <Route path="/stray-ink" element={<StrayInk />} />
+        <Route path="/hourly" element={<Navigate to="/stray-ink" replace />} />
         <Route path="/reader/:novelKey/:chapterSlug" element={<Reader />} />
         <Route path="/reader/:novelKey" element={<Reader />} />
         <Route path="/reader" element={<Reader />} />
       </Routes>
       <Footer
-        isReaderPage={isReaderPage || isHourlyPage}
+        isReaderPage={isReaderPage || isStrayInkPage}
         theme={theme}
         user={user}
         onThemeToggle={toggleTheme}
@@ -109,7 +110,7 @@ function AppContent() {
         isOpen={isMuseOpen}
         onClose={() => setIsMuseOpen(false)}
         onRandomRead={handleOpenRandomFromEgg}
-        onOpenHourly={() => navigate('/hourly')}
+        onOpenStrayInk={() => navigate('/stray-ink')}
       />
     </>
   );

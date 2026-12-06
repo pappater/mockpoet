@@ -1,0 +1,190 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything not explicitly permitted
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isParentAccountOwner(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.displayName is string &&
+        data.displayName.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivatePreferences(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'email',
+          'notificationsEnabled',
+          'notificationLanguage',
+          'notificationIntervalMinutes',
+          'notificationContentTypes',
+          'emailDigestOptedIn',
+          'digestEmail',
+          'digestLanguage',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'email',
+          'notificationsEnabled',
+          'notificationLanguage',
+          'notificationIntervalMinutes',
+          'notificationContentTypes',
+          'emailDigestOptedIn',
+          'digestEmail',
+          'digestLanguage',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.email is string &&
+        data.email.size() <= 254 &&
+        data.notificationsEnabled is bool &&
+        data.notificationLanguage is string &&
+        data.notificationLanguage.size() <= 16 &&
+        data.notificationLanguage in ['english', 'tamil', 'both'] &&
+        data.notificationIntervalMinutes is int &&
+        data.notificationIntervalMinutes >= 15 &&
+        data.notificationIntervalMinutes <= 10080 &&
+        data.notificationContentTypes is list &&
+        data.notificationContentTypes.size() >= 1 &&
+        data.notificationContentTypes.size() <= 4 &&
+        data.notificationContentTypes[0] is string &&
+        data.notificationContentTypes.hasOnly(['quotes', 'poems', 'short_stories', 'essays']) &&
+        data.emailDigestOptedIn is bool &&
+        data.digestEmail is string &&
+        data.digestEmail.size() <= 254 &&
+        data.digestLanguage is string &&
+        data.digestLanguage.size() <= 16 &&
+        data.digestLanguage in ['english', 'tamil', 'both'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDigestSubscriber(data) {
+      return data.keys().hasAll(['email', 'optedIn', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'optedIn', 'createdAt']) &&
+        data.email is string &&
+        data.email.size() >= 5 &&
+        data.email.size() <= 254 &&
+        data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        data.optedIn is bool &&
+        data.optedIn == true &&
+        data.createdAt is timestamp;
+    }
+
+    match /digestSubscribers/{subscriberId} {
+      allow read: if false;
+      allow create: if isValidId(subscriberId) &&
+        isValidDigestSubscriber(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidUserAccount(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidUserAccount(incoming(), userId) &&
+        isOwner(userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isOwner(userId);
+
+      match /private/{docId} {
+        allow get: if isOwner(userId) &&
+          isValidId(docId) &&
+          docId == 'preferences' &&
+          isParentAccountOwner(userId);
+        allow list: if false;
+        allow create: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(docId) &&
+          docId == 'preferences' &&
+          isValidUserPrivatePreferences(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isParentAccountOwner(userId);
+        allow update: if isVerifiedUser() &&
+          isValidUserPrivatePreferences(incoming(), userId) &&
+          isOwner(userId) &&
+          isValidId(docId) &&
+          docId == 'preferences' &&
+          isParentAccountOwner(userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'email',
+            'notificationsEnabled',
+            'notificationLanguage',
+            'notificationIntervalMinutes',
+            'notificationContentTypes',
+            'emailDigestOptedIn',
+            'digestEmail',
+            'digestLanguage',
+            'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(docId) &&
+          docId == 'preferences' &&
+          isParentAccountOwner(userId);
+      }
+    }
+  }
+}

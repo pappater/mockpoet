@@ -76,7 +76,7 @@ function playTypeTick(audioCtxRef, isBell = false) {
   }
 }
 
-export default function SecretMuseModal({ isOpen, onClose, onRandomRead, onOpenHourly }) {
+export default function SecretMuseModal({ isOpen, onClose, onRandomRead, onOpenStrayInk }) {
   const [verseIdx, setVerseIdx] = useState(() => Math.floor(Math.random() * SECRET_VERSES.length));
   const [typedCount, setTypedCount] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -181,16 +181,16 @@ export default function SecretMuseModal({ isOpen, onClose, onRandomRead, onOpenH
               Surprise story →
             </button>
           )}
-          {onOpenHourly && (
+          {onOpenStrayInk && (
             <button
               type="button"
               className="secret-muse-btn-secondary"
               onClick={() => {
                 onClose();
-                onOpenHourly();
+                onOpenStrayInk();
               }}
             >
-              Hourly Ink ↗
+              Stray Ink ↗
             </button>
           )}
         </div>

@@ -47,26 +47,21 @@ jobs:
         run: |
           python scripts/tumblr-poem-bot/tumblr_poem_bot.py
 
-      - name: Sync catalog to public folder
-        run: |
-          mkdir -p public/docs/tumblr-poems
-          cp docs/tumblr-poems/chapters.json public/docs/tumblr-poems/chapters.json
-
-      - name: Commit and push updated catalog
+      - name: Commit config update if changed
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add docs/tumblr-poems/ public/docs/tumblr-poems/ src/config.js config.js
+          git add src/config.js config.js
           if ! git diff --staged --quiet; then
-            git commit -m "Update Hourly Ink (Tumblr Poetry) catalog & Gist sync"
+            git commit -m "Sync Stray Ink Gist ID in config"
             for attempt in 1 2 3; do
               git push && break
               git pull --rebase -X theirs origin main || {
                 git rebase --abort || true
                 git fetch origin main
                 git reset --soft origin/main
-                git add docs/tumblr-poems/ public/docs/tumblr-poems/ src/config.js config.js
-                git diff --staged --quiet || git commit -m "Update Hourly Ink (Tumblr Poetry) catalog & Gist sync"
+                git add src/config.js config.js
+                git diff --staged --quiet || git commit -m "Sync Stray Ink Gist ID in config"
               }
             done
           fi

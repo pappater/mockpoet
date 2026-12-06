@@ -1,0 +1,332 @@
+.stray-reader-page {
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 96px 22px 72px;
+}
+
+/* Reader Poem Sheet */
+.stray-reader-sheet {
+  padding-bottom: 40px;
+}
+
+.stray-reader-header {
+  padding-bottom: 24px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.stray-reader-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 4.5vw, 3.15rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--primary-color);
+  margin: 0;
+  text-wrap: balance;
+}
+
+.stray-reader-body {
+  font-family: var(--font-body);
+  font-size: 1.14rem;
+  line-height: 1.92;
+  color: var(--text-color);
+  min-height: 140px;
+}
+
+.stray-reader-body p {
+  margin-bottom: 1.6em;
+}
+
+.stray-reader-footer {
+  margin-top: 48px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.stray-footer-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.stray-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.stray-text-btn {
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--primary-color);
+  padding: 5px 10px;
+  border-radius: 5px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+}
+
+.stray-text-btn:hover:not(:disabled) {
+  background: var(--surface-color);
+  border-color: var(--border-strong);
+}
+
+.stray-text-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.stray-step-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stray-step-btn {
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--primary-color);
+  padding: 5px 10px;
+  border-radius: 5px;
+}
+
+.stray-step-btn:hover:not(:disabled) {
+  background: var(--surface-color);
+}
+
+.stray-step-btn:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+/* Bottom Metadata Strip */
+.stray-bottom-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  color: var(--secondary-color);
+  margin-top: 4px;
+}
+
+.stray-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary-color);
+  display: inline-block;
+  animation: strayPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes strayPulse {
+  0%, 100% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+}
+
+.stray-sep {
+  color: var(--border-strong);
+}
+
+.stray-cadence {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-color);
+}
+
+/* Empty / Loading State */
+.stray-empty-copy {
+  font-family: var(--font-body);
+  font-size: 1.06rem;
+  line-height: 1.75;
+  color: var(--secondary-color);
+  max-width: 54ch;
+  margin: 18px 0 24px;
+}
+
+.stray-btn-primary {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 500;
+  padding: 9px 18px;
+  border-radius: 6px;
+  background: var(--accent-color);
+  color: var(--accent-contrast);
+  display: inline-block;
+}
+
+.stray-btn-primary:hover {
+  background: var(--accent-hover);
+  color: var(--accent-contrast);
+}
+
+.stray-btn-secondary {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--secondary-color);
+  padding: 8px 4px;
+}
+
+.stray-btn-secondary:hover {
+  color: var(--primary-color);
+}
+
+.stray-muted {
+  color: var(--muted-color);
+}
+
+.stray-error {
+  color: var(--primary-color);
+  margin-bottom: 16px;
+}
+
+/* Bottom Recent Dispatches */
+.stray-archive {
+  margin-top: 12px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border-strong);
+}
+
+.stray-archive-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.stray-archive-title {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 600;
+  color: var(--primary-color);
+  margin: 0;
+}
+
+.stray-archive-count {
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  color: var(--muted-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.stray-archive-search-wrap {
+  margin-bottom: 14px;
+}
+
+.stray-archive-search {
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--surface-elevated);
+  color: var(--primary-color);
+}
+
+.stray-archive-search::placeholder {
+  color: var(--muted-color);
+}
+
+.stray-archive-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.stray-archive-row {
+  width: 100%;
+  text-align: left;
+  padding: 13px 10px;
+  margin: 0 -10px;
+  border-radius: 6px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: transparent;
+}
+
+.stray-archive-row:hover {
+  background: var(--surface-color);
+}
+
+.stray-archive-row.active {
+  background: var(--surface-color);
+}
+
+.stray-archive-main {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.stray-archive-num {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  color: var(--muted-color);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.stray-archive-name {
+  font-family: var(--font-display);
+  font-size: 1.28rem;
+  font-weight: 600;
+  color: var(--secondary-color);
+  transition: color 0.15s ease;
+}
+
+.stray-archive-row:hover .stray-archive-name,
+.stray-archive-row.active .stray-archive-name {
+  color: var(--primary-color);
+}
+
+.stray-archive-row.active .stray-archive-num {
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
+.stray-archive-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  color: var(--muted-color);
+  flex-shrink: 0;
+}
+
+.stray-archive-more {
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 768px) {
+  .stray-reader-page {
+    padding: 80px 18px 56px;
+  }
+
+  .stray-reader-body {
+    font-size: 1.06rem;
+  }
+}

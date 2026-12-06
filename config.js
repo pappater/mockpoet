@@ -155,13 +155,13 @@ const CONFIG = {
       localPath: 'docs/farce-drama',
       type: 'drama'
     },
-    hourly_ink: {
-      title: "Hourly Ink",
+    stray_ink: {
+      title: "Stray Ink",
       gist: {
         username: 'pappater',
-        id: 'b4029a5b8b923c072a39d1acfcb43486'
+        id: 'eee4d7cb1f5b2b0c67473ff483b9d43a'
       },
-      localPath: 'docs/tumblr-poems',
+      gistOnly: true,
       type: 'poems',
       hiddenFromCatalog: true
     }

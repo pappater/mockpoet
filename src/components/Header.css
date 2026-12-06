@@ -78,7 +78,7 @@ body.reader-zen-mode .floating-header {
   background: var(--surface-color);
 }
 
-.hourly-wire-trigger {
+.stray-wire-trigger {
   font-family: var(--font-sans);
   font-size: 0.85rem;
   font-weight: 500;
@@ -92,12 +92,12 @@ body.reader-zen-mode .floating-header {
   flex-shrink: 0;
 }
 
-.hourly-wire-trigger:hover {
+.stray-wire-trigger:hover {
   background: var(--surface-color);
   color: var(--primary-color);
 }
 
-.hourly-wire-dot {
+.stray-wire-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;

@@ -1,0 +1,149 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Root account ownership anchor for an authenticated mockpoet reader.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the reader settings panel.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account record was last updated."
+        }
+      },
+      "required": ["ownerId", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserPrivatePreferences": {
+      "title": "UserPrivatePreferences",
+      "description": "Private PII and notification/email digest settings isolated per authenticated reader.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Account email address.",
+          "maxLength": 254
+        },
+        "notificationsEnabled": {
+          "type": "boolean",
+          "description": "Whether desktop quote notifications are enabled."
+        },
+        "notificationLanguage": {
+          "type": "string",
+          "enum": ["english", "tamil", "both"],
+          "description": "Language filter for desktop quote notifications.",
+          "maxLength": 16
+        },
+        "notificationIntervalMinutes": {
+          "type": "integer",
+          "description": "Interval in minutes between desktop quote notifications."
+        },
+        "notificationContentTypes": {
+          "type": "array",
+          "description": "Selected content categories for desktop notifications (max 4 items)."
+        },
+        "emailDigestOptedIn": {
+          "type": "boolean",
+          "description": "Whether the reader opted into daily literary email digests."
+        },
+        "digestEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Recipient email for literary digest delivery.",
+          "maxLength": 254
+        },
+        "digestLanguage": {
+          "type": "string",
+          "enum": ["english", "tamil", "both"],
+          "description": "Language filter for daily email digest quotes.",
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when preferences were initialized."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when preferences were last saved."
+        }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "notificationsEnabled",
+        "notificationLanguage",
+        "notificationIntervalMinutes",
+        "notificationContentTypes",
+        "emailDigestOptedIn",
+        "digestEmail",
+        "digestLanguage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DigestSubscriber": {
+      "title": "DigestSubscriber",
+      "description": "Write-only email subscription record submitted by non-signed-in readers.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Subscriber email address.",
+          "minLength": 5,
+          "maxLength": 254
+        },
+        "optedIn": {
+          "type": "boolean",
+          "description": "Whether the subscriber opted into the daily digest."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the subscription was created."
+        }
+      },
+      "required": ["email", "optedIn", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-only root account document anchoring Master Gate verification."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivatePreferences" },
+      "description": "PII-isolated private preferences document (docId: preferences) synced with the parent user account."
+    },
+    "/digestSubscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/DigestSubscriber" },
+      "description": "Write-only guest newsletter subscription records (reads/updates/deletes blocked)."
+    }
+  }
+}
