@@ -4,9 +4,9 @@
   "subgenre": "Hourly Tumblr Dispatch",
   "difficulty": "medium",
   "update_frequency": "Updated hourly",
-  "last_updated": "2026-12-05 22:58:08 UTC",
+  "last_updated": "2026-12-06 02:00:01 UTC",
   "completed": false,
-  "total_chapters": 2,
+  "total_chapters": 3,
   "gist_id": "b4029a5b8b923c072a39d1acfcb43486",
   "chapters": [
     {
@@ -28,6 +28,16 @@
       "tumblr_url": "https://mockpoet.tumblr.com/post/835202829554761728",
       "published_date": "2026-12-05 22:58:08 UTC",
       "poetry_type": "Concrete poetry"
+    },
+    {
+      "chapter": 3,
+      "filename": "poem_003.md",
+      "url": "https://gist.githubusercontent.com/pappater/b4029a5b8b923c072a39d1acfcb43486/raw/1156a590095dcfa9e23f3820e47168d87ebdad4c/poem_003.md",
+      "gist_url": "https://gist.github.com/b4029a5b8b923c072a39d1acfcb43486#poem_003.md",
+      "chapter_name": "Draft #42: For the Ghost in the Kitchen at 3 AM",
+      "tumblr_url": "https://mockpoet.tumblr.com/post/835214273813905408",
+      "published_date": "2026-12-06 02:00:01 UTC",
+      "poetry_type": "Epistle (letter poem)"
     }
   ]
 }
