@@ -3,11 +3,11 @@
   "genre": "Drama",
   "subgenre": "Tragicomedy",
   "difficulty": "medium",
-  "update_frequency": "Updated daily (3 of 12 scenes)",
+  "update_frequency": "Updated daily (4 of 12 scenes)",
   "planned_chapters": 12,
-  "last_updated": "2026-12-06 09:34:05 UTC",
+  "last_updated": "2026-12-06 23:43:00 UTC",
   "completed": false,
-  "total_chapters": 3,
+  "total_chapters": 4,
   "gist_id": "c2e60a58858e2b82096478f58a57fe4d",
   "chapters": [
     {
@@ -39,6 +39,16 @@
       "gist_url": "https://gist.github.com/c2e60a58858e2b82096478f58a57fe4d#act_1_scene_03.md",
       "chapter_name": "Act 1, Scene 3: Filter Coffee and Deeds",
       "published_date": "2026-12-05 23:34:46 UTC"
+    },
+    {
+      "chapter": 4,
+      "act": 1,
+      "scene": 4,
+      "filename": "act_1_scene_04.md",
+      "url": "https://gist.githubusercontent.com/pappater/c2e60a58858e2b82096478f58a57fe4d/raw/496e74c371a214aa9d47fd265f6407fa206f4772/act_1_scene_04.md",
+      "gist_url": "https://gist.github.com/c2e60a58858e2b82096478f58a57fe4d#act_1_scene_04.md",
+      "chapter_name": "Act 1, Scene 4: The Midnight Power Cut",
+      "published_date": "2026-12-06 23:43:00 UTC"
     }
   ]
 }
