@@ -1,3 +1,4 @@
+import { Link, useInRouterContext } from 'react-router-dom';
 import './Footer.css';
 
 export default function Footer({
@@ -8,6 +9,8 @@ export default function Footer({
   onOpenSettings,
   onEasterEggTrigger,
 }) {
+  const hasRouter = useInRouterContext();
+
   if (isReaderPage) {
     return null;
   }
@@ -18,6 +21,26 @@ export default function Footer({
         <span className="footer-wordmark">mockpoet</span>
 
         <div className="footer-utility-club">
+          {hasRouter ? (
+            <Link
+              to="/digest"
+              className="footer-club-item"
+              aria-label="Email Digest"
+              title="Pappater Daily Email Digest"
+            >
+              Email Digest
+            </Link>
+          ) : (
+            <a
+              href="/digest"
+              className="footer-club-item"
+              aria-label="Email Digest"
+              title="Pappater Daily Email Digest"
+            >
+              Email Digest
+            </a>
+          )}
+
           <a
             href="https://mockpoet.tumblr.com/"
             target="_blank"

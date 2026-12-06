@@ -28,10 +28,31 @@
   min-width: 0;
 }
 
+.digest-subscribe-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .digest-subscribe-title {
   font-family: var(--font-sans);
   font-size: 0.88rem;
   font-weight: 600;
+  color: var(--primary-color);
+}
+
+.digest-subscribe-archive-link {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--secondary-color);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.digest-subscribe-archive-link:hover {
   color: var(--primary-color);
 }
 

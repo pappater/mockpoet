@@ -4,10 +4,23 @@ on:
   schedule:
     - cron: '0 15 * * *'  # Daily at 15:00 UTC
   workflow_dispatch:
+    inputs:
+      force_regenerate:
+        description: 'Regenerate today issue even if it already exists'
+        required: false
+        default: 'false'
+
+concurrency:
+  group: mockpoet-repo-write
+  cancel-in-progress: false
 
 jobs:
   send-digest:
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -18,17 +31,48 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install PyGithub>=2.1.1 google-cloud-firestore>=2.16.0
+        run: pip install PyGithub>=2.1.1 google-cloud-firestore>=2.16.0 google-genai>=1.0.0
 
-      - name: Send daily digest emails (free Gmail SMTP)
+      - name: Generate archive & send Pappater daily digest
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-4-hydrogen
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           SUBSCRIBERS_GIST_ID: ${{ secrets.SUBSCRIBERS_GIST_ID }}
+          DIGEST_ARCHIVE_GIST_ID: ${{ secrets.DIGEST_ARCHIVE_GIST_ID }}
+          THIRUKKURAL_GIST_ID: ${{ secrets.THIRUKKURAL_GIST_ID }}
+          CURATED_IMAGES_GIST_ID: d4a84a46d9339d63be6ce67c9f752105
+          SITEURLS_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.SITEURLS_FIREBASE_SERVICE_ACCOUNT }}
+          SITEURLS_COLLECTION: ${{ secrets.SITEURLS_COLLECTION }}
+          SITEURLS_GIST_ID: ${{ secrets.SITEURLS_GIST_ID }}
+          WORDS_MOVIES_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.WORDS_MOVIES_FIREBASE_SERVICE_ACCOUNT }}
+          WORDS_MOVIES_COLLECTION: ${{ secrets.WORDS_MOVIES_COLLECTION }}
+          WORDS_MOVIES_GIST_ID: ${{ secrets.WORDS_MOVIES_GIST_ID }}
           DIGEST_RECIPIENTS: ${{ secrets.DIGEST_RECIPIENTS }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FIRESTORE_PROJECT_ID: gen-lang-client-0332395852
           FIRESTORE_DATABASE_ID: ai-studio-mockpoet-a1a9e200-9bc9-41a7-851c-9659f872db8b
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          FORCE_REGENERATE: ${{ github.event.inputs.force_regenerate || 'false' }}
           SITE_URL: https://pappater.github.io/mockpoet/
         run: python scripts/email-digest/send_daily_digest.py
+
+      - name: Commit and push updated digest archive
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add docs/digest/ public/docs/digest/ src/config.js config.js
+          if ! git diff --staged --quiet; then
+            git commit -m "Update Pappater daily digest archive"
+            for attempt in 1 2 3; do
+              git push && break
+              git pull --rebase -X theirs origin main || {
+                git rebase --abort || true
+                git fetch origin main
+                git reset --soft origin/main
+                git add docs/digest/ public/docs/digest/ src/config.js config.js
+                git diff --staged --quiet || git commit -m "Update Pappater daily digest archive"
+              }
+            done
+          fi

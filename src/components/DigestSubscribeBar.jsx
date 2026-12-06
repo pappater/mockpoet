@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link, useInRouterContext } from 'react-router-dom';
 import { getUserSettings, saveUserSettings } from '../services/gistSettingsService';
 import {
   saveUserSettingsToFirestore,
@@ -12,6 +13,7 @@ export default function DigestSubscribeBar({
   variant = 'bar',
   className = '',
 }) {
+  const hasRouter = useInRouterContext();
   const [settings, setSettings] = useState(() => getUserSettings(user));
   const [email, setEmail] = useState(() => getUserSettings(user)?.emailDigest?.email || '');
   const [busy, setBusy] = useState(false);
@@ -116,11 +118,22 @@ export default function DigestSubscribeBar({
     <section className={rootClasses} aria-label="Daily email digest subscription">
       <div className="digest-subscribe-row">
         <div className="digest-subscribe-copy">
-          <span className="digest-subscribe-title">Daily digest</span>
+          <div className="digest-subscribe-head">
+            <span className="digest-subscribe-title">Daily digest</span>
+            {hasRouter ? (
+              <Link to="/digest" className="digest-subscribe-archive-link">
+                Read issues &rarr;
+              </Link>
+            ) : (
+              <a href="/digest" className="digest-subscribe-archive-link">
+                Read issues &rarr;
+              </a>
+            )}
+          </div>
           <span className="digest-subscribe-desc">
             {isSubscribed
               ? `Subscribed · ${activeEmail}`
-              : 'One short story and quote in your inbox each morning.'}
+              : 'Pappater daily words, Thirukkural, short fiction, websites & visual plates.'}
           </span>
         </div>
 

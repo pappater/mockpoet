@@ -167,6 +167,16 @@ const CONFIG = {
     }
   },
 
+  digest: {
+    masthead: 'PAPPATER',
+    curatedImagesGistId: 'd4a84a46d9339d63be6ce67c9f752105',
+    thirukkuralGistId: '',
+    digestArchiveGistId: '',
+    gistUsername: 'pappater',
+    localArchivePath: 'docs/digest/archive.json',
+    localThirukkuralPath: 'data/thirukkural.json',
+  },
+
   gist: {
     username: 'pappater',
     id: '51893c25959355bda1884804375ec3d8'

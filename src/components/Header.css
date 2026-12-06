@@ -78,6 +78,7 @@ body.reader-zen-mode .floating-header {
   background: var(--surface-color);
 }
 
+.digest-nav-trigger,
 .stray-wire-trigger {
   font-family: var(--font-sans);
   font-size: 0.85rem;
@@ -92,6 +93,7 @@ body.reader-zen-mode .floating-header {
   flex-shrink: 0;
 }
 
+.digest-nav-trigger:hover,
 .stray-wire-trigger:hover {
   background: var(--surface-color);
   color: var(--primary-color);

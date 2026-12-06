@@ -1,0 +1,355 @@
+#!/usr/bin/env python3
+"""
+Daily Pappater Digest Archive Generator.
+Consolidates all content sources into today's structured digest issue, saves to
+GitHub Gist (DIGEST_ARCHIVE_GIST_ID) + docs/digest/archive.json + public/docs/digest/archive.json,
+keeping at least the latest 45 issues (more than 1 month) for instant browsing on mockpoet.
+"""
+
+import argparse
+import json
+import os
+import random
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+SCRIPTS_DIR = Path(__file__).resolve().parent
+ROOT_DIR = SCRIPTS_DIR.parent.parent
+DOCS_DIGEST_DIR = ROOT_DIR / "docs" / "digest"
+PUBLIC_DIGEST_DIR = ROOT_DIR / "public" / "docs" / "digest"
+
+sys.path.insert(0, str(SCRIPTS_DIR))
+from seed_thirukkural_gist import ensure_thirukkural_gist, sync_digest_config_key  # noqa: E402
+from sources import (  # noqa: E402
+    CURATED_IMAGES_GIST_ID,
+    fetch_daily_quote,
+    fetch_mockpoet_dispatches,
+    fetch_website_of_the_day,
+    fetch_words_movies,
+    generate_words_of_the_day,
+    select_curated_images,
+    select_kural_of_the_day,
+    select_latlong,
+)
+
+MAX_ARCHIVE_ISSUES = 45
+
+
+def format_ordinal_date(dt):
+    day = dt.day
+    if 11 <= (day % 100) <= 13:
+        suffix = "TH"
+    else:
+        suffix = {1: "ST", 2: "ND", 3: "RD"}.get(day % 10, "TH")
+    return f"{day}{suffix} {dt.strftime('%b %Y').upper()}"
+
+
+def _read_config_digest_gist_id():
+    cfg = ROOT_DIR / "src" / "config.js"
+    if not cfg.exists():
+        return ""
+    m = re.search(
+        r"digestArchiveGistId\s*:\s*['\"]([^'\"]*)['\"]",
+        cfg.read_text(encoding="utf-8"),
+    )
+    return m.group(1).strip() if m else ""
+
+
+def load_existing_archive():
+    gist_token = (os.environ.get("GIST_TOKEN") or "").strip()
+    archive_gist_id = (
+        os.environ.get("DIGEST_ARCHIVE_GIST_ID") or _read_config_digest_gist_id()
+    ).strip()
+
+    gist_obj = None
+    issues = []
+
+    if archive_gist_id:
+        try:
+            if gist_token:
+                gist_obj = Github(gist_token).get_gist(archive_gist_id)
+                if "digest_archive.json" in gist_obj.files:
+                    raw = json.loads(gist_obj.files["digest_archive.json"].content or "{}")
+                    if isinstance(raw.get("issues"), list):
+                        issues = raw["issues"]
+            else:
+                import urllib.request
+
+                raw_url = f"https://gist.githubusercontent.com/pappater/{archive_gist_id}/raw/digest_archive.json"
+                with urllib.request.urlopen(raw_url, timeout=12) as resp:
+                    raw = json.loads(resp.read().decode("utf-8"))
+                    if isinstance(raw.get("issues"), list):
+                        issues = raw["issues"]
+        except Exception as exc:
+            print(f"WARNING: Could not read archive from Gist ({exc}); checking local archive.")
+
+    if not issues:
+        for path in (
+            DOCS_DIGEST_DIR / "archive.json",
+            PUBLIC_DIGEST_DIR / "archive.json",
+        ):
+            if path.exists():
+                try:
+                    raw = json.loads(path.read_text(encoding="utf-8"))
+                    if isinstance(raw.get("issues"), list):
+                        issues = raw["issues"]
+                        break
+                except Exception:
+                    pass
+
+    return gist_obj, archive_gist_id, issues
+
+
+def _collect_recent_used(existing_issues):
+    recent = existing_issues[:30]
+    used_images = set()
+    used_kurals = set()
+    used_words = set()
+    used_websites = set()
+    used_lines = set()
+    used_titles = set()
+    used_quotes = set()
+    used_places = set()
+
+    for iss in recent:
+        for img in iss.get("heroImages") or []:
+            if img.get("imageUrl"):
+                used_images.add(img["imageUrl"])
+        for img in iss.get("triptychImages") or []:
+            if img.get("imageUrl"):
+                used_images.add(img["imageUrl"])
+        ps = iss.get("posterShowcase") or {}
+        for key in ("moviePoster", "albumCover"):
+            if (ps.get(key) or {}).get("imageUrl"):
+                used_images.add(ps[key]["imageUrl"])
+
+        kural_num = (iss.get("kural") or {}).get("number")
+        if kural_num is not None:
+            used_kurals.add(kural_num)
+
+        words = iss.get("words") or {}
+        if (words.get("english") or {}).get("word"):
+            used_words.add(words["english"]["word"])
+        if (words.get("tamil") or {}).get("word"):
+            used_words.add(words["tamil"]["word"])
+
+        site_url = (iss.get("websiteOfTheDay") or {}).get("url")
+        if site_url:
+            used_websites.add(site_url)
+
+        ms = (iss.get("movieScript") or {}).get("line")
+        if ms:
+            used_lines.add(ms)
+        bl = (iss.get("bookLines") or {}).get("line")
+        if bl:
+            used_lines.add(bl)
+
+        for d in iss.get("dispatches") or []:
+            if d.get("title"):
+                used_titles.add(d["title"])
+
+        qt = (iss.get("quote") or {}).get("text")
+        if qt:
+            used_quotes.add(qt)
+
+        pl = (iss.get("latlong") or {}).get("place")
+        if pl:
+            used_places.add(pl)
+
+    return {
+        "images": used_images,
+        "kurals": used_kurals,
+        "words": used_words,
+        "websites": used_websites,
+        "lines": used_lines,
+        "titles": used_titles,
+        "quotes": used_quotes,
+        "places": used_places,
+    }
+
+
+def build_issue_for_date(dt, issue_number, existing_issues, use_gemini=True, curated_cache=None):
+    date_str = dt.strftime("%Y-%m-%d")
+    seed_val = f"pappater-digest-{date_str}-{issue_number}"
+    rng = random.Random(seed_val)
+    used = _collect_recent_used(existing_issues)
+
+    curated = select_curated_images(rng, exclude_urls=used["images"])
+    words = generate_words_of_the_day(
+        rng, recent_words=used["words"], use_gemini=use_gemini
+    )
+    dispatches = fetch_mockpoet_dispatches(rng, used_titles=used["titles"])
+    kural = select_kural_of_the_day(rng, used_numbers=used["kurals"])
+    website = fetch_website_of_the_day(rng, used_urls=used["websites"])
+    wm = fetch_words_movies(rng, used_lines=used["lines"])
+    quote = fetch_daily_quote(rng, used_quotes=used["quotes"])
+    latlong = select_latlong(rng, used_places=used["places"])
+
+    return {
+        "issueNumber": issue_number,
+        "date": date_str,
+        "dateLabel": format_ordinal_date(dt),
+        "masthead": "PAPPATER",
+        "heroImages": curated["heroImages"],
+        "words": {
+            "english": words["english"],
+            "tamil": words["tamil"],
+        },
+        "dispatches": dispatches,
+        "triptychImages": curated["triptychImages"],
+        "kural": kural,
+        "websiteOfTheDay": website,
+        "movieScript": wm["movieScript"],
+        "bookLines": wm["bookLines"],
+        "quote": quote,
+        "latlong": latlong,
+        "posterShowcase": curated["posterShowcase"],
+        "sources": {
+            "curatedImagesGist": CURATED_IMAGES_GIST_ID,
+            "kuralNumber": kural.get("number"),
+            "websiteSource": website.get("source", "curated-fallback"),
+            "wordsGeneratedByGemini": bool(words.get("generatedByGemini")),
+        },
+        "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+    }
+
+
+def save_archive_everywhere(issues, gist_obj=None, archive_gist_id="", thirukkural_gist_id="", latest_issue=None):
+    ordered = sorted(
+        issues,
+        key=lambda x: (x.get("date", ""), int(x.get("issueNumber") or 0)),
+        reverse=True,
+    )[:MAX_ARCHIVE_ISSUES]
+
+    payload = {
+        "title": "Pappater Daily Digest Archive",
+        "masthead": "PAPPATER",
+        "totalIssues": len(ordered),
+        "archiveGistId": archive_gist_id,
+        "thirukkuralGistId": thirukkural_gist_id,
+        "curatedImagesGistId": CURATED_IMAGES_GIST_ID,
+        "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+        "issues": ordered,
+    }
+    encoded = json.dumps(payload, indent=2, ensure_ascii=False)
+
+    for dest in (DOCS_DIGEST_DIR / "archive.json", PUBLIC_DIGEST_DIR / "archive.json"):
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(encoded, encoding="utf-8")
+
+    gist_token = (os.environ.get("GIST_TOKEN") or "").strip()
+    if gist_token:
+        try:
+            from github import Github, InputFileContent
+
+            gh = Github(gist_token)
+            files = {
+                "digest_archive.json": InputFileContent(encoded),
+                "README.md": InputFileContent(
+                    "# Pappater Daily Digest Archive\n\n"
+                    f"Rolling archive of the latest {len(ordered)} daily editions for mockpoet.\n"
+                ),
+            }
+            if latest_issue and latest_issue.get("date"):
+                files[f"issue_{latest_issue['date']}.json"] = InputFileContent(
+                    json.dumps(latest_issue, indent=2, ensure_ascii=False)
+                )
+
+            if gist_obj is not None:
+                gist_obj.edit(
+                    description=f"Pappater Daily Digest Archive ({len(ordered)} issues)",
+                    files=files,
+                )
+            else:
+                created = gh.get_user().create_gist(
+                    public=True,
+                    files=files,
+                    description=f"Pappater Daily Digest Archive ({len(ordered)} issues)",
+                )
+                archive_gist_id = created.id
+                sync_digest_config_key("digestArchiveGistId", archive_gist_id)
+                payload["archiveGistId"] = archive_gist_id
+                encoded = json.dumps(payload, indent=2, ensure_ascii=False)
+                for dest in (DOCS_DIGEST_DIR / "archive.json", PUBLIC_DIGEST_DIR / "archive.json"):
+                    dest.write_text(encoded, encoding="utf-8")
+                created.edit(files={"digest_archive.json": InputFileContent(encoded)})
+                print(f"Created public Digest Archive Gist: {archive_gist_id}")
+        except Exception as exc:
+            print(f"WARNING: Could not update Digest Archive Gist ({exc}); saved locally.")
+
+    return payload
+
+
+def generate_and_publish(force=False, seed_days=0, use_gemini=True):
+    thirukkural_gist_id, _ = ensure_thirukkural_gist()
+    gist_obj, archive_gist_id, existing = load_existing_archive()
+
+    now_utc = datetime.now(timezone.utc)
+    issues = list(existing)
+
+    if seed_days > 0 and len(issues) < seed_days:
+        existing_dates = {i.get("date") for i in issues}
+        needed_dates = []
+        for offset in range(seed_days - 1, 0, -1):
+            dt = now_utc - timedelta(days=offset)
+            dstr = dt.strftime("%Y-%m-%d")
+            if dstr not in existing_dates:
+                needed_dates.append(dt)
+        next_num = max([int(i.get("issueNumber") or 0) for i in issues] or [0]) + 1
+        for dt in needed_dates:
+            iss = build_issue_for_date(dt, next_num, issues, use_gemini=False)
+            issues.insert(0, iss)
+            next_num += 1
+
+    today_str = now_utc.strftime("%Y-%m-%d")
+    existing_today = next((i for i in issues if i.get("date") == today_str), None)
+
+    if existing_today and not force:
+        print(f"Issue for {today_str} already exists (#{existing_today.get('issueNumber')}).")
+        today_issue = existing_today
+    else:
+        issues = [i for i in issues if i.get("date") != today_str]
+        next_issue_num = max([int(i.get("issueNumber") or 0) for i in issues] or [0]) + 1
+        today_issue = build_issue_for_date(
+            now_utc, next_issue_num, issues, use_gemini=use_gemini
+        )
+        issues.insert(0, today_issue)
+        print(
+            f"Generated Pappater Digest Issue #{next_issue_num} ({today_str}) "
+            f"[Kural #{today_issue['kural'].get('number')}, Word: {today_issue['words']['english'].get('word')}]"
+        )
+
+    archive_payload = save_archive_everywhere(
+        issues,
+        gist_obj=gist_obj,
+        archive_gist_id=archive_gist_id,
+        thirukkural_gist_id=thirukkural_gist_id,
+        latest_issue=today_issue,
+    )
+    return today_issue, archive_payload
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Generate and archive Pappater Daily Digest.")
+    parser.add_argument("--force", action="store_true", help="Regenerate today's issue if present.")
+    parser.add_argument(
+        "--seed-days",
+        type=int,
+        default=30,
+        help="Ensure at least N days exist in archive on bootstrap (uses non-Gemini fallback for historical dates).",
+    )
+    parser.add_argument("--no-gemini", action="store_true", help="Disable Gemini API calls.")
+    args = parser.parse_args()
+
+    force_env = os.environ.get("FORCE_REGENERATE", "").lower() in ("1", "true", "yes")
+    generate_and_publish(
+        force=args.force or force_env,
+        seed_days=args.seed_days,
+        use_gemini=not args.no_gemini,
+    )
+
+
+if __name__ == "__main__":
+    main()

@@ -39,6 +39,10 @@ describe('Header', () => {
       </BrowserRouter>
     );
 
+    const digestLink = screen.getByLabelText('Email Digest');
+    expect(digestLink).toBeInTheDocument();
+    expect(digestLink).toHaveAttribute('href', '/digest');
+
     const strayLink = screen.getByLabelText('Stray Ink');
     expect(strayLink).toBeInTheDocument();
     expect(strayLink).toHaveAttribute('href', '/stray-ink');

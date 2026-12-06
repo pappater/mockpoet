@@ -8,6 +8,7 @@ import SecretMuseModal from './components/SecretMuseModal';
 import Home from './pages/Home';
 import Reader from './pages/Reader';
 import StrayInk from './pages/StrayInk';
+import Digest from './pages/Digest';
 import { useTheme } from './hooks/useTheme';
 import { initAuth } from './services/authService';
 import { initializeNotificationPolling } from './services/notificationService';
@@ -26,6 +27,7 @@ function AppContent() {
   const navigate = useNavigate();
   const isReaderPage = location.pathname.startsWith('/reader');
   const isStrayInkPage = location.pathname.startsWith('/stray-ink') || location.pathname.startsWith('/hourly');
+  const isDigestPage = location.pathname.startsWith('/digest');
   const [user, setUser] = useState(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMuseOpen, setIsMuseOpen] = useState(false);
@@ -77,9 +79,10 @@ function AppContent() {
       <NotificationPrompt />
       <Header
         onEasterEggTrigger={() => setIsMuseOpen(true)}
-        showBack={isReaderPage || isStrayInkPage}
+        showBack={isReaderPage || isStrayInkPage || isDigestPage}
         showMenu={isReaderPage}
         isStrayInkPage={isStrayInkPage}
+        isDigestPage={isDigestPage}
         onMenuToggle={() => {
           const event = new CustomEvent('toggleChapterList');
           window.dispatchEvent(event);
@@ -95,6 +98,14 @@ function AppContent() {
           element={<StrayInk user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
         />
         <Route path="/hourly" element={<Navigate to="/stray-ink" replace />} />
+        <Route
+          path="/digest"
+          element={<Digest user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+        />
+        <Route
+          path="/digest/:issueDate"
+          element={<Digest user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+        />
         <Route
           path="/reader/:novelKey/:chapterSlug"
           element={<Reader user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}

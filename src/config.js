@@ -197,6 +197,16 @@ export const CONFIG = {
     }
   },
 
+  digest: {
+    masthead: 'PAPPATER',
+    curatedImagesGistId: 'd4a84a46d9339d63be6ce67c9f752105',
+    thirukkuralGistId: '',
+    digestArchiveGistId: '',
+    gistUsername: 'pappater',
+    localArchivePath: 'docs/digest/archive.json',
+    localThirukkuralPath: 'data/thirukkural.json',
+  },
+
   // Legacy configuration for backward compatibility
   gist: {
     username: 'pappater',

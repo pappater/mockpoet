@@ -7,6 +7,7 @@ export default function Header({
   showBack = false,
   showMenu = false,
   isStrayInkPage = false,
+  isDigestPage = false,
   onMenuToggle,
 }) {
   const location = useLocation();
@@ -40,6 +41,16 @@ export default function Header({
           {showBack && (
             <Link to="/" className="back-link" aria-label="Back to Home">
               ← Library
+            </Link>
+          )}
+          {!showBack && !isDigestPage && (
+            <Link
+              to="/digest"
+              className="digest-nav-trigger"
+              aria-label="Email Digest"
+              title="Pappater Daily Email Digest & 30-day archive"
+            >
+              Email Digest
             </Link>
           )}
           {!showBack && !isStrayInkPage && (
