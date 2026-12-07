@@ -2,6 +2,7 @@ import { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import TextToSpeech from './TextToSpeech';
 import DownloadButtons from './DownloadButtons';
 import DigestSubscribeBar from './DigestSubscribeBar';
+import BitmapHalftone from './BitmapHalftone';
 import { getTextStats } from '../services/api';
 import {
   getReaderPrefs,
@@ -645,54 +646,98 @@ export default function ChapterContent({
         </div>
       )}
 
+      {/* Swiss Chapter Technical Spec Strip */}
+      {!isFocusMode && (
+        <div className="reader-polymer-strip">
+          <div className="reader-polymer-cell">
+            <span className="polymer-kicker">COLLECTION</span>
+            <strong>{bookTitle || 'MOCKPOET EDITION'}</strong>
+          </div>
+          <div className="reader-polymer-cell">
+            <span className="polymer-kicker">ENTRY INDEX</span>
+            <strong>
+              {totalChapters > 1
+                ? `${String(currentPosition).padStart(2, '0')} / ${String(totalChapters).padStart(2, '0')}`
+                : 'EDITION 01'}
+            </strong>
+          </div>
+          <div className="reader-polymer-cell">
+            <span className="polymer-kicker">PACE / LENGTH</span>
+            <strong>
+              {!loading && !error && content
+                ? `${stats.words.toLocaleString()} WORDS · ${stats.minutes}M`
+                : 'PREPARING'}
+            </strong>
+          </div>
+          <div className="reader-polymer-cell">
+            <span className="polymer-kicker">PUBLISHED</span>
+            <strong>{formattedDate || 'ARCHIVE EDITION'}</strong>
+          </div>
+        </div>
+      )}
+
       {/* Main Reading Page Sheet */}
       <div
-        className={`chapter-article-shell ${isPaged ? 'paged-book-sheet' : ''}`}
+        key={`${novelKey}-${chapterNum}-${isPaged ? currentPage : 0}`}
+        className={`chapter-article-shell chapter-leaf-enter ${isPaged ? 'paged-book-sheet' : ''}`}
         style={{
           '--reader-measure': measureObj.ch,
           '--reader-line-height': lineSpacingObj.val,
         }}
       >
         <header className="chapter-content-header">
-          <div className="chapter-kicker-line">
-            {bookTitle && <span className="chapter-work-name">{bookTitle}</span>}
-            {chapterMeta?.difficulty && (
-              <>
-                <span className="kicker-sep" aria-hidden="true">·</span>
-                <span className={`chapter-diff-badge level-${chapterMeta.difficulty}`}>
-                  {chapterMeta.difficulty.toUpperCase()} LEVEL
-                </span>
-              </>
-            )}
-            {(chapterMeta?.poetry_type || chapterMeta?.author_style) && (
-              <>
-                <span className="kicker-sep" aria-hidden="true">·</span>
-                <span className="chapter-style-note">
-                  {chapterMeta.poetry_type || chapterMeta.author_style}
-                </span>
-              </>
-            )}
-          </div>
+          <div className="chapter-header-top-split">
+            <div className="chapter-header-main">
+              {(bookTitle || chapterMeta?.difficulty || chapterMeta?.poetry_type || chapterMeta?.author_style) && (
+                <div className="checkerboard-header chapter-kicker-line">
+                  {bookTitle && <span className="checker-tile checker-tile--ink chapter-work-name">{bookTitle}</span>}
+                  {chapterMeta?.difficulty && (
+                    <span className={`checker-tile chapter-diff-badge level-${chapterMeta.difficulty}`}>
+                      {chapterMeta.difficulty.toUpperCase()} LEVEL
+                    </span>
+                  )}
+                  {(chapterMeta?.poetry_type || chapterMeta?.author_style) && (
+                    <span className="checker-tile chapter-style-note">
+                      {chapterMeta.poetry_type || chapterMeta.author_style}
+                    </span>
+                  )}
+                </div>
+              )}
 
-          <h1 className="chapter-content-title">{title}</h1>
+              <h1 className="chapter-content-title">{title}</h1>
 
-          <div className="chapter-meta-strip">
-            {formattedDate && (
-              <span className="chapter-published-date">Published {formattedDate}</span>
-            )}
-            {!loading && !error && content && (
-              <>
-                {formattedDate && <span className="kicker-sep" aria-hidden="true">·</span>}
-                <span>{stats.words.toLocaleString()} words</span>
-                <span className="kicker-sep" aria-hidden="true">·</span>
-                <span>{scrollProgress > 5 && scrollProgress < 98 ? `${minutesLeft} min left` : `${stats.minutes} min read`}</span>
-                {isPaged && (
+              <div className="chapter-meta-strip">
+                {formattedDate && (
+                  <span className="chapter-published-date">Published {formattedDate}</span>
+                )}
+                {!loading && !error && content && (
                   <>
+                    {formattedDate && <span className="kicker-sep" aria-hidden="true">·</span>}
+                    <span>{stats.words.toLocaleString()} words</span>
                     <span className="kicker-sep" aria-hidden="true">·</span>
-                    <span className="page-counter-badge">Page {currentPage + 1} of {pages.length}</span>
+                    <span>{scrollProgress > 5 && scrollProgress < 98 ? `${minutesLeft} min left` : `${stats.minutes} min read`}</span>
+                    {isPaged && (
+                      <>
+                        <span className="kicker-sep" aria-hidden="true">·</span>
+                        <span className="page-counter-badge">Page {currentPage + 1} of {pages.length}</span>
+                      </>
+                    )}
                   </>
                 )}
-              </>
+              </div>
+            </div>
+
+            {!isFocusMode && (
+              <div className="chapter-specimen-plate" aria-hidden="true">
+                <BitmapHalftone
+                  variant="waves"
+                  width={180}
+                  height={78}
+                  cellSize={4}
+                  className="chapter-specimen-canvas"
+                  ariaLabel="Monochrome halftone wave plate"
+                />
+              </div>
             )}
           </div>
         </header>
@@ -868,7 +913,7 @@ export default function ChapterContent({
               )}
 
               {!isFocusMode && (!isPaged || currentPage === pages.length - 1) && (
-                <DigestSubscribeBar user={user} onOpenSettings={onOpenSettings} />
+                <DigestSubscribeBar user={user} onOpenSettings={onOpenSettings} variant="grid" />
               )}
             </>
           )}

@@ -15,11 +15,13 @@
 .tts-speed-btn,
 .tts-voice-toggle,
 .tts-icon-btn {
-  font-family: var(--font-sans);
-  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
   font-weight: 500;
+  text-transform: uppercase;
   padding: 6px 9px;
-  border-radius: 5px;
+  border-radius: 0;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--reader-muted, var(--muted-color));
   display: inline-flex;
@@ -30,7 +32,7 @@
 
 .tts-play {
   color: var(--reader-title, var(--primary-color));
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .tts-icon-btn {
@@ -44,12 +46,14 @@
 .tts-voice-toggle:hover,
 .tts-icon-btn:hover:not(:disabled) {
   background: var(--reader-surface, var(--surface-color));
-  color: var(--accent-color);
+  border-color: var(--grid-ink);
+  color: var(--primary-color);
 }
 
 .tts-voice-toggle.active {
-  background: var(--accent-tint);
-  color: var(--accent-color);
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: var(--bg-color);
 }
 
 .tts-speed-btn {
@@ -59,14 +63,15 @@
 
 .tts-player-bar {
   padding: 10px 12px;
-  border-radius: 6px;
-  border: 1px solid var(--reader-border, var(--border-color));
+  border-radius: 0;
+  border: 1px solid var(--grid-ink);
   background: var(--reader-bg, var(--bg-color));
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 280px;
   max-width: 520px;
+  animation: swissPop 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .tts-player-top {
@@ -81,8 +86,8 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-family: var(--font-sans);
-  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
   color: var(--reader-muted, var(--muted-color));
   flex: 1;
   min-width: 0;
@@ -93,11 +98,12 @@
   min-width: 0;
   max-width: 260px;
   padding: 4px 8px;
-  border-radius: 4px;
-  border: 1px solid var(--reader-border, var(--border-color));
+  border-radius: 0;
+  border: 1px solid var(--grid-ink);
   background: var(--reader-bg, var(--bg-color));
   color: var(--reader-fg, var(--primary-color));
-  font-size: 0.76rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
 }
 
 .tts-progress-label {

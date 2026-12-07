@@ -10,6 +10,7 @@ import Reader from './pages/Reader';
 import StrayInk from './pages/StrayInk';
 import Digest from './pages/Digest';
 import WordSearch from './pages/WordSearch';
+import DailyBitmaps from './pages/DailyBitmaps';
 import { useTheme } from './hooks/useTheme';
 import { initAuth } from './services/authService';
 import { initializeNotificationPolling } from './services/notificationService';
@@ -30,6 +31,7 @@ function AppContent() {
   const isStrayInkPage = location.pathname.startsWith('/stray-ink') || location.pathname.startsWith('/hourly');
   const isDigestPage = location.pathname.startsWith('/digest');
   const isWordSearchPage = location.pathname.startsWith('/word-search');
+  const isBitmapsPage = location.pathname.startsWith('/bitmaps');
   const [user, setUser] = useState(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMuseOpen, setIsMuseOpen] = useState(false);
@@ -81,11 +83,13 @@ function AppContent() {
       <NotificationPrompt />
       <Header
         onEasterEggTrigger={() => setIsMuseOpen(true)}
-        showBack={isReaderPage || isStrayInkPage || isDigestPage || isWordSearchPage}
+        showBack={isReaderPage || isStrayInkPage || isDigestPage || isWordSearchPage || isBitmapsPage}
         showMenu={isReaderPage}
         isStrayInkPage={isStrayInkPage}
         isDigestPage={isDigestPage}
         isWordSearchPage={isWordSearchPage}
+        isBitmapsPage={isBitmapsPage}
+        onRandomRead={handleOpenRandomFromEgg}
         onMenuToggle={() => {
           const event = new CustomEvent('toggleChapterList');
           window.dispatchEvent(event);
@@ -116,6 +120,14 @@ function AppContent() {
         <Route
           path="/word-search/:puzzleDate"
           element={<WordSearch user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+        />
+        <Route
+          path="/bitmaps"
+          element={<DailyBitmaps />}
+        />
+        <Route
+          path="/bitmaps/:bitmapDate"
+          element={<DailyBitmaps />}
         />
         <Route
           path="/reader/:novelKey/:chapterSlug"

@@ -25,16 +25,22 @@ export default function BookCard({
   };
 
   let contentLabel;
+  let genreLabel = 'Novel';
   if (isPoems) {
     contentLabel = `${chapters} Poem${chapters !== 1 ? 's' : ''} Available`;
+    genreLabel = 'Poetry';
   } else if (isShortStories) {
     contentLabel = `${chapters} Short Stor${chapters !== 1 ? 'ies' : 'y'} Available`;
+    genreLabel = 'Short Stories';
   } else if (isEssays) {
     contentLabel = `${chapters} Essay${chapters !== 1 ? 's' : ''} Available`;
+    genreLabel = 'Essays';
   } else if (isQuotes) {
     contentLabel = `${chapters} Reflection${chapters !== 1 ? 's' : ''} Available`;
+    genreLabel = 'Quotes';
   } else if (isDrama) {
     contentLabel = `${chapters} Scene${chapters !== 1 ? 's' : ''} Available`;
+    genreLabel = 'Drama';
   } else {
     contentLabel = `${chapters} Chapter${chapters !== 1 ? 's' : ''} Available`;
   }
@@ -47,9 +53,8 @@ export default function BookCard({
       })
     : 'Recent';
 
-  const progressPct = chapters > 0 && progressCount > 0
-    ? Math.min(100, Math.round((progressCount / chapters) * 100))
-    : 0;
+  const progressPct =
+    chapters > 0 && progressCount > 0 ? Math.min(100, Math.round((progressCount / chapters) * 100)) : 0;
 
   return (
     <article
@@ -66,42 +71,53 @@ export default function BookCard({
       aria-label={`Open ${title}`}
     >
       <div className="book-card-header-row">
-        <h3 className="book-card-title">{title}</h3>
-        <span className={`book-status-label ${completed ? 'status-complete' : 'status-ongoing'}`}>
-          {completed ? 'Completed' : 'Ongoing'}
-        </span>
+        <div className="book-card-kicker">
+          <span>{genreLabel}</span>
+          {language && language !== 'English' && (
+            <>
+              <span className="kicker-dot" aria-hidden="true">·</span>
+              <span className="book-kicker-lang">{language}</span>
+            </>
+          )}
+        </div>
+        <div className="book-card-status-wrap">
+          <span className={`book-status-label ${completed ? 'status-complete' : 'status-ongoing'}`}>
+            {completed ? 'Completed' : 'Ongoing'}
+          </span>
+          <span className="book-card-arrow" aria-hidden="true">↗</span>
+        </div>
       </div>
+
+      <h3 className="book-card-title">{title}</h3>
 
       {description && <p className="book-card-description">{description}</p>}
 
-      <div className="book-card-meta-row">
-        <span>{contentLabel}</span>
-        {plannedChapters && !completed && (
-          <>
-            <span className="kicker-dot" aria-hidden="true">·</span>
-            <span>{chapters} / {plannedChapters} planned</span>
-          </>
-        )}
-        {language && language !== 'English' && (
-          <>
-            <span className="kicker-dot" aria-hidden="true">·</span>
-            <span className="book-kicker-lang">{language}</span>
-          </>
-        )}
-        <span className="kicker-dot" aria-hidden="true">·</span>
-        <span>Last updated: {formattedDate}</span>
-      </div>
-
-      {progressCount > 0 && (
-        <div className="book-card-progress" aria-label={`Read ${progressCount} of ${chapters}`}>
-          <div className="book-progress-track">
-            <div className="book-progress-fill" style={{ width: `${progressPct}%` }} />
-          </div>
-          <span className="book-progress-label">
-            {progressCount} of {chapters} read
-          </span>
+      <div className="book-card-footer">
+        <div className="book-card-meta-row">
+          <span>{contentLabel}</span>
+          {plannedChapters && !completed && (
+            <>
+              <span className="kicker-dot" aria-hidden="true">·</span>
+              <span>
+                {chapters} / {plannedChapters} planned
+              </span>
+            </>
+          )}
+          <span className="kicker-dot" aria-hidden="true">·</span>
+          <span>Last updated: {formattedDate}</span>
         </div>
-      )}
+
+        {progressCount > 0 && (
+          <div className="book-card-progress" aria-label={`Read ${progressCount} of ${chapters}`}>
+            <div className="book-progress-track">
+              <div className="book-progress-fill" style={{ width: `${progressPct}%` }} />
+            </div>
+            <span className="book-progress-label">
+              {progressCount} of {chapters} read
+            </span>
+          </div>
+        )}
+      </div>
     </article>
   );
 }

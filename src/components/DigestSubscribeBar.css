@@ -5,11 +5,38 @@
   border-bottom: 1px solid var(--border-color);
 }
 
+.digest-subscribe--grid {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+}
+
+.digest-subscribe--grid .digest-subscribe-input,
+.digest-subscribe--grid .digest-subscribe-btn {
+  border-radius: 0;
+  border-color: var(--grid-ink);
+}
+
+.digest-subscribe--grid .digest-subscribe-btn {
+  background: var(--primary-color);
+  color: var(--bg-color);
+  border: 1px solid var(--grid-ink);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.digest-subscribe--grid .digest-subscribe-btn:hover:not(:disabled) {
+  background: transparent;
+  color: var(--primary-color);
+}
+
 .digest-subscribe--compact {
   margin-top: 10px;
   padding: 12px 14px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border: 1px solid var(--grid-ink);
+  border-radius: 0;
   background: var(--surface-elevated);
 }
 
@@ -79,8 +106,8 @@
   width: 210px;
   max-width: 100%;
   padding: 7px 11px;
-  border-radius: 6px;
-  border: 1px solid var(--border-color);
+  border-radius: 0;
+  border: 1px solid var(--grid-ink);
   background: var(--surface-elevated);
   color: var(--primary-color);
   font-family: var(--font-sans);
@@ -93,11 +120,13 @@
 
 .digest-subscribe-btn {
   padding: 7px 14px;
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--accent-color);
   color: var(--accent-contrast);
-  font-family: var(--font-sans);
-  font-size: 0.84rem;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   font-weight: 500;
   white-space: nowrap;
 }

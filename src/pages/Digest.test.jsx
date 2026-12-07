@@ -252,6 +252,14 @@ describe('Digest page', () => {
     expect(screen.getByText('Fun Facts')).toBeInTheDocument();
     expect(screen.getByText('Earthenware Honey')).toBeInTheDocument();
 
+    // Daily Bayer Bitmap showcase & link
+    const bitmapBand = screen.getByRole('region', { name: /Daily Bayer bitmap edition/i });
+    expect(bitmapBand).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Explore 30\+ daily bitmaps/i })).toHaveAttribute(
+      'href',
+      '/bitmaps/2026-12-06'
+    );
+
     // Interactive Word Search section
     expect(screen.getByRole('grid', { name: 'Word search letter grid' })).toBeInTheDocument();
 

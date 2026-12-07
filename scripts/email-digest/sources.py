@@ -1425,3 +1425,394 @@ def build_daily_word_search_spec(date_str, words_obj, rng):
         "theme": f"{eng_word or 'Daily'} & Literary Dispatch",
         "words": picked,
     }
+
+
+BAYER_4X4 = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5],
+]
+
+BITMAP_MOTIFS = [
+    {
+        "sceneKey": "bayer_book",
+        "sceneLabel": "Open Folio & Ribbon",
+        "category": "Reading Room",
+        "titles": [
+            "Open Folio & Swaying Bookmark",
+            "Margin Notes Under Desk Lamp",
+            "First Edition in Still Air",
+            "Uncut Pages at Midnight",
+        ],
+        "captions": [
+            "Two curved signatures settling open while a woven bookmark keeps the reader's place.",
+            "Bayer-dithered leaf study paired with serialized fiction and bilingual notebooks.",
+        ],
+        "collectionKey": "paper_lantern",
+        "collectionTitle": "The Paper Lantern",
+    },
+    {
+        "sceneKey": "bayer_aperture",
+        "sceneLabel": "Cinema Aperture",
+        "category": "Cinema & Sight",
+        "titles": [
+            "Watching Aperture Study",
+            "Projector Iris in Rain",
+            "Second-Act Frame Focus",
+            "Nocturne Lens & Blink",
+        ],
+        "captions": [
+            "Tracking iris radiating concentric optical waves inside a 1-bit dithering screen.",
+            "Monochrome optical study rasterized through a 4x4 ordered Bayer threshold matrix.",
+        ],
+        "collectionKey": "clockmakers_alibi",
+        "collectionTitle": "The Clockmaker's Alibi",
+    },
+    {
+        "sceneKey": "bayer_lantern",
+        "sceneLabel": "Monsoon Lantern",
+        "category": "Coastal Verse",
+        "titles": [
+            "Harbour Paper Lantern",
+            "Veranda Wind & Warm Glow",
+            "Tidewall Lantern Sway",
+            "Dusk Above Mylapore Steps",
+        ],
+        "captions": [
+            "Ribbed paper lantern swinging gently in evening sea breeze above coastal stone.",
+            "Paired with short stories and coastal verse written along the Bay of Bengal.",
+        ],
+        "collectionKey": "salt_and_amber",
+        "collectionTitle": "Salt & Amber",
+    },
+    {
+        "sceneKey": "bayer_broadcast",
+        "sceneLabel": "Twin Reel Broadcast",
+        "category": "Audio & Verse",
+        "titles": [
+            "Evening Wireless Dispatch",
+            "Shortwave Tamil Verse",
+            "Signal Over Pulicat",
+            "Station Midnight Relay",
+        ],
+        "captions": [
+            "Dual monitor enclosures emitting pulsing carrier arcs across twilight air.",
+            "Composed as a visual companion to Stray Ink and daily radio dispatches.",
+        ],
+        "collectionKey": "tamil_poetry",
+        "collectionTitle": "காற்றில் கலந்த கவிதை (Tamil Poetry)",
+    },
+    {
+        "sceneKey": "bayer_telemetry",
+        "sceneLabel": "Acoustic CRT Monitor",
+        "category": "Field Notes",
+        "titles": [
+            "Six-Band Rain Spectrum",
+            "Quiet Room Oscilloscope",
+            "Late-Night Ink Meter",
+            "Cadence Terminal No. 04",
+        ],
+        "captions": [
+            "Animated vertical harmonic bars sampling rhythm and sentence cadence in real time.",
+            "Ordered into Bayer crosshairs, halftone dots, and solid ink blocks.",
+        ],
+        "collectionKey": "curious_ledger",
+        "collectionTitle": "The Curious Ledger",
+    },
+    {
+        "sceneKey": "bayer_lighthouse",
+        "sceneLabel": "Harbour Beacon",
+        "category": "Coastal Verse",
+        "titles": [
+            "Point Calimere Beam",
+            "Salt Wind & Moving Tide",
+            "Fog-Bound Breakwater Light",
+            "Shoal Marker at 02:00",
+        ],
+        "captions": [
+            "Rotating maritime searchlight sweeping across sinusoidal ocean swells.",
+            "Companion plate to maritime tales and nocturnal coastal diaries.",
+        ],
+        "collectionKey": "indifferent_shore",
+        "collectionTitle": "The Indifferent Shore",
+    },
+    {
+        "sceneKey": "bayer_typewriter",
+        "sceneLabel": "Mechanical Typewriter",
+        "category": "Print Craft",
+        "titles": [
+            "Fresh Galley on Platen",
+            "Midnight Keys & Margin",
+            "Draft No. 12 In Progress",
+            "Manual Carriage Return",
+        ],
+        "captions": [
+            "Twelve round mechanical keys tapping beneath a rising freshly typed folio sheet.",
+            "Salute to independent lead type, plain text, and daily broadsheet dispatch craft.",
+        ],
+        "collectionKey": "sun_also_rises_again",
+        "collectionTitle": "The Sun Also Rises Again",
+    },
+    {
+        "sceneKey": "bayer_monolith",
+        "sceneLabel": "Viewfinder Monolith",
+        "category": "Architecture",
+        "titles": [
+            "Cropped Granite Monolith",
+            "Orbital Corner Marks",
+            "Courtyard Stone Pillar",
+            "Concrete Shadow Study",
+        ],
+        "captions": [
+            "Framed within four typographic crop brackets while orbital index markers circle steadily.",
+            "Honors brutalist concrete proportions rendered in crisp 1-bit monochrome ink.",
+        ],
+        "collectionKey": "monsoon_street",
+        "collectionTitle": "Glass Houses on Monsoon Street",
+    },
+    {
+        "sceneKey": "bayer_clockwork",
+        "sceneLabel": "Railway Chronometer",
+        "category": "Time & Mystery",
+        "titles": [
+            "Platform Clock & Pendulum",
+            "Alibi Measured in Seconds",
+            "Brass Pocket Movement",
+            "Fog-Bound Station Dial",
+        ],
+        "captions": [
+            "Dual watch hands sweeping across a beveled face above a ticking pendulum arc.",
+            "Tied to chamber mysteries and serialized drama in the mockpoet catalog.",
+        ],
+        "collectionKey": "clockmakers_alibi",
+        "collectionTitle": "The Clockmaker's Alibi",
+    },
+    {
+        "sceneKey": "bayer_astrolabe",
+        "sceneLabel": "Orbital Astrolabe",
+        "category": "Science & Sky",
+        "titles": [
+            "Meridian Sighting Ring",
+            "Solstice Transit Dial",
+            "Southern Sky Astrolabe",
+            "Deep-Space Bearing Plate",
+        ],
+        "captions": [
+            "Counter-rotating sighting rings charting planetary transit and meridian angles.",
+            "Connects celestial observations with daily Almanac and Pocket Wisdom notes.",
+        ],
+        "collectionKey": "pocket_wisdom",
+        "collectionTitle": "Pocket Wisdom & Kurals",
+    },
+]
+
+
+def _fnv1a_seed(seed_text):
+    h = 2166136261
+    for ch in str(seed_text):
+        h ^= ord(ch)
+        h = (h * 16777619) & 0xFFFFFFFF
+    return h % 10000
+
+
+def build_daily_bitmap_spec(date_str, issue_number=1):
+    from datetime import datetime as _dt
+
+    epoch = _dt.strptime("2026-11-08", "%Y-%m-%d").date()
+    try:
+        cur = _dt.strptime(str(date_str)[:10], "%Y-%m-%d").date()
+        computed = max(1, (cur - epoch).days + 1)
+    except Exception:
+        computed = int(issue_number or 1)
+    plate_num = int(issue_number or computed)
+
+    motif_idx = (plate_num - 1) % len(BITMAP_MOTIFS)
+    cycle = (plate_num - 1) // len(BITMAP_MOTIFS)
+    motif = BITMAP_MOTIFS[motif_idx]
+
+    return {
+        "plateNumber": plate_num,
+        "date": str(date_str)[:10],
+        "sceneKey": motif["sceneKey"],
+        "sceneLabel": motif["sceneLabel"],
+        "category": motif["category"],
+        "title": motif["titles"][cycle % len(motif["titles"])],
+        "caption": motif["captions"][cycle % len(motif["captions"])],
+        "collectionKey": motif["collectionKey"],
+        "collectionTitle": motif["collectionTitle"],
+        "seed": _fnv1a_seed(f"bitmap-{date_str}-{plate_num}"),
+    }
+
+
+def compute_bayer_bitmap_matrix(scene_key="bayer_book", seed=0, cols=44, rows=26):
+    import math as _math
+
+    matrix = []
+    for r in range(rows):
+        row_bits = []
+        ny = (r / (rows - 1)) * 2.0 - 1.0  # -1..1
+        for c in range(cols):
+            nx = (c / (cols - 1)) * 2.0 - 1.0  # -1..1
+            shade = 0.08 * (1.0 - abs(nx * 0.4))
+
+            if scene_key == "bayer_book":
+                # Open two-page curved folio + hanging ribbon
+                in_left = -0.78 <= nx <= -0.04 and abs(ny) <= (0.58 - 0.14 * abs(nx + 0.4))
+                in_right = 0.04 <= nx <= 0.78 and abs(ny) <= (0.58 - 0.14 * abs(nx - 0.4))
+                is_ribbon = abs(nx - 0.08) <= 0.055 and -0.45 <= ny <= 0.78
+                if is_ribbon:
+                    shade = 0.92
+                elif in_left or in_right:
+                    band = ((r + (seed % 3)) % 4 == 0) and abs(nx) < 0.65 and abs(ny) < 0.4
+                    shade = 0.25 if band else 0.78 - 0.25 * abs(ny)
+            elif scene_key == "bayer_aperture":
+                dist = _math.hypot(nx * 1.15, ny)
+                if dist < 0.22:
+                    shade = 0.96
+                elif dist < 0.56:
+                    shade = 0.48 + 0.28 * _math.cos(dist * 9.0)
+                elif abs(dist - 0.72) < 0.06 or abs(dist - 0.9) < 0.04:
+                    shade = 0.85
+            elif scene_key == "bayer_lantern":
+                dist = _math.hypot(nx * 1.35, ny * 1.05)
+                if dist < 0.62:
+                    rib = abs(_math.sin(ny * 8.5))
+                    shade = 0.45 + 0.45 * rib
+                elif abs(nx) < 0.06 and ny < -0.58:
+                    shade = 0.9
+                elif abs(nx) < 0.04 and ny > 0.58:
+                    shade = 0.88
+            elif scene_key == "bayer_broadcast":
+                in_box = (0.28 <= abs(nx) <= 0.78) and (-0.28 <= ny <= 0.48)
+                arc_dist = _math.hypot(nx, ny + 0.35)
+                if in_box:
+                    inner = (0.36 <= abs(nx) <= 0.68) and (-0.15 <= ny <= 0.12)
+                    shade = 0.22 if inner else 0.86
+                elif ny < -0.25 and abs((arc_dist * 10.0) % 2.4 - 1.2) < 0.28:
+                    shade = 0.9
+            elif scene_key == "bayer_telemetry":
+                in_crt = (-0.74 <= nx <= 0.74) and (-0.64 <= ny <= 0.44)
+                if in_crt:
+                    inner = (-0.62 <= nx <= 0.62) and (-0.5 <= ny <= 0.28)
+                    if inner:
+                        col_idx = int((nx + 0.62) / 0.21)
+                        bar_h = 0.15 + 0.45 * abs(_math.sin(col_idx * 1.15 + seed * 0.1))
+                        shade = 0.92 if ny > (0.26 - bar_h) else 0.14
+                    else:
+                        shade = 0.84
+                elif abs(nx) < 0.26 and 0.44 < ny <= 0.74:
+                    shade = 0.85
+            elif scene_key == "bayer_lighthouse":
+                tower = abs(nx) <= (0.11 + (ny + 0.5) * 0.08) and -0.45 <= ny <= 0.55
+                beam = ny < -0.25 and nx > 0.05 and abs(ny + 0.45 + (nx - 0.1) * 0.35) < 0.22
+                wave = ny > 0.52 and _math.sin(nx * 9.0 + seed) > 0.1
+                if tower:
+                    shade = 0.94 if (r % 3 != 0) else 0.35
+                elif beam:
+                    shade = 0.55
+                elif wave:
+                    shade = 0.82
+            elif scene_key == "bayer_typewriter":
+                paper = abs(nx) <= 0.46 and -0.82 <= ny <= -0.05
+                chassis = abs(nx) <= 0.76 and -0.04 <= ny <= 0.72
+                if paper:
+                    shade = 0.2 if (r % 3 == 0 and abs(nx) < 0.34) else 0.55
+                elif chassis:
+                    key_grid = ny > 0.25 and ((c + r) % 2 == 0)
+                    shade = 0.32 if key_grid else 0.88
+            elif scene_key == "bayer_monolith":
+                pillar = abs(nx) <= 0.3 and -0.78 <= ny <= 0.72
+                crop = (abs(nx) > 0.62 and abs(ny) > 0.62) and (abs(nx) < 0.84 and abs(ny) < 0.84)
+                if pillar:
+                    shade = 0.25 if (-0.18 <= nx <= -0.05 and -0.58 <= ny <= 0.38) else 0.88 - 0.25 * nx
+                elif crop:
+                    shade = 0.92
+            elif scene_key == "bayer_clockwork":
+                dial = _math.hypot(nx * 1.1, ny + 0.12)
+                if dial < 0.58:
+                    ring = dial > 0.48
+                    hand1 = abs(ny + 0.12) < 0.05 and 0 <= nx < 0.36
+                    hand2 = abs(nx) < 0.05 and -0.42 <= ny <= -0.08
+                    shade = 0.95 if (ring or hand1 or hand2) else 0.2
+                elif abs(nx - 0.12 * _math.sin(seed)) < 0.06 and 0.46 < ny < 0.82:
+                    shade = 0.9
+            else:  # bayer_astrolabe
+                dist = _math.hypot(nx * 1.15, ny)
+                if abs(dist - 0.78) < 0.07 or abs(dist - 0.46) < 0.06:
+                    shade = 0.92
+                elif dist < 0.14 or abs(nx) < 0.035 or abs(ny) < 0.045:
+                    shade = 0.88
+
+            threshold = (BAYER_4X4[r & 3][c & 3] + 0.5) / 16.0
+            row_bits.append(1 if shade > threshold else 0)
+        matrix.append(row_bits)
+    return matrix
+
+
+def render_bayer_bitmap_email_html(bitmap_spec, site_url="https://pappater.github.io/mockpoet/"):
+    base_url = str(site_url or "https://pappater.github.io/mockpoet/").rstrip("/")
+    date_str = str((bitmap_spec or {}).get("date") or "")
+    scene_key = (bitmap_spec or {}).get("sceneKey") or "bayer_book"
+    seed = int((bitmap_spec or {}).get("seed") or 0)
+    plate_num = int((bitmap_spec or {}).get("plateNumber") or 1)
+    title = html_escape_safe((bitmap_spec or {}).get("title") or "Daily Bayer Bitmap")
+    caption = html_escape_safe((bitmap_spec or {}).get("caption") or "")
+    scene_label = html_escape_safe((bitmap_spec or {}).get("sceneLabel") or "Bayer 4x4")
+    bitmap_url = f"{base_url}/bitmaps/{date_str}" if date_str else f"{base_url}/bitmaps"
+
+    matrix = compute_bayer_bitmap_matrix(scene_key=scene_key, seed=seed, cols=44, rows=26)
+    rows_html = []
+    for row in matrix:
+        cells = []
+        for bit in row:
+            bg = "#0E0E0E" if bit else "#F4F4F0"
+            cells.append(f'<td width="6" height="6" style="background:{bg}; font-size:0; line-height:0;"></td>')
+        rows_html.append("<tr>" + "".join(cells) + "</tr>")
+
+    table_mosaic = (
+        '<table role="presentation" cellpadding="0" cellspacing="0" '
+        'style="border-collapse:collapse; border:1px solid #141414; margin:0 auto; background:#F4F4F0;">'
+        + "".join(rows_html)
+        + "</table>"
+    )
+
+    return f"""
+    <tr>
+      <td style="padding:0; border-bottom:1px solid #141414; background:#FAFAF7;">
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
+          <tr>
+            <td width="54%" valign="middle" style="padding:18px; border-right:1px solid #141414; background:#F4F4F0; text-align:center;">
+              <p style="margin:0 0 10px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:#70706B;">
+                PLATE #{plate_num:02d} &middot; {date_str} &middot; {scene_label}
+              </p>
+              {table_mosaic}
+            </td>
+            <td width="46%" valign="top" style="padding:20px 22px; background:#FAFAF7;">
+              <p style="margin:0 0 6px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:#70706B;">
+                DAILY BAYER BITMAP
+              </p>
+              <p style="margin:0 0 8px; font-family:'Archivo', -apple-system, BlinkMacSystemFont, sans-serif; font-size:18px; font-weight:700; line-height:1.18; letter-spacing:-0.02em; color:#0E0E0E;">
+                {title}
+              </p>
+              <p style="margin:0 0 16px; font-family:Georgia, 'Times New Roman', serif; font-size:13.5px; line-height:1.58; color:#4D4D49;">
+                {caption}
+              </p>
+              <p style="margin:0;">
+                <a href="{bitmap_url}" style="font-family:'IBM Plex Mono', Consolas, monospace; font-size:11px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:#0E0E0E; text-decoration:underline;">
+                  Animate live bitmap &rarr;
+                </a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    """
+
+
+def html_escape_safe(value):
+    import html as _html
+
+    return _html.escape(str(value or ""))
+

@@ -108,7 +108,11 @@ export default function DigestSubscribeBar({
 
   const rootClasses = [
     'digest-subscribe',
-    variant === 'compact' ? 'digest-subscribe--compact' : 'digest-subscribe--bar',
+    variant === 'compact'
+      ? 'digest-subscribe--compact'
+      : variant === 'grid'
+        ? 'digest-subscribe--grid'
+        : 'digest-subscribe--bar',
     className,
   ]
     .filter(Boolean)

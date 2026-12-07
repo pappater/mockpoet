@@ -1,13 +1,16 @@
 .app-footer {
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--grid-ink);
   color: var(--muted-color);
-  margin-top: 56px;
-  padding: 24px 24px 44px;
+  margin-top: 0;
+  background: var(--bg-color);
 }
 
 .footer-inner {
-  max-width: 900px;
+  max-width: 1280px;
   margin: 0 auto;
+  padding: 18px 24px;
+  border-left: 1px solid var(--grid-ink);
+  border-right: 1px solid var(--grid-ink);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -16,9 +19,11 @@
 }
 
 .footer-wordmark {
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  font-weight: 600;
+  font-family: var(--font-brut);
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
   color: var(--primary-color);
 }
 
@@ -26,14 +31,16 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 16px;
 }
 
 .footer-club-item,
 .footer-club-btn {
-  font-family: var(--font-sans);
-  font-size: 0.84rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
   font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--secondary-color);
   padding: 4px 2px;
   background: transparent;
@@ -67,4 +74,12 @@
   opacity: 1;
   color: var(--primary-color);
   transform: rotate(-12deg) scale(1.1);
+}
+
+@media (max-width: 820px) {
+  .footer-inner {
+    border-left: none;
+    border-right: none;
+    padding: 16px;
+  }
 }

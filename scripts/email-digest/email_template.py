@@ -9,7 +9,15 @@ Article of the Day, Fun Facts), and "view all archive on mockpoet" footer link.
 """
 
 import html
+import sys
 from datetime import datetime, timezone
+from pathlib import Path
+
+_SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
+
+from sources import build_daily_bitmap_spec, render_bayer_bitmap_email_html  # noqa: E402
 
 
 def _e(value):
@@ -82,20 +90,21 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
 
     dispatches = issue.get("dispatches") or []
     dispatch_rows = []
-    for item in dispatches[:4]:
+    for idx, item in enumerate(dispatches[:4]):
         num = _e(item.get("number") or "")
         title = _e(item.get("title") or "")
         summary = _e(item.get("summary") or "")
         item_url = _u(item.get("url"), safe_site_url)
+        border_bottom = "border-bottom:1px solid #D2D2CA; padding-bottom:14px;" if idx < min(len(dispatches), 4) - 1 else ""
         dispatch_rows.append(
             f"""
-            <div style="margin:0 0 18px;">
-              <p style="margin:0 0 4px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size:12px; font-weight:700; color:#111113;">
+            <div style="margin:0 0 16px; {border_bottom}">
+              <p style="margin:0 0 4px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:#0E0E0E;">
                 {num} &middot; {title}
               </p>
-              <p style="margin:0; font-family:Georgia, 'Times New Roman', serif; font-size:13.5px; line-height:1.58; color:#27272A;">
+              <p style="margin:0; font-family:Georgia, 'Times New Roman', serif; font-size:14px; line-height:1.6; color:#181818;">
                 {summary}
-                <a href="{item_url}" style="color:#111113; text-decoration:underline; margin-left:4px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size:12px;">Read more</a>
+                <a href="{item_url}" style="color:#0E0E0E; text-decoration:underline; margin-left:4px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11px; font-weight:600;">Read more &rarr;</a>
               </p>
             </div>
             """
@@ -106,8 +115,9 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
     t_cells = []
     for idx in range(3):
         t_img = triptych[idx] if idx < len(triptych) else (hero_left if idx % 2 == 0 else hero_right)
+        border_right = "border-right:1px solid #141414;" if idx < 2 else ""
         t_cells.append(
-            f'<td width="33.33%" valign="top" style="padding:0 2px;">{img_cell(t_img, height_px=240)}</td>'
+            f'<td width="33.33%" valign="top" style="padding:0; {border_right}">{img_cell(t_img, height_px=240)}</td>'
         )
     triptych_row = "\n".join(t_cells)
 
@@ -127,15 +137,15 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
     if site_shot:
         site_preview_html = (
             f'<a href="{site_href}" style="display:block; text-decoration:none;">'
-            f'<img src="{site_shot}" alt="{site_title}" width="100%" style="display:block; width:100%; height:145px; object-fit:cover; border:1px solid #18181B;" />'
+            f'<img src="{site_shot}" alt="{site_title}" width="100%" style="display:block; width:100%; height:145px; object-fit:cover; border:1px solid #141414;" />'
             f"</a>"
         )
     else:
         site_preview_html = (
-            f'<a href="{site_href}" style="display:block; text-decoration:none; background:#F4F4F0; border:1px solid #18181B; padding:22px 16px;">'
-            f'<p style="margin:0 0 8px; font-family:-apple-system, BlinkMacSystemFont, \'Segoe UI\', sans-serif; font-size:10px; letter-spacing:0.16em; text-transform:uppercase; color:#52525B;">WEBSITE OF THE DAY</p>'
-            f'<p style="margin:0 0 6px; font-family:-apple-system, BlinkMacSystemFont, \'Segoe UI\', sans-serif; font-size:18px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:#111113;">{site_title}</p>'
-            f'<p style="margin:0; font-family:monospace; font-size:11px; color:#52525B;">{site_display}</p>'
+            f'<a href="{site_href}" style="display:block; text-decoration:none; background:#F4F4F0; border:1px solid #141414; padding:22px 16px;">'
+            f'<p style="margin:0 0 8px; font-family:\'IBM Plex Mono\', Consolas, monospace; font-size:10px; letter-spacing:0.16em; text-transform:uppercase; color:#70706B;">WEBSITE OF THE DAY</p>'
+            f'<p style="margin:0 0 6px; font-family:\'Archivo\', -apple-system, BlinkMacSystemFont, sans-serif; font-size:18px; font-weight:700; letter-spacing:-0.01em; text-transform:uppercase; color:#0E0E0E;">{site_title}</p>'
+            f'<p style="margin:0; font-family:\'IBM Plex Mono\', Consolas, monospace; font-size:11px; color:#4D4D49;">{site_display}</p>'
             f"</a>"
         )
 
@@ -328,31 +338,56 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
     movie_poster = ps.get("moviePoster") or hero_left
     album_cover = ps.get("albumCover") or hero_right
 
+    bitmap_spec = issue.get("dailyBitmap") or build_daily_bitmap_spec(
+        issue_date or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        issue.get("issueNumber") or 1,
+    )
+    bitmap_row_html = render_bayer_bitmap_email_html(bitmap_spec, site_url=base_url)
+
     return f"""<!doctype html>
 <html>
-<body style="margin:0; padding:24px 10px; background:#EAEAE6; color:#141416; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
-  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:640px; margin:0 auto; background:#FFFFFF; border:1px solid #18181B;">
-    <!-- 1. BLACK MASTHEAD -->
+<body style="margin:0; padding:24px 10px; background:#F4F4F0; color:#181818; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:640px; margin:0 auto; background:#FAFAF7; border:1px solid #141414;">
+    <!-- 0. SWISS ARCHIVE SPEC BAR -->
     <tr>
-      <td style="background:#000000; color:#FFFFFF; text-align:center; padding:34px 24px 36px;">
-        <p style="margin:0 0 14px; font-size:11px; letter-spacing:0.24em; text-transform:uppercase; color:#D4D4D8;">
+      <td style="padding:10px 18px; border-bottom:1px solid #141414; background:#F4F4F0;">
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
+          <tr>
+            <td align="left" style="font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:#4D4D49;">
+              MOCKPOET ARCHIVE &middot; SWISS EDITION
+            </td>
+            <td align="right" style="font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:#4D4D49;">
+              ISSUE #{issue_num} &middot; {date_label}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+    <!-- 1. INK MASTHEAD -->
+    <tr>
+      <td style="background:#0E0E0E; color:#F4F4F0; text-align:center; padding:34px 24px 36px; border-bottom:1px solid #141414;">
+        <p style="margin:0 0 12px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11px; letter-spacing:0.22em; text-transform:uppercase; color:#D2D2CA;">
           {date_label}, ISSUE {issue_num}
         </p>
-        <h1 style="margin:0; font-size:38px; font-weight:800; letter-spacing:0.32em; text-transform:uppercase; color:#FFFFFF; line-height:1.1;">
+        <h1 style="margin:0; font-family:'Archivo', -apple-system, BlinkMacSystemFont, sans-serif; font-size:38px; font-weight:700; letter-spacing:0.24em; text-transform:uppercase; color:#F4F4F0; line-height:1.08;">
           {masthead}
         </h1>
       </td>
     </tr>
 
-    <!-- 2. HERO 2-UP ARTWORKS -->
+    <!-- 1B. DAILY BAYER 4x4 BITMAP PLATE -->
+    {bitmap_row_html}
+
+    <!-- 2. HERO 2-UP ARTWORKS (HAIRLINE GRID) -->
     <tr>
-      <td style="padding:18px 18px 0;">
+      <td style="padding:0; border-bottom:1px solid #141414;">
         <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
           <tr>
-            <td width="50%" valign="top" style="padding-right:6px;">
+            <td width="50%" valign="top" style="padding:0; border-right:1px solid #141414;">
               {img_cell(hero_left, height_px=250)}
             </td>
-            <td width="50%" valign="top" style="padding-left:6px;">
+            <td width="50%" valign="top" style="padding:0;">
               {img_cell(hero_right, height_px=250)}
             </td>
           </tr>
@@ -360,37 +395,37 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
       </td>
     </tr>
 
-    <!-- 3. SPLIT ROW: BLACK WORD SIDEBAR + WHITE 4 DISPATCHES -->
+    <!-- 3. SPLIT ROW: INVERTED WORD SIDEBAR + 4 DISPATCHES -->
     <tr>
-      <td style="padding:18px;">
+      <td style="padding:0; border-bottom:1px solid #141414;">
         <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
           <tr>
-            <td width="34%" valign="top" style="background:#000000; color:#FFFFFF; padding:24px 18px;">
-              <p style="margin:0 0 10px; font-size:11px; font-weight:600; color:#A1A1AA;">A Word</p>
-              <p style="margin:0 0 4px; font-size:15px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#FFFFFF;">
+            <td width="35%" valign="top" style="background:#0E0E0E; color:#F4F4F0; padding:24px 18px; border-right:1px solid #141414;">
+              <p style="margin:0 0 10px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:#D2D2CA;">A Word</p>
+              <p style="margin:0 0 4px; font-family:'Archivo', -apple-system, BlinkMacSystemFont, sans-serif; font-size:16px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#F4F4F0;">
                 {eng_word}
               </p>
-              <p style="margin:0 0 12px; font-size:12px; letter-spacing:0.06em; color:#D4D4D8;">
+              <p style="margin:0 0 12px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11.5px; letter-spacing:0.04em; color:#D2D2CA;">
                 {eng_ipa}
               </p>
-              <p style="margin:0 0 18px; font-size:11px; line-height:1.55; letter-spacing:0.06em; text-transform:uppercase; color:#F4F4F5;">
+              <p style="margin:0 0 18px; font-size:12px; line-height:1.58; color:#F4F4F0;">
                 {eng_def}
               </p>
-              <div style="border-top:1px solid #27272A; margin:16px 0;"></div>
-              <p style="margin:0 0 4px; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:#A1A1AA;">
+              <div style="border-top:1px solid #363631; margin:16px 0;"></div>
+              <p style="margin:0 0 4px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:#D2D2CA;">
                 Tamil Word
               </p>
-              <p style="margin:0 0 4px; font-size:18px; font-weight:700; color:#FFFFFF;">
+              <p style="margin:0 0 4px; font-size:18px; font-weight:700; color:#F4F4F0;">
                 {tam_word}
               </p>
-              <p style="margin:0 0 8px; font-size:12px; color:#D4D4D8;">
+              <p style="margin:0 0 8px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11.5px; color:#D2D2CA;">
                 {tam_translit}
               </p>
-              <p style="margin:0; font-size:12px; line-height:1.5; color:#E4E4E7;">
+              <p style="margin:0; font-size:12px; line-height:1.5; color:#EAEAE4;">
                 {tam_meaning}
               </p>
             </td>
-            <td width="66%" valign="top" style="padding:4px 0 0 22px; background:#FFFFFF;">
+            <td width="65%" valign="top" style="padding:22px 22px; background:#FAFAF7;">
               {dispatches_html}
             </td>
           </tr>
@@ -400,7 +435,7 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
 
     <!-- 4. 3-UP TRIPTYCH GALLERY -->
     <tr>
-      <td style="padding:4px 18px 18px;">
+      <td style="padding:0; border-bottom:1px solid #141414;">
         <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
           <tr>
             {triptych_row}
@@ -409,19 +444,19 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
       </td>
     </tr>
 
-    <!-- 5. FULL-WIDTH BLACK THIRUKKURAL BAND -->
+    <!-- 5. FULL-WIDTH INVERTED THIRUKKURAL BAND -->
     <tr>
-      <td style="background:#000000; color:#FFFFFF; padding:34px 28px;">
-        <p style="margin:0 0 10px; font-size:10px; letter-spacing:0.22em; text-transform:uppercase; color:#A1A1AA;">
+      <td style="background:#0E0E0E; color:#F4F4F0; padding:34px 28px; border-bottom:1px solid #141414;">
+        <p style="margin:0 0 10px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:#D2D2CA;">
           THIRUKKURAL &middot; #{k_num}
         </p>
-        <p style="margin:0 0 4px; font-size:19px; font-weight:700; line-height:1.55; color:#FFFFFF;">
+        <p style="margin:0 0 4px; font-size:19px; font-weight:700; line-height:1.55; color:#F4F4F0;">
           {k_line1}
         </p>
-        <p style="margin:0 0 14px; font-size:19px; font-weight:700; line-height:1.55; color:#FFFFFF;">
+        <p style="margin:0 0 14px; font-size:19px; font-weight:700; line-height:1.55; color:#F4F4F0;">
           {k_line2}
         </p>
-        <p style="margin:0; font-size:13.5px; line-height:1.6; color:#D4D4D8; font-family:Georgia, 'Times New Roman', serif; font-style:italic;">
+        <p style="margin:0; font-size:13.5px; line-height:1.62; color:#DFDFD8; font-family:Georgia, 'Times New Roman', serif; font-style:italic;">
           &ldquo;{k_meaning}&rdquo;
         </p>
       </td>
@@ -429,18 +464,18 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
 
     <!-- 6. WEBSITE OF THE DAY SPLIT ROW -->
     <tr>
-      <td style="padding:26px 24px 20px;">
+      <td style="padding:24px; border-bottom:1px solid #141414; background:#FAFAF7;">
         <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
           <tr>
             <td width="46%" valign="top" style="padding-right:18px;">
               {site_preview_html}
             </td>
             <td width="54%" valign="top" style="padding-top:4px;">
-              <p style="margin:0 0 10px; font-size:13.5px; line-height:1.55; color:#27272A;">
+              <p style="margin:0 0 10px; font-family:Georgia, 'Times New Roman', serif; font-size:14px; line-height:1.58; color:#181818;">
                 {site_note}
               </p>
-              <p style="margin:0; font-size:13px;">
-                <a href="{site_href}" style="color:#111113; text-decoration:underline;">{site_display}</a>
+              <p style="margin:0; font-family:'IBM Plex Mono', Consolas, monospace; font-size:12px;">
+                <a href="{site_href}" style="color:#0E0E0E; text-decoration:underline;">{site_display}</a>
               </p>
             </td>
           </tr>
@@ -448,45 +483,45 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
       </td>
     </tr>
 
-    <!-- 7. 2x2 METADATA GRID (MOVIE SCRIPT / BOOK LINES / QUOTE / LATLONG) -->
+    <!-- 7. 2x2 EXPOSED SWISS GRID (MOVIE SCRIPT / BOOK LINES / QUOTE / LATLONG) -->
     <tr>
-      <td style="padding:8px 24px 20px;">
+      <td style="padding:0; border-bottom:1px solid #141414; background:#FAFAF7;">
         <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
           <tr>
-            <td width="50%" valign="top" style="padding:0 16px 20px 0;">
-              <p style="margin:0 0 6px; font-size:11px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#111113;">
+            <td width="50%" valign="top" style="padding:20px 22px; border-right:1px solid #141414; border-bottom:1px solid #141414;">
+              <p style="margin:0 0 6px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#0E0E0E;">
                 MOVIE SCRIPT
               </p>
-              <p style="margin:0; font-size:13px; line-height:1.55; color:#27272A;">
+              <p style="margin:0; font-family:Georgia, 'Times New Roman', serif; font-size:13.5px; line-height:1.58; color:#181818;">
                 {_e(ms.get("line"))} &ndash; {_e(ms.get("source"))}
               </p>
             </td>
-            <td width="50%" valign="top" style="padding:0 0 20px 16px;">
-              <p style="margin:0 0 6px; font-size:11px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#111113;">
+            <td width="50%" valign="top" style="padding:20px 22px; border-bottom:1px solid #141414;">
+              <p style="margin:0 0 6px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#0E0E0E;">
                 BOOK LINES
               </p>
-              <p style="margin:0; font-size:13px; line-height:1.55; color:#27272A;">
+              <p style="margin:0; font-family:Georgia, 'Times New Roman', serif; font-size:13.5px; line-height:1.58; color:#181818;">
                 {_e(bl.get("line"))} &ndash; {_e(bl.get("source"))}
               </p>
             </td>
           </tr>
           <tr>
-            <td width="50%" valign="top" style="padding:0 16px 0 0;">
-              <p style="margin:0 0 6px; font-size:11px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#111113;">
+            <td width="50%" valign="top" style="padding:20px 22px; border-right:1px solid #141414;">
+              <p style="margin:0 0 6px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#0E0E0E;">
                 QUOTE
               </p>
-              <p style="margin:0; font-size:13px; line-height:1.55; color:#27272A;">
+              <p style="margin:0; font-family:Georgia, 'Times New Roman', serif; font-size:13.5px; line-height:1.58; color:#181818;">
                 {_e(qt.get("text"))} &ndash; {_e(qt.get("author"))}
               </p>
             </td>
-            <td width="50%" valign="top" style="padding:0 0 0 16px;">
-              <p style="margin:0 0 6px; font-size:11px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#111113;">
+            <td width="50%" valign="top" style="padding:20px 22px;">
+              <p style="margin:0 0 6px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#0E0E0E;">
                 LATLONG
               </p>
-              <p style="margin:0 0 2px; font-size:13px; line-height:1.5; color:#27272A;">
+              <p style="margin:0 0 2px; font-family:Georgia, 'Times New Roman', serif; font-size:13.5px; line-height:1.5; color:#181818;">
                 {_e(ll.get("place"))}
               </p>
-              <p style="margin:0; font-size:11.5px; color:#52525B; font-family:monospace;">
+              <p style="margin:0; font-size:11.5px; color:#70706B; font-family:'IBM Plex Mono', Consolas, monospace;">
                 {_e(ll.get("latlong"))}
               </p>
             </td>
@@ -497,35 +532,35 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
 
     {news_section_html}
 
-    <!-- 8. BLACK FOOTER SHOWCASE: MOVIE POSTER & ALBUM COVER -->
+    <!-- 8. INVERTED FOOTER SHOWCASE: MOVIE POSTER & ALBUM COVER (SHARP 0PX CORNERS) -->
     <tr>
-      <td style="background:#000000; color:#FFFFFF; padding:28px 22px 26px;">
+      <td style="background:#0E0E0E; color:#F4F4F0; padding:28px 22px 26px;">
         <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
           <tr>
             <td width="50%" valign="top" style="padding-right:10px; text-align:center;">
-              <p style="margin:0 0 12px; font-size:16px; font-weight:700; color:#FFFFFF;">
+              <p style="margin:0 0 12px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#F4F4F0;">
                 Movie Poster
               </p>
-              {img_cell(movie_poster, height_px=270, radius_px=12)}
+              {img_cell(movie_poster, height_px=270, radius_px=0)}
             </td>
             <td width="50%" valign="top" style="padding-left:10px; text-align:center;">
-              <p style="margin:0 0 12px; font-size:16px; font-weight:700; color:#FFFFFF;">
+              <p style="margin:0 0 12px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#F4F4F0;">
                 Album Cover
               </p>
-              {img_cell(album_cover, height_px=270, radius_px=12)}
+              {img_cell(album_cover, height_px=270, radius_px=0)}
             </td>
           </tr>
         </table>
 
-        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:24px; border-top:1px solid #27272A; padding-top:16px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:24px; border-top:1px solid #363631; padding-top:16px;">
           <tr>
             <td align="left" valign="middle">
-              <a href="{safe_archive_url}" style="color:#F4F4F5; font-size:12px; text-decoration:underline;">
+              <a href="{safe_archive_url}" style="color:#F4F4F0; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11.5px; text-decoration:underline;">
                 view all archive on mockpoet
               </a>
             </td>
             <td align="right" valign="middle">
-              <p style="margin:0; font-size:11.5px; color:#A1A1AA;">
+              <p style="margin:0; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11px; color:#A2A29B;">
                 Copyright &copy; {year_str} mockpoet, All rights reserved.
               </p>
             </td>
@@ -551,10 +586,18 @@ def build_digest_email_plain(issue, site_url="https://pappater.github.io/mockpoe
     qt = issue.get("quote") or {}
     ll = issue.get("latlong") or {}
     news_briefs = issue.get("newsBriefs") or {}
+    issue_date = issue.get("date", "")
+    bitmap_spec = issue.get("dailyBitmap") or build_daily_bitmap_spec(
+        issue_date or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        issue.get("issueNumber") or 1,
+    )
+    bitmap_url = f"{base_url}/bitmaps/{issue_date}" if issue_date else f"{base_url}/bitmaps"
 
     lines = [
         f"{issue.get('dateLabel', issue.get('date', ''))} — ISSUE {issue.get('issueNumber', 1)}",
         "MOCKPOET",
+        "",
+        f"DAILY BAYER BITMAP: Plate #{bitmap_spec.get('plateNumber')} · {bitmap_spec.get('title')} ({bitmap_url})",
         "",
         f"ENGLISH WORD: {eng.get('word', '')} {eng.get('ipa', '')}",
         f"{eng.get('definition', '')}",

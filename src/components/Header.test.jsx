@@ -32,10 +32,10 @@ describe('Header', () => {
     fireEvent.scroll(window);
   });
 
-  it('keeps clean primary nav links on home page without Tumblr, Settings, or Theme clutter', () => {
+  it('keeps clean primary nav links including Bitmaps on home page without Tumblr, Settings, or Theme clutter', () => {
     render(
       <BrowserRouter>
-        <Header showBack={false} isStrayInkPage={false} isWordSearchPage={false} />
+        <Header showBack={false} isStrayInkPage={false} isWordSearchPage={false} isBitmapsPage={false} />
       </BrowserRouter>
     );
 
@@ -47,6 +47,10 @@ describe('Header', () => {
     expect(wordSearchLink).toBeInTheDocument();
     expect(wordSearchLink).toHaveAttribute('href', '/word-search');
 
+    const bitmapsLink = screen.getByLabelText('Daily Bitmaps');
+    expect(bitmapsLink).toBeInTheDocument();
+    expect(bitmapsLink).toHaveAttribute('href', '/bitmaps');
+
     const strayLink = screen.getByLabelText('Stray Ink');
     expect(strayLink).toBeInTheDocument();
     expect(strayLink).toHaveAttribute('href', '/stray-ink');
@@ -56,25 +60,30 @@ describe('Header', () => {
     expect(screen.queryByLabelText('Toggle theme')).not.toBeInTheDocument();
   });
 
-  it('shows back button and hides primary section links when showBack is true', () => {
+  it('shows ← Library alongside persistent cross-page links when showBack is true', () => {
     render(
       <BrowserRouter>
-        <Header showBack={true} />
+        <Header showBack={true} isDigestPage={true} />
       </BrowserRouter>
     );
-    expect(screen.getByLabelText('Back to Home')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Stray Ink')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Word Search')).not.toBeInTheDocument();
+    const backLink = screen.getByLabelText('Back to Home');
+    expect(backLink).toBeInTheDocument();
+    expect(backLink).toHaveClass('back-link');
+    expect(screen.getByLabelText('Word Search')).toBeInTheDocument();
+    expect(screen.getByLabelText('Daily Bitmaps')).toBeInTheDocument();
+    expect(screen.getByLabelText('Stray Ink')).toBeInTheDocument();
+    expect(screen.getByLabelText('Email Digest')).toHaveAttribute('aria-current', 'page');
   });
 
-  it('hides Word Search link when already on Word Search page', () => {
+  it('marks Word Search as current page while keeping other section links reachable', () => {
     render(
       <BrowserRouter>
-        <Header showBack={false} isWordSearchPage={true} />
+        <Header showBack={true} isWordSearchPage={true} />
       </BrowserRouter>
     );
-    expect(screen.queryByLabelText('Word Search')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Word Search')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByLabelText('Email Digest')).toBeInTheDocument();
+    expect(screen.getByLabelText('Daily Bitmaps')).toBeInTheDocument();
   });
 
   it('shows menu button when showMenu is true', () => {

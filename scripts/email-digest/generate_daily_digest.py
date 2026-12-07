@@ -25,6 +25,7 @@ from seed_niche_quotes_gist import ensure_niche_quotes_gist  # noqa: E402
 from seed_thirukkural_gist import ensure_thirukkural_gist, sync_digest_config_key  # noqa: E402
 from sources import (  # noqa: E402
     CURATED_IMAGES_GIST_ID,
+    build_daily_bitmap_spec,
     build_daily_word_search_spec,
     fetch_daily_quote,
     fetch_mockpoet_dispatches,
@@ -188,12 +189,14 @@ def build_issue_for_date(dt, issue_number, existing_issues, use_gemini=True):
     latlong = select_latlong(rng, used_places=used["places"])
     news_briefs = generate_news_briefs(rng, date_str, use_gemini=use_gemini)
     word_search = build_daily_word_search_spec(date_str, words, rng)
+    daily_bitmap = build_daily_bitmap_spec(date_str, issue_number)
 
     return {
         "issueNumber": issue_number,
         "date": date_str,
         "dateLabel": format_ordinal_date(dt),
         "masthead": "MOCKPOET",
+        "dailyBitmap": daily_bitmap,
         "heroImages": curated["heroImages"],
         "words": {
             "english": words["english"],

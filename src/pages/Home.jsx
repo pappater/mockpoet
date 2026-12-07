@@ -1,8 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import BookCard from '../components/BookCard';
 import DigestSubscribeBar from '../components/DigestSubscribeBar';
+import BitmapHalftone from '../components/BitmapHalftone';
 import { getAvailableNovels, fetchChaptersData, fetchChapterContent } from '../services/api';
+import { buildDailyBitmapForDate } from '../services/bitmapCatalogService';
 import { getChapterSlug } from '../utils/slugify';
 import {
   getReadingProgress,
@@ -14,13 +16,37 @@ import './Home.css';
 
 const SECTION_ORDER = ['novel', 'short_stories', 'poems', 'essays', 'drama', 'quotes'];
 
-const SECTION_TITLES = {
-  novel: 'Novels',
-  short_stories: 'Short Stories',
-  poems: 'Poetry',
-  essays: 'Essays',
-  drama: 'Drama',
-  quotes: 'Quotes',
+const SECTION_META = {
+  novel: {
+    index: '01',
+    title: 'Novels',
+    note: 'Long-form psychological, coastal, and satirical works.',
+  },
+  short_stories: {
+    index: '02',
+    title: 'Short Stories',
+    note: 'Daily single-sitting tales and complete story archives.',
+  },
+  poems: {
+    index: '03',
+    title: 'Poetry',
+    note: 'Sangam landscapes, Tamil couplets, and formal verse.',
+  },
+  essays: {
+    index: '04',
+    title: 'Essays',
+    note: 'Reflective essays composed across shifting reading depths.',
+  },
+  drama: {
+    index: '05',
+    title: 'Drama',
+    note: 'Three-act chamber mysteries, comedies, and farce.',
+  },
+  quotes: {
+    index: '06',
+    title: 'Quotes',
+    note: 'Daily bilingual aphorisms, Kurals, and contemplative notes.',
+  },
 };
 
 const CATEGORY_TABS = [
@@ -97,8 +123,15 @@ export default function Home({ user = null, onOpenSettings = null }) {
 
         const spotlightPool = bookData.filter(
           (b) =>
-            ['paper_lantern', 'salt_and_amber', 'tamil_poetry', 'curious_ledger', 'clockmakers_alibi', 'monsoon_street', 'pocket_wisdom'].includes(b.key) &&
-            b.rawChapters.length > 0
+            [
+              'paper_lantern',
+              'salt_and_amber',
+              'tamil_poetry',
+              'curious_ledger',
+              'clockmakers_alibi',
+              'monsoon_street',
+              'pocket_wisdom',
+            ].includes(b.key) && b.rawChapters.length > 0
         );
         if (spotlightPool.length > 0) {
           const daySeed = Math.floor(Date.now() / 86400000);
@@ -106,14 +139,18 @@ export default function Home({ user = null, onOpenSettings = null }) {
           const pickedChapter = pickedBook.rawChapters[pickedBook.rawChapters.length - 1];
           let excerpt = pickedBook.description;
           try {
-            const md = await fetchChapterContent(pickedChapter.url, pickedChapter.filename, pickedBook.key);
+            const md = await fetchChapterContent(
+              pickedChapter.url,
+              pickedChapter.filename,
+              pickedBook.key
+            );
             const cleaned = md
               .replace(/<!--[\s\S]*?-->/g, '')
               .replace(/^#.*$/gm, '')
               .replace(/[*_`>#]/g, '')
               .trim();
             if (cleaned) {
-              excerpt = cleaned.slice(0, 180).trim() + (cleaned.length > 180 ? '…' : '');
+              excerpt = cleaned.slice(0, 220).trim() + (cleaned.length > 220 ? '…' : '');
             }
           } catch {
             // fallback to description
@@ -160,6 +197,52 @@ export default function Home({ user = null, onOpenSettings = null }) {
     }, []);
   }, [filteredBooks]);
 
+  const totalWorksCount = useMemo(
+    () => books.reduce((sum, b) => sum + (b.chapters || 0), 0),
+    [books]
+  );
+
+  const kbStats = useMemo(() => {
+    const counts = {
+      novels: 0,
+      short_stories: 0,
+      poems: 0,
+      essays: 0,
+      drama: 0,
+      quotes: 0,
+      completed: 0,
+      ongoing: 0,
+      tamil: 0,
+    };
+    let latestBook = null;
+    let latestTs = 0;
+
+    for (const b of books) {
+      if (b.type && Object.hasOwn(counts, b.type)) {
+        counts[b.type] += 1;
+      }
+      if (b.completed) counts.completed += 1;
+      else counts.ongoing += 1;
+      if ((b.language || '').toLowerCase().includes('tamil')) {
+        counts.tamil += 1;
+      }
+      if (b.lastUpdated) {
+        const ts = Date.parse(String(b.lastUpdated).replace(' UTC', 'Z').replace(' ', 'T')) || 0;
+        if (ts > latestTs) {
+          latestTs = ts;
+          latestBook = b;
+        }
+      }
+    }
+
+    return {
+      ...counts,
+      latestTitle: latestBook?.title || dailySpotlight?.book?.title || 'The Paper Lantern',
+    };
+  }, [books, dailySpotlight]);
+
+  const todayBitmap = useMemo(() => buildDailyBitmapForDate(), []);
+
   const handleSurpriseMe = () => {
     const eligible = books.filter((b) => b.rawChapters.length > 0);
     if (eligible.length === 0) return;
@@ -199,194 +282,404 @@ export default function Home({ user = null, onOpenSettings = null }) {
     }
   };
 
-  return (
-    <main className="home-container">
-      {/* Calm Opening */}
-      <section className="hero-section">
-        {dailySpotlight ? (
-          <div className="hero-opening">
-            <div className="hero-meta-line">
-              <span>Today&apos;s pick</span>
-              <span aria-hidden="true">·</span>
-              <span>{dailySpotlight.book.title}</span>
-            </div>
-            <h1 className="hero-title">{dailySpotlight.chapter.chapter_name}</h1>
-            <p className="hero-excerpt">{dailySpotlight.excerpt}</p>
-            <div className="hero-actions">
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => openChapter(dailySpotlight.book.key, dailySpotlight.chapter)}
-              >
-                Read now
-              </button>
-              <button type="button" className="btn-text-action" onClick={handleSurpriseMe}>
-                Random read
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="hero-opening">
-            <h1 className="hero-title">Stories, poetry, essays &amp; plays.</h1>
-            <div className="hero-actions">
-              <button type="button" className="btn-primary" onClick={handleSurpriseMe}>
-                Start reading
-              </button>
-            </div>
-          </div>
-        )}
-      </section>
+  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
-      {/* Continue Reading & Saved */}
-      {(recentRead || bookmarks.length > 0) && (
-        <section className="returning-strip" aria-label="Your reading activity">
-          <div className="returning-row">
+  return (
+    <main className="swiss-frame">
+      {/* Vertical Left Margin Colophon Spine (Soviet Mass Housing inspired) */}
+      <aside className="swiss-margin-spine" aria-hidden="true">
+        <span>MOCKPOET READING ROOM · {todayIso}</span>
+        <span>ENGLISH &amp; TAMIL PRESS</span>
+        <span>INDEX OF WORKS</span>
+      </aside>
+
+      <div className="swiss-main-canvas">
+        {/* Top Metadata Technical Strip (POLYMER 48 inspired) */}
+        <div className="polymer-meta-strip">
+          <div className="polymer-meta-cell">
+            <span className="polymer-kicker">PUBLICATION</span>
+            <strong>MOCKPOET ARCHIVE</strong>
+          </div>
+          <div className="polymer-meta-cell">
+            <span className="polymer-kicker">SERIES / VOLUME</span>
+            <strong>{books.length || 18} COLLECTIONS</strong>
+          </div>
+          <div className="polymer-meta-cell">
+            <span className="polymer-kicker">PUBLISHED ENTRIES</span>
+            <strong>{totalWorksCount > 0 ? totalWorksCount.toLocaleString() : '—'}</strong>
+          </div>
+          <div className="polymer-meta-cell">
+            <span className="polymer-kicker">DATE</span>
+            <strong>{todayIso}</strong>
+          </div>
+        </div>
+
+        {/* Hero Modular Checkerboard + Halftone Specimen Split */}
+        <section className="swiss-hero-grid" aria-label="Featured edition">
+          <div className="swiss-hero-lead">
+            {dailySpotlight ? (
+              <>
+                <div className="checkerboard-header">
+                  <span className="checker-tile checker-tile--ink">TODAY&apos;S EDITION</span>
+                  <span className="checker-tile">{dailySpotlight.book.title}</span>
+                  {dailySpotlight.book.language && (
+                    <span className="checker-tile">{dailySpotlight.book.language}</span>
+                  )}
+                </div>
+
+                <h1 className="swiss-hero-title">{dailySpotlight.chapter.chapter_name}</h1>
+
+                <p className="swiss-hero-excerpt">{dailySpotlight.excerpt}</p>
+
+                <div className="swiss-hero-actions">
+                  <button
+                    type="button"
+                    className="swiss-btn-solid"
+                    onClick={() => openChapter(dailySpotlight.book.key, dailySpotlight.chapter)}
+                  >
+                    Read now ↗
+                  </button>
+                  <button type="button" className="swiss-btn-wire" onClick={handleSurpriseMe}>
+                    Random read
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="checkerboard-header">
+                  <span className="checker-tile checker-tile--ink">READING ROOM</span>
+                  <span className="checker-tile">ENGLISH &amp; TAMIL</span>
+                </div>
+                <h1 className="swiss-hero-title">Stories, poetry, essays &amp; stage craft.</h1>
+                <p className="swiss-hero-excerpt">
+                  An independent literary press publishing serialized fiction, bilingual poetry,
+                  quiet essays, and daily word puzzles in crisp monochrome print.
+                </p>
+                <div className="swiss-hero-actions">
+                  <button type="button" className="swiss-btn-solid" onClick={handleSurpriseMe}>
+                    Start reading ↗
+                  </button>
+                  <button type="button" className="swiss-btn-wire" onClick={handleSurpriseMe}>
+                    Random read
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Right Knowledge Base & Daily Bayer Bitmap Column */}
+          <div className="swiss-hero-specimen">
+            <div className="specimen-top-bar">
+              <div>
+                <span className="polymer-kicker">
+                  DAILY BITMAP · PLATE #{String(todayBitmap.plateNumber).padStart(2, '0')} · {todayBitmap.date}
+                </span>
+                <Link to={`/bitmaps/${todayBitmap.date}`} className="specimen-subtitle specimen-link">
+                  {todayBitmap.title} ↗
+                </Link>
+              </div>
+              <Link
+                to="/bitmaps"
+                className="specimen-all-link"
+                title="Browse all 30+ daily Bayer bitmap animations"
+                aria-label="Open all 30+ daily bitmap animations"
+              >
+                <svg
+                  className="polymer-crosshair"
+                  viewBox="0 0 48 48"
+                  width="32"
+                  height="32"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  aria-hidden="true"
+                >
+                  <circle cx="24" cy="24" r="18" />
+                  <circle cx="19" cy="19" r="7" />
+                  <line x1="24" y1="2" x2="24" y2="46" />
+                  <line x1="2" y1="24" x2="46" y2="24" />
+                </svg>
+              </Link>
+            </div>
+
+            <div className="specimen-canvas-wrap">
+              <BitmapHalftone
+                scene={todayBitmap.sceneKey}
+                seed={todayBitmap.seed}
+                printMode={todayBitmap.printModeDefault}
+                width={420}
+                height={220}
+                className="specimen-bitmap-canvas"
+                ariaLabel={`${todayBitmap.title} — daily Bayer halftone animation`}
+              />
+            </div>
+
+            <div className="specimen-footer-numeral">
+              <div className="specimen-specs-col">
+                <span className="polymer-kicker">KNOWLEDGE BASE · {books.length || 18} WORKS</span>
+                <span>
+                  {kbStats.novels} NOVELS · {kbStats.short_stories} STORY SETS · {kbStats.poems} POETRY · {kbStats.drama + kbStats.essays + kbStats.quotes} STAGE &amp; PROSE
+                </span>
+                <span>
+                  {kbStats.completed} COMPLETED · {kbStats.ongoing} ONGOING · {kbStats.tamil} TAMIL EDITIONS
+                </span>
+                <span>LATEST UPDATE: {kbStats.latestTitle}</span>
+              </div>
+              <div className="specimen-numeral-box">
+                <div className="specimen-big-num">
+                  {totalWorksCount > 0 ? totalWorksCount.toLocaleString() : String(books.length || 18)}
+                </div>
+                <span className="specimen-num-caption">
+                  {totalWorksCount > 0 ? 'PUBLISHED ENTRIES' : 'COLLECTIONS'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Modular Resume & Quick Desk Bar */}
+        <section className="swiss-desk-strip" aria-label="Reading room dispatches and resume">
+          <div className="swiss-desk-main">
             {recentRead ? (
-              <button type="button" className="returning-link-btn" onClick={handleContinueReading}>
-                <span className="returning-label">Continue reading</span>
-                <span className="returning-sep" aria-hidden="true">·</span>
+              <button type="button" className="swiss-resume-btn" onClick={handleContinueReading}>
+                <span className="checker-tile checker-tile--ink">RESUME</span>
                 <strong>{recentRead.bookTitle}</strong>
-                <span className="returning-sep" aria-hidden="true">·</span>
                 <span>{recentRead.chapterName} →</span>
               </button>
             ) : (
-              <span />
-            )}
-
-            {bookmarks.length > 0 && (
-              <button
-                type="button"
-                className="btn-text-action"
-                onClick={() => setShowBookmarks((prev) => !prev)}
-              >
-                Saved ({bookmarks.length})
-              </button>
+              <a href="#library-catalog" className="swiss-resume-btn">
+                <span className="checker-tile checker-tile--ink">INDEX</span>
+                <strong>Browse all {books.length || 18} literary collections</strong>
+                <span>Scroll catalog ↓</span>
+              </a>
             )}
           </div>
 
-          {showBookmarks && bookmarks.length > 0 && (
-            <div className="bookmarks-drawer">
-              <div className="bookmarks-drawer-header">
-                <h3>Saved</h3>
-                <button type="button" className="bookmarks-close" onClick={() => setShowBookmarks(false)}>
-                  Close
-                </button>
-              </div>
-              <div className="bookmarks-list">
-                {bookmarks.map((bm) => (
-                  <button
-                    key={`${bm.novelKey}:${bm.chapterNum}`}
-                    type="button"
-                    className="bookmark-item"
-                    onClick={() => openBookmark(bm)}
-                  >
-                    <span className="bookmark-chapter">{bm.chapterName}</span>
-                    <span className="bookmark-book">{bm.bookTitle}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+          {bookmarks.length > 0 && (
+            <button
+              type="button"
+              className="swiss-saved-btn"
+              onClick={() => setShowBookmarks((prev) => !prev)}
+            >
+              Saved ({bookmarks.length})
+            </button>
           )}
         </section>
-      )}
 
-      {/* Filter & Search */}
-      <section className="catalog-controls" aria-label="Filter library">
-        <div className="category-tabs" role="tablist" aria-label="Filter by genre">
-          {CATEGORY_TABS.map((tab) => (
+        {showBookmarks && bookmarks.length > 0 && (
+          <section className="swiss-bookmarks-drawer" aria-label="Saved chapters">
+            <div className="bookmarks-drawer-header">
+              <h3>Saved chapters</h3>
+              <button
+                type="button"
+                className="bookmarks-close"
+                onClick={() => setShowBookmarks(false)}
+              >
+                Close
+              </button>
+            </div>
+            <div className="bookmarks-list">
+              {bookmarks.map((bm) => (
+                <button
+                  key={`${bm.novelKey}:${bm.chapterNum}`}
+                  type="button"
+                  className="bookmark-item"
+                  onClick={() => openBookmark(bm)}
+                >
+                  <span className="bookmark-chapter">{bm.chapterName}</span>
+                  <span className="bookmark-book">{bm.bookTitle}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Modular Checkerboard Wings (Soviet Mass Housing black/white block rhythm) */}
+        <section className="swiss-wings-grid" aria-label="Daily editions and puzzles">
+          <Link to="/digest" className="swiss-wing-tile">
+            <div className="wing-tile-top">
+              <span className="wing-tile-num">01</span>
+              <span className="wing-tile-arrow">↗</span>
+            </div>
+            <div className="wing-tile-body">
+              <strong>THE MORNING BROADSHEET</strong>
+              <span>English &amp; Tamil words, Thirukkural couplets &amp; 30-day archive</span>
+            </div>
+            <BitmapHalftone
+              variant="broadsheet"
+              width={320}
+              height={96}
+              cellSize={5}
+              className="wing-tile-canvas"
+              ariaLabel="Halftone broadsheet bitmap"
+            />
+          </Link>
+
+          <Link to="/word-search" className="swiss-wing-tile swiss-wing-tile--inverted">
+            <div className="wing-tile-top">
+              <span className="wing-tile-num">02</span>
+              <span className="wing-tile-arrow">↗</span>
+            </div>
+            <div className="wing-tile-body">
+              <strong>DAILY WORD SEARCH</strong>
+              <span>50+ literary grids · Fresh daily puzzle &amp; saved reading streak</span>
+            </div>
+            <BitmapHalftone
+              variant="grid"
+              width={320}
+              height={96}
+              cellSize={5}
+              inverted={true}
+              className="wing-tile-canvas"
+              ariaLabel="Inverted halftone crossword grid"
+            />
+          </Link>
+
+          <Link to="/stray-ink" className="swiss-wing-tile">
+            <div className="wing-tile-top">
+              <span className="wing-tile-num">03</span>
+              <span className="wing-tile-arrow">↗</span>
+            </div>
+            <div className="wing-tile-body">
+              <strong>STRAY INK NOTEBOOK</strong>
+              <span>Live verse, marginalia &amp; coastal notes as they arrive</span>
+            </div>
+            <BitmapHalftone
+              variant="waves"
+              width={320}
+              height={96}
+              cellSize={5}
+              className="wing-tile-canvas"
+              ariaLabel="Halftone ink wave pattern"
+            />
+          </Link>
+        </section>
+
+        {/* Ruler Tick Divider + Filter & Search Toolbar */}
+        <section id="library-catalog" className="swiss-filter-bar" aria-label="Filter library">
+          <div className="swiss-category-tabs" role="tablist" aria-label="Filter by genre">
+            {CATEGORY_TABS.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={activeCategory === tab.key}
+                className={`swiss-cat-tab ${activeCategory === tab.key ? 'active' : ''}`}
+                onClick={() => setActiveCategory(tab.key)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="swiss-search-group">
+            {!loading && !error && (
+              <span className="swiss-edition-total" aria-live="polite">
+                {String(filteredBooks.length).padStart(2, '0')} EDITIONS
+              </span>
+            )}
+            <div className="swiss-search-box">
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search titles, Tamil, themes…"
+                aria-label="Search library"
+                className="swiss-search-input"
+              />
+            </div>
+          </div>
+        </section>
+
+        {loading && (
+          <div className="loading-message">
+            <p>Loading library…</p>
+          </div>
+        )}
+
+        {error && (
+          <div className="error-message">
+            <p>Unable to load book catalog: {error}</p>
+          </div>
+        )}
+
+        {!loading && !error && groupedBooks.length === 0 && (
+          <div className="empty-filter-state">
+            <p>No editions match &ldquo;{searchQuery}&rdquo;.</p>
             <button
-              key={tab.key}
               type="button"
-              role="tab"
-              aria-selected={activeCategory === tab.key}
-              className={`category-tab ${activeCategory === tab.key ? 'active' : ''}`}
-              onClick={() => setActiveCategory(tab.key)}
+              className="swiss-btn-wire"
+              onClick={() => {
+                setSearchQuery('');
+                setActiveCategory('all');
+              }}
             >
-              {tab.label}
+              Reset filters
             </button>
-          ))}
+          </div>
+        )}
+
+        {/* Modular 2-Column Monograph Grid by Section */}
+        {!loading && !error && (
+          <div className="swiss-catalog-stack">
+            {groupedBooks.map(({ type, items }) => {
+              const meta = SECTION_META[type] || { index: '00', title: 'Library', note: '' };
+              const gridClass = items.length === 1 ? 'swiss-book-grid swiss-book-grid--single' : 'swiss-book-grid';
+              return (
+                <section key={type} id={`section-${type}`} className="swiss-genre-band">
+                  <div className="swiss-genre-rail">
+                    <div className="swiss-genre-index-box">{meta.index}</div>
+                    <h2 className="swiss-genre-title">{meta.title}</h2>
+                    {meta.note && <p className="swiss-genre-note">{meta.note}</p>}
+                    <div className="swiss-ruler-ticks" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                    </div>
+                    <span className="swiss-genre-count">
+                      {String(items.length).padStart(2, '0')}{' '}
+                      {items.length === 1 ? 'COLLECTION' : 'COLLECTIONS'}
+                    </span>
+                  </div>
+
+                  <div className={gridClass}>
+                    {items.map((book) => {
+                      const visited = progressMap[book.key]?.visitedChapters?.length || 0;
+                      return (
+                        <BookCard
+                          key={book.key}
+                          novelKey={book.key}
+                          title={book.title}
+                          description={book.description}
+                          chapters={book.chapters}
+                          plannedChapters={book.plannedChapters}
+                          lastUpdated={book.lastUpdated}
+                          isShortStories={book.isShortStories}
+                          isPoems={book.isPoems}
+                          isEssays={book.isEssays}
+                          isDrama={book.isDrama}
+                          isQuotes={book.isQuotes}
+                          language={book.language}
+                          completed={book.completed}
+                          progressCount={visited}
+                        />
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Bottom Monochrome Subscription Strip */}
+        <div className="swiss-subscribe-footer">
+          <DigestSubscribeBar user={user} onOpenSettings={onOpenSettings} variant="grid" />
         </div>
-
-        <div className="search-wrap">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search library…"
-            aria-label="Search library"
-            className="catalog-search-input"
-          />
-        </div>
-      </section>
-
-      {loading && (
-        <div className="loading-message">
-          <p>Loading library…</p>
-        </div>
-      )}
-
-      {error && (
-        <div className="error-message">
-          <p>Unable to load book catalog: {error}</p>
-        </div>
-      )}
-
-      {!loading && !error && groupedBooks.length === 0 && (
-        <div className="empty-filter-state">
-          <p>No editions match &ldquo;{searchQuery}&rdquo;.</p>
-          <button
-            type="button"
-            className="btn-text-action"
-            onClick={() => {
-              setSearchQuery('');
-              setActiveCategory('all');
-            }}
-          >
-            Reset filters
-          </button>
-        </div>
-      )}
-
-      {!loading && !error && (
-        <div className="sections-stack">
-          {groupedBooks.map(({ type, items }) => (
-            <section key={type} id={`section-${type}`} className="library-section">
-              <h2 className="book-group-title">{SECTION_TITLES[type] || 'Library'}</h2>
-
-              <div className="book-list">
-                {items.map((book) => {
-                  const visited = progressMap[book.key]?.visitedChapters?.length || 0;
-                  return (
-                    <BookCard
-                      key={book.key}
-                      novelKey={book.key}
-                      title={book.title}
-                      description={book.description}
-                      chapters={book.chapters}
-                      plannedChapters={book.plannedChapters}
-                      lastUpdated={book.lastUpdated}
-                      isShortStories={book.isShortStories}
-                      isPoems={book.isPoems}
-                      isEssays={book.isEssays}
-                      isDrama={book.isDrama}
-                      isQuotes={book.isQuotes}
-                      language={book.language}
-                      completed={book.completed}
-                      progressCount={visited}
-                    />
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-        </div>
-      )}
-
-      <DigestSubscribeBar user={user} onOpenSettings={onOpenSettings} />
+      </div>
     </main>
   );
 }

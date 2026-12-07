@@ -2,7 +2,9 @@ import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import DigestSubscribeBar from '../components/DigestSubscribeBar';
 import WordSearchGame from '../components/WordSearchGame';
+import BitmapHalftone from '../components/BitmapHalftone';
 import { fetchDigestArchive, buildWordSearchSpecForIssue } from '../services/digestService';
+import { buildDailyBitmapForDate } from '../services/bitmapCatalogService';
 import { loadAllWordSearchProgressFromFirestore } from '../services/firestoreService';
 import './Digest.css';
 
@@ -96,6 +98,7 @@ export default function Digest({ user = null, onOpenSettings = null }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [wsProgressMap, setWsProgressMap] = useState({});
+  const [bitmapMode, setBitmapMode] = useState('crisp');
 
   useEffect(() => {
     let cancelled = false;
@@ -209,6 +212,25 @@ export default function Digest({ user = null, onOpenSettings = null }) {
     () => (activeIssue ? buildWordSearchSpecForIssue(activeIssue) : null),
     [activeIssue]
   );
+  const bitmapSpec = useMemo(() => {
+    if (!activeIssue) return null;
+    const base = buildDailyBitmapForDate(activeIssue.date, activeIssue.issueNumber);
+    const custom = activeIssue.dailyBitmap || {};
+    return {
+      ...base,
+      ...custom,
+      sceneKey: custom.sceneKey || base.sceneKey,
+      title: custom.title || base.title,
+      caption: custom.caption || base.caption,
+      seed: custom.seed ?? base.seed,
+    };
+  }, [activeIssue]);
+
+  useEffect(() => {
+    if (bitmapSpec?.printModeDefault) {
+      setBitmapMode(bitmapSpec.printModeDefault);
+    }
+  }, [bitmapSpec?.date, bitmapSpec?.printModeDefault]);
 
   const visibleBeats = NEWS_BEATS.filter(({ key }) => hasRichContent(newsBriefs?.[key]));
   const onThisDayVal = newsBriefs?.onThisDay;
@@ -277,6 +299,7 @@ export default function Digest({ user = null, onOpenSettings = null }) {
         <DigestSubscribeBar
           user={user}
           onOpenSettings={onOpenSettings}
+          variant="grid"
           className="digest-top-subscribe"
         />
 
@@ -294,7 +317,11 @@ export default function Digest({ user = null, onOpenSettings = null }) {
 
         {!loading && !error && activeIssue && (
           <>
-            <article className="broadsheet" aria-label={`MOCKPOET Issue ${activeIssue.issueNumber}`}>
+            <article
+              key={activeIssue.date}
+              className="broadsheet broadsheet-enter"
+              aria-label={`MOCKPOET Issue ${activeIssue.issueNumber}`}
+            >
               {/* 1. Masthead */}
               <header className="broadsheet-masthead">
                 <p className="broadsheet-dateline">
@@ -306,6 +333,65 @@ export default function Digest({ user = null, onOpenSettings = null }) {
                     : activeIssue.masthead}
                 </h2>
               </header>
+
+              {/* 1B. Daily Bayer Bitmap Animation Study */}
+              {bitmapSpec && (
+                <section className="broadsheet-bitmap-band" aria-label="Daily Bayer bitmap edition">
+                  <div className="broadsheet-bitmap-viewport">
+                    <div className="broadsheet-bitmap-bar">
+                      <span>PLATE #{String(bitmapSpec.plateNumber).padStart(2, '0')} · {bitmapSpec.date}</span>
+                      <span>BAYER 4×4 · {bitmapSpec.sceneLabel}</span>
+                    </div>
+                    <BitmapHalftone
+                      scene={bitmapSpec.sceneKey}
+                      seed={bitmapSpec.seed}
+                      printMode={bitmapMode}
+                      interactive
+                      className="broadsheet-bitmap-canvas"
+                    />
+                  </div>
+                  <div className="broadsheet-bitmap-info">
+                    <div>
+                      <p className="broadsheet-bitmap-kicker">
+                        Daily Animated Bitmap · {bitmapSpec.category}
+                      </p>
+                      <h3 className="broadsheet-bitmap-title">{bitmapSpec.title}</h3>
+                      <p className="broadsheet-bitmap-caption">{bitmapSpec.caption}</p>
+                    </div>
+                    <div className="broadsheet-bitmap-controls">
+                      <div className="broadsheet-bitmap-modes" role="group" aria-label="Bitmap print mode">
+                        {['crisp', 'reverie', 'boil'].map((mode) => (
+                          <button
+                            key={mode}
+                            type="button"
+                            className={`broadsheet-bitmap-mode-btn ${bitmapMode === mode ? 'active' : ''}`}
+                            onClick={() => setBitmapMode(mode)}
+                            aria-pressed={bitmapMode === mode}
+                          >
+                            {mode}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="broadsheet-bitmap-links">
+                        <Link
+                          to={`/bitmaps/${activeIssue.date}`}
+                          className="broadsheet-inline-link"
+                        >
+                          Explore 30+ daily bitmaps &rarr;
+                        </Link>
+                        {bitmapSpec.collectionKey && (
+                          <Link
+                            to={`/reader/${bitmapSpec.collectionKey}`}
+                            className="broadsheet-inline-link"
+                          >
+                            {bitmapSpec.collectionTitle}
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              )}
 
               {/* 2. Hero Two-Up Artwork */}
               <section className="broadsheet-hero-grid" aria-label="Featured visual plates">

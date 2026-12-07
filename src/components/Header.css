@@ -4,10 +4,8 @@
   left: 0;
   right: 0;
   z-index: 1000;
-  background: color-mix(in srgb, var(--bg-color) 92%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-color);
+  border-bottom: 1px solid var(--grid-ink);
 }
 
 body.reader-zen-mode .floating-header {
@@ -15,25 +13,28 @@ body.reader-zen-mode .floating-header {
 }
 
 .floating-header-inner {
-  max-width: 900px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 14px 24px;
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 24px;
+  align-items: stretch;
+  border-left: 1px solid var(--grid-ink);
+  border-right: 1px solid var(--grid-ink);
 }
 
 .floating-header-left {
   display: flex;
   align-items: center;
+  padding: 11px 22px;
+  border-right: 1px solid var(--grid-ink);
   flex-shrink: 0;
 }
 
 .floating-title {
-  font-family: var(--font-display);
-  font-size: 1.55rem;
-  font-weight: 600;
+  font-family: var(--font-brut);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-transform: uppercase;
   color: var(--primary-color);
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -42,37 +43,89 @@ body.reader-zen-mode .floating-header {
 }
 
 .floating-title:hover {
-  color: var(--accent-color);
+  opacity: 0.7;
 }
 
-.floating-header-right {
+.floating-header-nav {
   display: flex;
   align-items: center;
-  gap: 22px;
-  flex-shrink: 0;
+  gap: 24px;
+  padding: 0 22px;
+  flex: 1;
+  justify-content: flex-end;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.floating-header-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.back-link {
+  margin-right: auto;
+  font-weight: 600;
+  color: var(--primary-color);
 }
 
 .back-link,
 .digest-nav-trigger,
 .stray-wire-trigger {
-  font-family: var(--font-sans);
-  font-size: 0.86rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--secondary-color);
   padding: 4px 0;
-  border-bottom: 1.5px solid transparent;
+  border-bottom: 1px solid transparent;
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: color 0.16s ease, border-color 0.16s ease;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .back-link:hover,
 .digest-nav-trigger:hover,
-.stray-wire-trigger:hover {
+.stray-wire-trigger:hover,
+.digest-nav-trigger.is-active,
+.stray-wire-trigger.is-active {
   color: var(--primary-color);
   border-bottom-color: var(--primary-color);
+}
+
+.digest-nav-trigger.is-active,
+.stray-wire-trigger.is-active {
+  font-weight: 600;
+}
+
+.floating-header-actions {
+  display: flex;
+  align-items: stretch;
+  flex-shrink: 0;
+}
+
+.header-cta-btn {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 11px 20px;
+  border-radius: 0;
+  border-left: 1px solid var(--grid-ink);
+  background: var(--primary-color);
+  color: var(--bg-color);
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.header-cta-btn:hover {
+  background: var(--bg-color);
+  color: var(--primary-color);
 }
 
 .hamburger-menu {
@@ -80,10 +133,11 @@ body.reader-zen-mode .floating-header {
   flex-direction: column;
   justify-content: center;
   gap: 4px;
-  width: 40px;
-  height: 40px;
-  padding: 10px;
-  border-radius: 6px;
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  border-radius: 0;
+  border-left: 1px solid var(--grid-ink);
   background: transparent;
 }
 
@@ -98,24 +152,33 @@ body.reader-zen-mode .floating-header {
   display: block;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 820px) {
   .floating-header-inner {
-    padding: 12px 16px;
-    gap: 12px;
+    border-left: none;
+    border-right: none;
+  }
+
+  .floating-header-left {
+    padding: 10px 14px;
   }
 
   .floating-title {
-    font-size: 1.35rem;
+    font-size: 1.05rem;
   }
 
-  .floating-header-right {
+  .floating-header-nav {
     gap: 14px;
+    padding: 0 14px;
   }
 
   .back-link,
   .digest-nav-trigger,
   .stray-wire-trigger {
-    font-size: 0.8rem;
+    font-size: 0.7rem;
+  }
+
+  .header-cta-btn {
+    display: none;
   }
 
   .hamburger-menu {

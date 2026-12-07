@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import DigestSubscribeBar from '../components/DigestSubscribeBar';
+import BitmapHalftone from '../components/BitmapHalftone';
 import { fetchChaptersData, fetchChapterContent, parseMarkdown, getTextStats } from '../services/api';
 import './StrayInk.css';
 
@@ -275,6 +276,29 @@ export default function StrayInk({ user = null, onOpenSettings = null }) {
 
   return (
     <main className="stray-reader-page">
+      <div className="stray-swiss-masthead">
+        <div className="stray-masthead-copy">
+          <div className="checkerboard-header">
+            <span className="checker-tile checker-tile--ink">STRAY INK</span>
+            <span className="checker-tile">NOTEBOOK ARCHIVE</span>
+            {chaptersNewestFirst.length > 0 && (
+              <span className="checker-tile">{chaptersNewestFirst.length} DISPATCHES</span>
+            )}
+          </div>
+          <p className="stray-masthead-cadence">SHORT VERSE DISPATCHES — READ LATEST OR BROWSE ARCHIVE</p>
+        </div>
+
+        <div className="stray-masthead-plate" aria-hidden="true">
+          <BitmapHalftone
+            variant="waves"
+            width={180}
+            height={64}
+            cellSize={4}
+            className="stray-masthead-canvas"
+            ariaLabel="Halftone ink wave pattern"
+          />
+        </div>
+      </div>
       {loading && !catalog && (
         <section className="stray-reader-sheet">
           <p className="stray-muted">Opening latest poem…</p>
@@ -311,7 +335,7 @@ export default function StrayInk({ user = null, onOpenSettings = null }) {
       )}
 
       {selectedEntry && (
-        <article className="stray-reader-sheet">
+        <article key={selectedEntry.chapter} className="stray-reader-sheet stray-poem-enter">
           <header className="stray-reader-header">
             <h1 className="stray-reader-title">{selectedEntry.chapter_name}</h1>
           </header>
@@ -369,7 +393,6 @@ export default function StrayInk({ user = null, onOpenSettings = null }) {
             </div>
 
             <div className="stray-bottom-meta">
-              <span className="stray-live-dot" aria-hidden="true" />
               <span>#{String(selectedEntry.chapter).padStart(3, '0')}</span>
               {selectedEntry.poetry_type && (
                 <>
@@ -407,6 +430,7 @@ export default function StrayInk({ user = null, onOpenSettings = null }) {
       <DigestSubscribeBar
         user={user}
         onOpenSettings={onOpenSettings}
+        variant="grid"
         className="stray-digest-bar"
       />
 
