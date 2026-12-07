@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import BookCard from '../components/BookCard';
 import DigestSubscribeBar from '../components/DigestSubscribeBar';
 import { getAvailableNovels, fetchChaptersData, fetchChapterContent } from '../services/api';
-import { getUserSettings } from '../services/gistSettingsService';
 import { getChapterSlug } from '../utils/slugify';
 import {
   getReadingProgress,
@@ -43,11 +42,6 @@ export default function Home({ user = null, onOpenSettings = null }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [dailySpotlight, setDailySpotlight] = useState(null);
   const [showBookmarks, setShowBookmarks] = useState(false);
-  const [showHeroSubscribe, setShowHeroSubscribe] = useState(false);
-  const [isDigestSubscribed, setIsDigestSubscribed] = useState(() => {
-    const s = getUserSettings(user);
-    return Boolean(s?.emailDigest?.optedIn && (user?.email || s?.emailDigest?.email));
-  });
 
   const [progressMap, setProgressMap] = useState({});
   const [recentRead, setRecentRead] = useState(null);
@@ -59,18 +53,6 @@ export default function Home({ user = null, onOpenSettings = null }) {
     setRecentRead(getMostRecentRead());
     setBookmarks(getBookmarks());
   }, []);
-
-  useEffect(() => {
-    const syncSubscribed = () => {
-      const s = getUserSettings(user);
-      setIsDigestSubscribed(
-        Boolean(s?.emailDigest?.optedIn && (user?.email || s?.emailDigest?.email))
-      );
-    };
-    syncSubscribed();
-    window.addEventListener('mockpoetSettingsChanged', syncSubscribed);
-    return () => window.removeEventListener('mockpoetSettingsChanged', syncSubscribed);
-  }, [user]);
 
   useEffect(() => {
     async function loadBooks() {
@@ -241,31 +223,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
               <button type="button" className="btn-text-action" onClick={handleSurpriseMe}>
                 Random read
               </button>
-              {bookmarks.length > 0 && (
-                <button
-                  type="button"
-                  className="btn-text-action"
-                  onClick={() => setShowBookmarks((prev) => !prev)}
-                >
-                  Saved ({bookmarks.length})
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn-text-action"
-                aria-expanded={showHeroSubscribe}
-                onClick={() => setShowHeroSubscribe((prev) => !prev)}
-              >
-                {isDigestSubscribed ? 'Subscribed' : 'Subscribe'}
-              </button>
             </div>
-            {showHeroSubscribe && (
-              <DigestSubscribeBar
-                user={user}
-                onOpenSettings={onOpenSettings}
-                variant="compact"
-              />
-            )}
           </div>
         ) : (
           <div className="hero-opening">
@@ -274,47 +232,37 @@ export default function Home({ user = null, onOpenSettings = null }) {
               <button type="button" className="btn-primary" onClick={handleSurpriseMe}>
                 Start reading
               </button>
-              {bookmarks.length > 0 && (
-                <button
-                  type="button"
-                  className="btn-text-action"
-                  onClick={() => setShowBookmarks((prev) => !prev)}
-                >
-                  Saved ({bookmarks.length})
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn-text-action"
-                aria-expanded={showHeroSubscribe}
-                onClick={() => setShowHeroSubscribe((prev) => !prev)}
-              >
-                {isDigestSubscribed ? 'Subscribed' : 'Subscribe'}
-              </button>
             </div>
-            {showHeroSubscribe && (
-              <DigestSubscribeBar
-                user={user}
-                onOpenSettings={onOpenSettings}
-                variant="compact"
-              />
-            )}
           </div>
         )}
       </section>
 
-      {/* Continue Reading & Bookmarks */}
-      {(recentRead || (showBookmarks && bookmarks.length > 0)) && (
+      {/* Continue Reading & Saved */}
+      {(recentRead || bookmarks.length > 0) && (
         <section className="returning-strip" aria-label="Your reading activity">
-          {recentRead && (
-            <button type="button" className="returning-link-btn" onClick={handleContinueReading}>
-              <span className="returning-label">Continue reading</span>
-              <span className="returning-sep" aria-hidden="true">·</span>
-              <strong>{recentRead.bookTitle}</strong>
-              <span className="returning-sep" aria-hidden="true">·</span>
-              <span>{recentRead.chapterName} →</span>
-            </button>
-          )}
+          <div className="returning-row">
+            {recentRead ? (
+              <button type="button" className="returning-link-btn" onClick={handleContinueReading}>
+                <span className="returning-label">Continue reading</span>
+                <span className="returning-sep" aria-hidden="true">·</span>
+                <strong>{recentRead.bookTitle}</strong>
+                <span className="returning-sep" aria-hidden="true">·</span>
+                <span>{recentRead.chapterName} →</span>
+              </button>
+            ) : (
+              <span />
+            )}
+
+            {bookmarks.length > 0 && (
+              <button
+                type="button"
+                className="btn-text-action"
+                onClick={() => setShowBookmarks((prev) => !prev)}
+              >
+                Saved ({bookmarks.length})
+              </button>
+            )}
+          </div>
 
           {showBookmarks && bookmarks.length > 0 && (
             <div className="bookmarks-drawer">

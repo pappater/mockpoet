@@ -107,6 +107,63 @@
         "updatedAt"
       ]
     },
+    "UserWordSearchProgress": {
+      "title": "UserWordSearchProgress",
+      "description": "Logged-in user progress and completion record for each daily Word Search puzzle.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the puzzle player.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "puzzleDate": {
+          "type": "string",
+          "description": "ISO calendar date (YYYY-MM-DD) of the daily Word Search issue.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "foundWords": {
+          "type": "array",
+          "description": "Solved uppercase words found so far for that puzzle (max 16 items)."
+        },
+        "totalWords": {
+          "type": "integer",
+          "description": "Total target words in that daily Word Search puzzle."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "True once all target words for the issue date are solved."
+        },
+        "elapsedSeconds": {
+          "type": "integer",
+          "description": "Cumulative seconds spent on this daily puzzle."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the puzzle record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the puzzle progress was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "puzzleDate",
+        "foundWords",
+        "totalWords",
+        "completed",
+        "elapsedSeconds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "DigestSubscriber": {
       "title": "DigestSubscriber",
       "description": "Write-only email subscription record submitted by non-signed-in readers.",
@@ -140,6 +197,10 @@
     "/users/{userId}/private/{docId}": {
       "schema": { "$ref": "#/entities/UserPrivatePreferences" },
       "description": "PII-isolated private preferences document (docId: preferences) synced with the parent user account."
+    },
+    "/users/{userId}/wordSearch/{puzzleDate}": {
+      "schema": { "$ref": "#/entities/UserWordSearchProgress" },
+      "description": "Owner-only daily Word Search puzzle progress documents keyed by YYYY-MM-DD."
     },
     "/digestSubscribers/{subscriberId}": {
       "schema": { "$ref": "#/entities/DigestSubscriber" },

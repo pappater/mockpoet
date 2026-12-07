@@ -5,25 +5,39 @@ import Digest from './Digest';
 import * as digestService from '../services/digestService';
 import * as firestoreService from '../services/firestoreService';
 
-vi.mock('../services/digestService', () => ({
-  fetchDigestArchive: vi.fn(),
-}));
+vi.mock('../services/digestService', async () => {
+  const actual = await vi.importActual('../services/digestService');
+  return {
+    ...actual,
+    fetchDigestArchive: vi.fn(),
+  };
+});
 
 vi.mock('../services/firestoreService', () => ({
   saveUserSettingsToFirestore: vi.fn().mockResolvedValue(true),
-  subscribeGuestEmailToFirestore: vi.fn().mockResolvedValue('reader@pappater.com'),
+  subscribeGuestEmailToFirestore: vi.fn().mockResolvedValue('reader@mockpoet.com'),
+  loadAllWordSearchProgressFromFirestore: vi.fn().mockResolvedValue({
+    '2026-12-06': {
+      puzzleDate: '2026-12-06',
+      foundWords: ['AFICIONADO', 'KURAL'],
+      totalWords: 8,
+      completed: false,
+      elapsedSeconds: 42,
+    },
+  }),
+  saveWordSearchProgressToFirestore: vi.fn().mockResolvedValue(true),
 }));
 
 const SAMPLE_ARCHIVE = {
-  title: 'Pappater Daily Digest Archive',
-  masthead: 'PAPPATER',
+  title: 'mockpoet Daily Digest Archive',
+  masthead: 'MOCKPOET',
   totalIssues: 2,
   issues: [
     {
       issueNumber: 30,
       date: '2026-12-06',
       dateLabel: '6TH DEC 2026',
-      masthead: 'PAPPATER',
+      masthead: 'MOCKPOET',
       heroImages: [
         {
           title: 'Sunlit Street',
@@ -60,13 +74,6 @@ const SAMPLE_ARCHIVE = {
           summary: 'A quiet short story set beside winter rain.',
           path: '/reader/paper_lantern/lantern_on_the_pier',
         },
-        {
-          number: 2,
-          collection: 'The Curious Ledger',
-          title: 'Notes on Attention',
-          summary: 'An essay on unhurried observation.',
-          path: '/reader/curious_ledger/notes_on_attention',
-        },
       ],
       triptychImages: [
         { title: 'Plate A', imageUrl: 'https://example.com/t1.jpg' },
@@ -85,7 +92,6 @@ const SAMPLE_ARCHIVE = {
         url: 'https://www.awwwards.com/websites/',
         displayUrl: 'awwwards.com',
         note: 'There is peace in the look and feel of a calm webpage.',
-        moreUrl: 'https://www.awwwards.com/',
       },
       movieScript: {
         line: "You never know what you're gonna get.",
@@ -96,12 +102,78 @@ const SAMPLE_ARCHIVE = {
         source: 'The Brothers Karamazov',
       },
       quote: {
-        text: 'What we do not hurry past becomes a landmark.',
-        author: 'mockpoet',
+        text: 'A human being is part of the whole called by us universe.',
+        author: 'Albert Einstein',
       },
       latlong: {
         place: 'Provincetown, Massachusetts',
         latlong: '42.0584° N, 70.1786° W',
+      },
+      newsBriefs: {
+        tamilNadu: [
+          {
+            headline: 'Chennai & Delta Manuscript Libraries Expand Open Tamil Digitisation',
+            detail: 'Public libraries across Chennai and Thanjavur are converting twentieth-century Tamil periodicals into searchable Unicode archives.',
+          },
+          {
+            headline: 'Northeast Monsoon Bird Surveys Track Recovery at Pulicat',
+            detail: 'Wetland monitors recorded rising painted stork and flamingo arrivals along coastal lagoons.',
+          },
+          {
+            headline: 'Kanchipuram Natural-Dye Silk Clusters',
+            detail: 'Weaving collectives expand indigo and madder dye runs with apprentice stipends.',
+          },
+        ],
+        india: [
+          {
+            headline: 'ISRO Advances Reusable Stage Recovery',
+            detail: 'Engineers qualify winged landing guidance and modular SSLV hardware.',
+          },
+          {
+            headline: 'Voice Navigation Across Regional Portals',
+            detail: 'Public digital infrastructure adds speech search across twenty-two Indian languages.',
+          },
+        ],
+        international: [
+          {
+            headline: 'Cross-Border Rail Passes Trialled',
+            detail: 'Regional operators unify contactless clearing across national borders.',
+          },
+        ],
+        tech: [
+          {
+            headline: 'Local-First SQLite Architectures Gain Adoption',
+            detail: 'Offline-first sync gives desktop and mobile web users fast local ownership.',
+          },
+        ],
+        ai: [
+          {
+            headline: 'Indic & Tamil Tokenizer Benchmarks Cut Cost',
+            detail: 'New multilingual vocabularies halve latency for agglutinative Tamil text.',
+          },
+        ],
+        onThisDay: [
+          { year: '1972', detail: 'Apollo 17 launched and captured the iconic Blue Marble photograph of Earth.' },
+          { year: '1995', detail: 'Galileo spacecraft entered Jupiter orbit after a six-year deep-space voyage.' },
+        ],
+        articleOfTheDay: {
+          title: 'Listening to Rain in Classical Tamil Akam & Puram Poetics',
+          subtitle: 'Deep Read · Sangam Ecology & Literature',
+          paragraphs: [
+            'Classical Tamil poets organized emotional vocabulary around five ecological zones known as the Ainthinai.',
+            'Because every flower, bird, and time of day carried shared symbolic weight, a four-line poem conveyed deep human feeling cleanly.',
+          ],
+          keyTakeaway: 'Mapping human feeling onto five landscapes lets Sangam verse achieve deep resonance with remarkable economy.',
+        },
+        funFacts: [
+          { topic: 'Earthenware Honey', detail: 'Sealed dry jars of honey stay unspoiled across centuries due to acidity and low moisture.' },
+          { topic: 'Voyager 1 Budget', detail: 'Signals cross twenty-four billion kilometers arriving with tiny fractions of a watt.' },
+        ],
+      },
+      wordSearch: {
+        date: '2026-12-06',
+        theme: 'AFICIONADO & Literary Dispatch',
+        words: ['KURAL', 'MONSOON', 'LANTERN', 'CHENNAI'],
       },
       posterShowcase: {
         moviePoster: { title: 'Cinema Still', imageUrl: 'https://example.com/poster.jpg' },
@@ -112,7 +184,7 @@ const SAMPLE_ARCHIVE = {
       issueNumber: 29,
       date: '2026-12-05',
       dateLabel: '5TH DEC 2026',
-      masthead: 'PAPPATER',
+      masthead: 'MOCKPOET',
       heroImages: [],
       words: {
         english: { word: 'APRICITY', ipa: '/əˈprɪs.ɪ.ti/', definition: 'Warmth of winter sun.' },
@@ -131,6 +203,9 @@ const SAMPLE_ARCHIVE = {
       bookLines: { line: 'An invincible summer.', source: 'Camus' },
       quote: { text: 'Pay attention.', author: 'Mary Oliver' },
       latlong: { place: 'Mylapore, Chennai', latlong: '13.0368° N, 80.2676° E' },
+      newsBriefs: {
+        tamilNadu: 'District weavers expand natural-dye silk runs.',
+      },
       posterShowcase: {},
     },
   ],
@@ -143,7 +218,7 @@ describe('Digest page', () => {
     digestService.fetchDigestArchive.mockResolvedValue(SAMPLE_ARCHIVE);
   });
 
-  it('renders the latest Pappater issue sections and 30-day archive index', async () => {
+  it('renders MOCKPOET masthead, link-free daily briefing, Word Search puzzle, and 30-day archive', async () => {
     render(
       <MemoryRouter initialEntries={['/digest']}>
         <Routes>
@@ -154,18 +229,33 @@ describe('Digest page', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('PAPPATER')).toBeInTheDocument();
+      expect(screen.getByText('MOCKPOET')).toBeInTheDocument();
     });
 
     expect(screen.getByText('6TH DEC 2026, ISSUE 30')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'AFICIONADO' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'அந்தி' })).toBeInTheDocument();
     expect(screen.getByText(/அகழ்வாரைத் தாங்கும் நிலம்போலத் தம்மை/)).toBeInTheDocument();
-    expect(screen.getByText(/Forrest Gump/)).toBeInTheDocument();
-    expect(screen.getByText('Movie Poster')).toBeInTheDocument();
-    expect(screen.getByText('Album Cover')).toBeInTheDocument();
+    expect(screen.getByText(/Albert Einstein/)).toBeInTheDocument();
+    expect(screen.queryByText(/for more/i)).not.toBeInTheDocument();
 
-    // Archive switching to previous day
+    // Link-free Daily Briefing & Almanac section (rich stories, dated events, multi-paragraph Article of the Day)
+    const newsDesk = screen.getByRole('region', { name: /Daily Briefing and Almanac/i });
+    expect(newsDesk).toBeInTheDocument();
+    expect(newsDesk.querySelectorAll('a')).toHaveLength(0);
+    expect(screen.getByText('Tamil Nadu')).toBeInTheDocument();
+    expect(screen.getByText('Chennai & Delta Manuscript Libraries Expand Open Tamil Digitisation')).toBeInTheDocument();
+    expect(screen.getByText('1972')).toBeInTheDocument();
+    expect(screen.getByText('Listening to Rain in Classical Tamil Akam & Puram Poetics')).toBeInTheDocument();
+    expect(screen.getByText(/five ecological zones known as the Ainthinai/)).toBeInTheDocument();
+    expect(screen.getByText('Key Takeaway')).toBeInTheDocument();
+    expect(screen.getByText('Fun Facts')).toBeInTheDocument();
+    expect(screen.getByText('Earthenware Honey')).toBeInTheDocument();
+
+    // Interactive Word Search section
+    expect(screen.getByRole('grid', { name: 'Word search letter grid' })).toBeInTheDocument();
+
+    // Archive switching to previous day (verifies legacy plain-string fallback too)
     const olderBtn = screen.getByRole('button', { name: /APRICITY/i });
     fireEvent.click(olderBtn);
 
@@ -173,6 +263,7 @@ describe('Digest page', () => {
       expect(screen.getByText('5TH DEC 2026, ISSUE 29')).toBeInTheDocument();
     });
     expect(screen.getByRole('heading', { name: 'APRICITY' })).toBeInTheDocument();
+    expect(screen.getByText('District weavers expand natural-dye silk runs.')).toBeInTheDocument();
   });
 
   it('lets a guest enter an email to subscribe directly on the Digest page', async () => {
@@ -185,18 +276,35 @@ describe('Digest page', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('PAPPATER')).toBeInTheDocument();
+      expect(screen.getByText('MOCKPOET')).toBeInTheDocument();
     });
 
     const emailInput = screen.getByLabelText('Email address for daily digest');
-    fireEvent.change(emailInput, { target: { value: 'reader@pappater.com' } });
+    fireEvent.change(emailInput, { target: { value: 'reader@mockpoet.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
 
     await waitFor(() => {
       expect(firestoreService.subscribeGuestEmailToFirestore).toHaveBeenCalledWith(
-        'reader@pappater.com'
+        'reader@mockpoet.com'
       );
     });
-    expect(screen.getByText(/Subscribed · reader@pappater\.com/i)).toBeInTheDocument();
+    expect(screen.getByText(/Subscribed · reader@mockpoet\.com/i)).toBeInTheDocument();
+  });
+
+  it('loads Word Search progress from Firestore when user is logged in', async () => {
+    const loggedUser = { uid: 'reader_uid_1', emailVerified: true, email: 'reader@mockpoet.com' };
+
+    render(
+      <MemoryRouter initialEntries={['/digest']}>
+        <Routes>
+          <Route path="/digest" element={<Digest user={loggedUser} />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(firestoreService.loadAllWordSearchProgressFromFirestore).toHaveBeenCalledWith(loggedUser);
+    });
+    expect(screen.getByText(/Puzzle 2\/8/)).toBeInTheDocument();
   });
 });

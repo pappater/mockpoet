@@ -44,5 +44,10 @@ describe('Home', () => {
       expect(screen.getByRole('heading', { name: 'Paper Lantern' })).toBeInTheDocument();
       expect(screen.getByText('Rain on the Veranda')).toBeInTheDocument();
     });
+
+    expect(screen.getByRole('button', { name: 'Read now' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Random read' })).toBeInTheDocument();
+    // Only the single clean bottom subscribe bar remains
+    expect(screen.getAllByRole('button', { name: 'Subscribe' })).toHaveLength(1);
   });
 });

@@ -33,7 +33,7 @@ jobs:
       - name: Install dependencies
         run: pip install PyGithub>=2.1.1 google-cloud-firestore>=2.16.0 google-genai>=1.0.0
 
-      - name: Generate archive & send Pappater daily digest
+      - name: Generate Gist archive & send MOCKPOET daily digest
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-4-hydrogen
@@ -41,6 +41,7 @@ jobs:
           SUBSCRIBERS_GIST_ID: ${{ secrets.SUBSCRIBERS_GIST_ID }}
           DIGEST_ARCHIVE_GIST_ID: ${{ secrets.DIGEST_ARCHIVE_GIST_ID }}
           THIRUKKURAL_GIST_ID: ${{ secrets.THIRUKKURAL_GIST_ID }}
+          NICHE_QUOTES_GIST_ID: ${{ secrets.NICHE_QUOTES_GIST_ID }}
           CURATED_IMAGES_GIST_ID: d4a84a46d9339d63be6ce67c9f752105
           SITEURLS_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.SITEURLS_FIREBASE_SERVICE_ACCOUNT }}
           SITEURLS_COLLECTION: ${{ secrets.SITEURLS_COLLECTION }}
@@ -58,21 +59,21 @@ jobs:
           SITE_URL: https://pappater.github.io/mockpoet/
         run: python scripts/email-digest/send_daily_digest.py
 
-      - name: Commit and push updated digest archive
+      - name: Sync new Gist IDs in config if bootstrapped
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add docs/digest/ public/docs/digest/ src/config.js config.js
+          git add src/config.js config.js
           if ! git diff --staged --quiet; then
-            git commit -m "Update Pappater daily digest archive"
+            git commit -m "Sync MOCKPOET digest Gist IDs in config"
             for attempt in 1 2 3; do
               git push && break
               git pull --rebase -X theirs origin main || {
                 git rebase --abort || true
                 git fetch origin main
                 git reset --soft origin/main
-                git add docs/digest/ public/docs/digest/ src/config.js config.js
-                git diff --staged --quiet || git commit -m "Update Pappater daily digest archive"
+                git add src/config.js config.js
+                git diff --staged --quiet || git commit -m "Sync MOCKPOET digest Gist IDs in config"
               }
             done
           fi

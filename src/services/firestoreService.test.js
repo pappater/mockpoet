@@ -1,13 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as firestore from 'firebase/firestore';
-import { loadUserSettingsFromFirestore, saveUserSettingsToFirestore } from './firestoreService';
+import {
+  loadUserSettingsFromFirestore,
+  saveUserSettingsToFirestore,
+  loadAllWordSearchProgressFromFirestore,
+  saveWordSearchProgressToFirestore,
+} from './firestoreService';
 import * as firebaseMod from './firebase';
 
 vi.mock('firebase/firestore', () => ({
+  collection: vi.fn((_db, ...segments) => ({ path: segments.join('/') })),
   doc: vi.fn((_db, ...segments) => ({ path: segments.join('/') })),
   getDoc: vi.fn(),
+  getDocs: vi.fn(),
+  limit: vi.fn((n) => ({ limit: n })),
+  query: vi.fn((...args) => ({ args })),
   setDoc: vi.fn(),
   updateDoc: vi.fn(),
+  where: vi.fn((...args) => ({ where: args })),
   serverTimestamp: vi.fn(() => ({ __type: 'serverTimestamp' })),
   getFirestore: vi.fn(),
   getDocFromServer: vi.fn(),
@@ -99,5 +109,54 @@ describe('firestoreService', () => {
     expect(firestore.setDoc).toHaveBeenCalledTimes(2);
     expect(firestore.setDoc.mock.calls[0][0].path).toBe(`users/${mockUser.uid}`);
     expect(firestore.setDoc.mock.calls[1][0].path).toBe(`users/${mockUser.uid}/private/preferences`);
+  });
+
+  it('saves and loads Word Search daily progress with bounded owner query', async () => {
+    firestore.getDoc
+      .mockResolvedValueOnce({ exists: () => true, data: () => ({ displayName: 'Test Reader' }) })
+      .mockResolvedValueOnce({ exists: () => false });
+
+    const saved = await saveWordSearchProgressToFirestore(
+      '2026-12-07',
+      { foundWords: ['KURAL', 'POETRY'], totalWords: 8, completed: false, elapsedSeconds: 30 },
+      mockUser
+    );
+    expect(saved).toBe(true);
+    expect(firestore.setDoc).toHaveBeenCalledWith(
+      { path: `users/${mockUser.uid}/wordSearch/2026-12-07` },
+      expect.objectContaining({
+        ownerId: mockUser.uid,
+        puzzleDate: '2026-12-07',
+        foundWords: ['KURAL', 'POETRY'],
+        totalWords: 8,
+        completed: false,
+        elapsedSeconds: 30,
+      })
+    );
+
+    firestore.getDoc.mockResolvedValueOnce({ exists: () => true });
+    firestore.getDocs.mockResolvedValueOnce({
+      forEach: (cb) =>
+        cb({
+          id: '2026-12-07',
+          data: () => ({
+            puzzleDate: '2026-12-07',
+            foundWords: ['KURAL', 'POETRY'],
+            totalWords: 8,
+            completed: false,
+            elapsedSeconds: 30,
+          }),
+        }),
+    });
+
+    const loaded = await loadAllWordSearchProgressFromFirestore(mockUser);
+    expect(firestore.where).toHaveBeenCalledWith('ownerId', '==', mockUser.uid);
+    expect(firestore.limit).toHaveBeenCalledWith(500);
+    expect(loaded['2026-12-07']).toMatchObject({
+      puzzleDate: '2026-12-07',
+      foundWords: ['KURAL', 'POETRY'],
+      totalWords: 8,
+      completed: false,
+    });
   });
 });

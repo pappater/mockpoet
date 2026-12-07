@@ -133,7 +133,7 @@ export default function DigestSubscribeBar({
           <span className="digest-subscribe-desc">
             {isSubscribed
               ? `Subscribed · ${activeEmail}`
-              : 'Pappater daily words, Thirukkural, short fiction, websites & visual plates.'}
+              : 'MOCKPOET daily words, Thirukkural, short fiction, essays & visual plates.'}
           </span>
         </div>
 

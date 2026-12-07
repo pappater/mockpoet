@@ -32,16 +32,20 @@ describe('Header', () => {
     fireEvent.scroll(window);
   });
 
-  it('keeps only Stray Ink on the top right on home page without Tumblr, Settings, or Theme clutter', () => {
+  it('keeps clean primary nav links on home page without Tumblr, Settings, or Theme clutter', () => {
     render(
       <BrowserRouter>
-        <Header showBack={false} isStrayInkPage={false} />
+        <Header showBack={false} isStrayInkPage={false} isWordSearchPage={false} />
       </BrowserRouter>
     );
 
     const digestLink = screen.getByLabelText('Email Digest');
     expect(digestLink).toBeInTheDocument();
     expect(digestLink).toHaveAttribute('href', '/digest');
+
+    const wordSearchLink = screen.getByLabelText('Word Search');
+    expect(wordSearchLink).toBeInTheDocument();
+    expect(wordSearchLink).toHaveAttribute('href', '/word-search');
 
     const strayLink = screen.getByLabelText('Stray Ink');
     expect(strayLink).toBeInTheDocument();
@@ -52,7 +56,7 @@ describe('Header', () => {
     expect(screen.queryByLabelText('Toggle theme')).not.toBeInTheDocument();
   });
 
-  it('shows back button and hides Stray Ink when showBack is true', () => {
+  it('shows back button and hides primary section links when showBack is true', () => {
     render(
       <BrowserRouter>
         <Header showBack={true} />
@@ -60,6 +64,17 @@ describe('Header', () => {
     );
     expect(screen.getByLabelText('Back to Home')).toBeInTheDocument();
     expect(screen.queryByLabelText('Stray Ink')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Word Search')).not.toBeInTheDocument();
+  });
+
+  it('hides Word Search link when already on Word Search page', () => {
+    render(
+      <BrowserRouter>
+        <Header showBack={false} isWordSearchPage={true} />
+      </BrowserRouter>
+    );
+    expect(screen.queryByLabelText('Word Search')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Email Digest')).toBeInTheDocument();
   });
 
   it('shows menu button when showMenu is true', () => {

@@ -198,13 +198,12 @@ export const CONFIG = {
   },
 
   digest: {
-    masthead: 'PAPPATER',
+    masthead: 'MOCKPOET',
     curatedImagesGistId: 'd4a84a46d9339d63be6ce67c9f752105',
-    thirukkuralGistId: '17e597f7daa38aa3a14c57e89d226e67',
-    digestArchiveGistId: 'a02e8ad3c9c729becd1318d37a22aa2f',
+    thirukkuralGistId: '',
+    nicheQuotesGistId: '',
+    digestArchiveGistId: '',
     gistUsername: 'pappater',
-    localArchivePath: 'docs/digest/archive.json',
-    localThirukkuralPath: 'data/thirukkural.json',
   },
 
   // Legacy configuration for backward compatibility

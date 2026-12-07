@@ -22,23 +22,43 @@ export default function Footer({
 
         <div className="footer-utility-club">
           {hasRouter ? (
-            <Link
-              to="/digest"
-              className="footer-club-item"
-              aria-label="Email Digest"
-              title="Pappater Daily Email Digest"
-            >
-              Email Digest
-            </Link>
+            <>
+              <Link
+                to="/digest"
+                className="footer-club-item"
+                aria-label="Email Digest"
+                title="MOCKPOET Daily Email Digest"
+              >
+                Email Digest
+              </Link>
+              <Link
+                to="/word-search"
+                className="footer-club-item"
+                aria-label="Word Search"
+                title="Daily Word Search puzzles"
+              >
+                Word Search
+              </Link>
+            </>
           ) : (
-            <a
-              href="/digest"
-              className="footer-club-item"
-              aria-label="Email Digest"
-              title="Pappater Daily Email Digest"
-            >
-              Email Digest
-            </a>
+            <>
+              <a
+                href="/digest"
+                className="footer-club-item"
+                aria-label="Email Digest"
+                title="MOCKPOET Daily Email Digest"
+              >
+                Email Digest
+              </a>
+              <a
+                href="/word-search"
+                className="footer-club-item"
+                aria-label="Word Search"
+                title="Daily Word Search puzzles"
+              >
+                Word Search
+              </a>
+            </>
           )}
 
           <a

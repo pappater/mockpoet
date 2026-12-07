@@ -8,6 +8,7 @@ export default function Header({
   showMenu = false,
   isStrayInkPage = false,
   isDigestPage = false,
+  isWordSearchPage = false,
   onMenuToggle,
 }) {
   const location = useLocation();
@@ -37,7 +38,7 @@ export default function Header({
           </Link>
         </div>
 
-        <div className="floating-header-right">
+        <nav className="floating-header-right" aria-label="Primary navigation">
           {showBack && (
             <Link to="/" className="back-link" aria-label="Back to Home">
               ← Library
@@ -48,9 +49,19 @@ export default function Header({
               to="/digest"
               className="digest-nav-trigger"
               aria-label="Email Digest"
-              title="Pappater Daily Email Digest & 30-day archive"
+              title="MOCKPOET Daily Email Digest & 30-day archive"
             >
               Email Digest
+            </Link>
+          )}
+          {!showBack && !isWordSearchPage && (
+            <Link
+              to="/word-search"
+              className="digest-nav-trigger"
+              aria-label="Word Search"
+              title="Daily Word Search puzzles"
+            >
+              Word Search
             </Link>
           )}
           {!showBack && !isStrayInkPage && (
@@ -60,8 +71,7 @@ export default function Header({
               aria-label="Stray Ink"
               title="Stray Ink — poems as they arrive"
             >
-              <span className="stray-wire-dot" aria-hidden="true" />
-              <span>Stray Ink</span>
+              Stray Ink
             </Link>
           )}
           {showMenu && (
@@ -76,7 +86,7 @@ export default function Header({
               <span className="hamburger-line"></span>
             </button>
           )}
-        </div>
+        </nav>
       </div>
     </header>
   );

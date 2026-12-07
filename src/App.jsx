@@ -9,6 +9,7 @@ import Home from './pages/Home';
 import Reader from './pages/Reader';
 import StrayInk from './pages/StrayInk';
 import Digest from './pages/Digest';
+import WordSearch from './pages/WordSearch';
 import { useTheme } from './hooks/useTheme';
 import { initAuth } from './services/authService';
 import { initializeNotificationPolling } from './services/notificationService';
@@ -28,6 +29,7 @@ function AppContent() {
   const isReaderPage = location.pathname.startsWith('/reader');
   const isStrayInkPage = location.pathname.startsWith('/stray-ink') || location.pathname.startsWith('/hourly');
   const isDigestPage = location.pathname.startsWith('/digest');
+  const isWordSearchPage = location.pathname.startsWith('/word-search');
   const [user, setUser] = useState(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMuseOpen, setIsMuseOpen] = useState(false);
@@ -79,10 +81,11 @@ function AppContent() {
       <NotificationPrompt />
       <Header
         onEasterEggTrigger={() => setIsMuseOpen(true)}
-        showBack={isReaderPage || isStrayInkPage || isDigestPage}
+        showBack={isReaderPage || isStrayInkPage || isDigestPage || isWordSearchPage}
         showMenu={isReaderPage}
         isStrayInkPage={isStrayInkPage}
         isDigestPage={isDigestPage}
+        isWordSearchPage={isWordSearchPage}
         onMenuToggle={() => {
           const event = new CustomEvent('toggleChapterList');
           window.dispatchEvent(event);
@@ -105,6 +108,14 @@ function AppContent() {
         <Route
           path="/digest/:issueDate"
           element={<Digest user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+        />
+        <Route
+          path="/word-search"
+          element={<WordSearch user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+        />
+        <Route
+          path="/word-search/:puzzleDate"
+          element={<WordSearch user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
         />
         <Route
           path="/reader/:novelKey/:chapterSlug"

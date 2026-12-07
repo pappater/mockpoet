@@ -2,11 +2,11 @@
   border-top: 1px solid var(--border-color);
   color: var(--muted-color);
   margin-top: 56px;
-  padding: 24px 20px 44px;
+  padding: 24px 24px 44px;
 }
 
 .footer-inner {
-  max-width: 780px;
+  max-width: 900px;
   margin: 0 auto;
   display: flex;
   justify-content: space-between;

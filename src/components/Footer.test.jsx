@@ -17,6 +17,7 @@ describe('Footer', () => {
     );
 
     expect(screen.getByLabelText('Email Digest')).toHaveAttribute('href', '/digest');
+    expect(screen.getByLabelText('Word Search')).toHaveAttribute('href', '/word-search');
     expect(screen.getByLabelText('Follow us on Tumblr')).toHaveAttribute(
       'href',
       'https://mockpoet.tumblr.com/'

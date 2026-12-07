@@ -2,32 +2,58 @@
 """
 Seeds or updates the public GitHub Gist holding all 1,330 Thirukkural couplets
 with English meanings and transliterations, and keeps src/config.js + config.js synced.
+Never stores thirukkural.json inside the UI git repository.
 """
 
 import json
 import os
 import re
-import sys
+import tempfile
 import urllib.request
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
-LOCAL_THIRUKKURAL_PATH = ROOT_DIR / "docs" / "digest" / "thirukkural.json"
-PUBLIC_THIRUKKURAL_PATH = ROOT_DIR / "public" / "data" / "thirukkural.json"
+CACHE_DIR = Path(tempfile.gettempdir()) / "mockpoet_digest_cache"
 UPSTREAM_THIRUKKURAL_URL = (
     "https://raw.githubusercontent.com/tk120404/thirukkural/master/thirukkural.json"
 )
 
 
-def load_or_fetch_thirukkural():
-    for candidate in (LOCAL_THIRUKKURAL_PATH, PUBLIC_THIRUKKURAL_PATH):
-        if candidate.exists():
-            try:
-                data = json.loads(candidate.read_text(encoding="utf-8"))
+def _read_config_thirukkural_gist_id():
+    cfg_path = ROOT_DIR / "src" / "config.js"
+    if not cfg_path.exists():
+        return ""
+    m = re.search(
+        r"thirukkuralGistId\s*:\s*['\"]([^'\"]*)['\"]",
+        cfg_path.read_text(encoding="utf-8"),
+    )
+    return m.group(1).strip() if m else ""
+
+
+def load_or_fetch_thirukkural(gist_id=""):
+    resolved_gist_id = (
+        gist_id or os.environ.get("THIRUKKURAL_GIST_ID") or _read_config_thirukkural_gist_id()
+    ).strip()
+
+    if resolved_gist_id:
+        try:
+            url = f"https://gist.githubusercontent.com/pappater/{resolved_gist_id}/raw/thirukkural.json"
+            req = urllib.request.Request(url, headers={"User-Agent": "mockpoet-digest-generator"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
                 if isinstance(data, dict) and len(data.get("kurals", [])) >= 1330:
                     return data
-            except Exception:
-                pass
+        except Exception:
+            pass
+
+    cache_file = CACHE_DIR / "thirukkural.json"
+    if cache_file.exists():
+        try:
+            data = json.loads(cache_file.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and len(data.get("kurals", [])) >= 1330:
+                return data
+        except Exception:
+            pass
 
     with urllib.request.urlopen(UPSTREAM_THIRUKKURAL_URL, timeout=25) as resp:
         raw = json.loads(resp.read().decode("utf-8"))
@@ -57,10 +83,11 @@ def load_or_fetch_thirukkural():
         "total": len(kurals),
         "kurals": kurals,
     }
-    encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    for dest in (LOCAL_THIRUKKURAL_PATH, PUBLIC_THIRUKKURAL_PATH):
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(encoded, encoding="utf-8")
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cache_file.write_text(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
     return payload
 
 
@@ -84,24 +111,14 @@ def sync_digest_config_key(key_name, value):
 
 
 def ensure_thirukkural_gist():
-    payload = load_or_fetch_thirukkural()
+    gist_id = (
+        os.environ.get("THIRUKKURAL_GIST_ID") or _read_config_thirukkural_gist_id()
+    ).strip()
+    payload = load_or_fetch_thirukkural(gist_id=gist_id)
     gist_token = (os.environ.get("GIST_TOKEN") or "").strip()
-    gist_id = (os.environ.get("THIRUKKURAL_GIST_ID") or "").strip()
-
-    if not gist_id:
-        for rel in ("src/config.js",):
-            cfg_path = ROOT_DIR / rel
-            if cfg_path.exists():
-                m = re.search(
-                    r"thirukkuralGistId\s*:\s*['\"]([^'\"]+)['\"]",
-                    cfg_path.read_text(encoding="utf-8"),
-                )
-                if m:
-                    gist_id = m.group(1).strip()
-                    break
 
     if not gist_token:
-        print("INFO: GIST_TOKEN not set; using local 1,330 Thirukkural dataset.")
+        print("INFO: GIST_TOKEN not set; using Gist/upstream 1,330 Thirukkural dataset.")
         return gist_id, payload
 
     from github import Github, InputFileContent
@@ -144,4 +161,4 @@ def ensure_thirukkural_gist():
 
 if __name__ == "__main__":
     resolved_id, data = ensure_thirukkural_gist()
-    print(f"Thirukkural ready: {data.get('total', 0)} couplets, gist_id={resolved_id or '(local)'}")
+    print(f"Thirukkural ready: {data.get('total', 0)} couplets, gist_id={resolved_id or '(upstream)'}")

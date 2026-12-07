@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """
-Multi-source content adapters for the Pappater Daily Digest.
-Pulls cleanly (with per-process caching so multi-issue generation completes in ~1s) from:
+Multi-source content adapters for the MOCKPOET Daily Digest.
+Pulls cleanly (with per-process caching) from Gists & live sources:
   1. Curated artwork Gist (d4a84a46d9339d63be6ce67c9f752105)
-  2. Thirukkural 1,330 Gist / local dataset
-  3. Gemini API for live English & Tamil Word of the Day
-  4. siteurls-58c30 Firebase project (Awwwards / Website of the Day)
-  5. words-movies Firebase project (Movie script lines & Book lines)
-  6. mockpoet repository works + Stray Ink Gist (4 dispatches + daily quote)
-  7. Global cities & coordinates (Lat/Long)
+  2. Thirukkural 1,330 Gist / upstream dataset
+  3. Niche famous quotes Gist (from pappater/niche public/quotes.json)
+  4. Gemini API for live English & Tamil Word of the Day + daily link-free News & Almanac briefs
+  5. siteurls-58c30 Firebase project (Website of the Day)
+  6. words-movies Firebase project (Movie script lines & Book lines)
+  7. mockpoet repository works + Stray Ink Gist (4 dispatches)
+  8. Global cities & coordinates (Lat/Long) + Daily Word Search word set
 """
 
 import json
@@ -24,6 +25,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 DOCS_ROOT = ROOT_DIR / "docs"
 SCRIPTS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS_DIR.parent))
+sys.path.insert(0, str(SCRIPTS_DIR))
 
 CURATED_IMAGES_GIST_ID = os.environ.get(
     "CURATED_IMAGES_GIST_ID", "d4a84a46d9339d63be6ce67c9f752105"
@@ -32,6 +34,7 @@ STRAY_INK_GIST_ID = os.environ.get(
     "STRAY_INK_GIST_ID", "eee4d7cb1f5b2b0c67473ff483b9d43a"
 )
 THIRUKKURAL_GIST_ID = os.environ.get("THIRUKKURAL_GIST_ID", "").strip()
+NICHE_QUOTES_GIST_ID = os.environ.get("NICHE_QUOTES_GIST_ID", "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen")
 SITE_URL = os.environ.get("SITE_URL", "https://pappater.github.io/mockpoet/")
 
@@ -175,7 +178,6 @@ FALLBACK_WEBSITES = [
         "url": "https://www.awwwards.com/websites/",
         "displayUrl": "awwwards.com",
         "note": "There is peace in the look and feel of a calm webpage. Do not hurry; just scroll.",
-        "moreUrl": "https://www.awwwards.com/sites-of-the-day/",
         "tag": "Interactive Editorial",
     },
     {
@@ -183,7 +185,6 @@ FALLBACK_WEBSITES = [
         "url": "https://pudding.cool/",
         "displayUrl": "pudding.cool",
         "note": "Data journalism set with patient pacing, hand-tuned typography, and crisp narrative scrolls.",
-        "moreUrl": "https://www.awwwards.com/websites/storytelling/",
         "tag": "Visual Storytelling",
     },
     {
@@ -191,7 +192,6 @@ FALLBACK_WEBSITES = [
         "url": "https://www.siteinspire.com/",
         "displayUrl": "siteinspire.com",
         "note": "Minimalist grid discipline where negative space carries as much structure as ink.",
-        "moreUrl": "https://www.awwwards.com/websites/minimal/",
         "tag": "Grid & Type",
     },
     {
@@ -199,7 +199,6 @@ FALLBACK_WEBSITES = [
         "url": "https://www.are.na/explore",
         "displayUrl": "are.na",
         "note": "An unhurried index of visual research, typographic fragments, and reader collections.",
-        "moreUrl": "https://www.awwwards.com/",
         "tag": "Curatorial Web",
     },
     {
@@ -207,7 +206,6 @@ FALLBACK_WEBSITES = [
         "url": "https://www.typewolf.com/",
         "displayUrl": "typewolf.com",
         "note": "Daily type specimens demonstrating how serif and sans pairings shape reading mood.",
-        "moreUrl": "https://www.awwwards.com/websites/typography/",
         "tag": "Typography",
     },
 ]
@@ -412,30 +410,15 @@ def load_thirukkural_list():
         return _CACHE["kurals"]
 
     kurals = []
-    if THIRUKKURAL_GIST_ID:
-        try:
-            url = f"https://gist.githubusercontent.com/pappater/{THIRUKKURAL_GIST_ID}/raw/thirukkural.json"
-            data = fetch_json_url(url, timeout=12)
-            raw_list = data.get("kurals") if isinstance(data, dict) else data
-            if isinstance(raw_list, list) and raw_list:
-                kurals = raw_list
-        except Exception as exc:
-            print(f"WARNING: Could not load Thirukkural Gist {THIRUKKURAL_GIST_ID}: {exc}")
+    try:
+        from seed_thirukkural_gist import load_or_fetch_thirukkural
 
-    if not kurals:
-        for path in (
-            DOCS_ROOT / "digest" / "thirukkural.json",
-            ROOT_DIR / "public" / "data" / "thirukkural.json",
-        ):
-            if path.exists():
-                try:
-                    data = json.loads(path.read_text(encoding="utf-8"))
-                    raw_list = data.get("kurals") if isinstance(data, dict) else data
-                    if isinstance(raw_list, list) and raw_list:
-                        kurals = raw_list
-                        break
-                except Exception:
-                    pass
+        data = load_or_fetch_thirukkural(gist_id=THIRUKKURAL_GIST_ID)
+        raw_list = data.get("kurals") if isinstance(data, dict) else data
+        if isinstance(raw_list, list) and raw_list:
+            kurals = raw_list
+    except Exception as exc:
+        print(f"WARNING: Could not load Thirukkural catalog ({exc}).")
 
     _CACHE["kurals"] = kurals
     return kurals
@@ -485,7 +468,7 @@ def generate_words_of_the_day(rng, recent_words=None, use_gemini=True):
     if use_gemini and api_key:
         avoid_hint = ", ".join(sorted(list(used))[:25]) or "none"
         prompt = (
-            "Generate today's paired Word of the Day for an editorial literary newsletter (PAPPATER).\n"
+            "Generate today's paired Word of the Day for an editorial literary newsletter (MOCKPOET).\n"
             "Return STRICT valid JSON only (no markdown fences, no commentary) matching this exact schema:\n"
             "{\n"
             '  "english": {\n'
@@ -659,7 +642,6 @@ def _load_all_websites():
                 "displayUrl": re.sub(r"^https?://(www\.)?", "", url).rstrip("/"),
                 "screenshotUrl": (raw.get("screenshotUrl") or raw.get("imageUrl") or raw.get("image") or "").strip(),
                 "note": note,
-                "moreUrl": (raw.get("moreUrl") or raw.get("awwwardsUrl") or "https://www.awwwards.com/websites/").strip(),
                 "tag": (raw.get("tag") or raw.get("category") or "Website of the Day").strip(),
                 "source": source_tag,
             }
@@ -889,28 +871,28 @@ def _load_quote_candidates():
     if "quote_pool" in _CACHE:
         return _CACHE["quote_pool"]
 
-    meta_path = DOCS_ROOT / "pocket-wisdom" / "chapters.json"
     candidates = []
-    if meta_path.exists():
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        for entry in meta.get("chapters") or []:
-            q = (entry.get("quote") or "").strip()
-            if not q:
-                q = _summarize_markdown(_read_markdown_for_entry("pocket-wisdom", entry), max_chars=220)
+    try:
+        from seed_niche_quotes_gist import load_or_fetch_niche_quotes
+
+        niche_list = load_or_fetch_niche_quotes(gist_id=NICHE_QUOTES_GIST_ID)
+        all_niche = []
+        for item in niche_list:
+            q = (item.get("quote") or item.get("text") or "").strip()
+            a = (item.get("author") or "Unknown").strip()
             if q:
-                candidates.append(
-                    {
-                        "text": q,
-                        "author": entry.get("chapter_name") or "Pocket Wisdom",
-                        "path": f"/reader/pocket_wisdom/{get_chapter_slug(entry)}",
-                    }
-                )
+                all_niche.append({"text": q, "author": a, "source": "niche"})
+        crisp = [c for c in all_niche if len(c["text"]) <= 280]
+        candidates = crisp or all_niche
+    except Exception as exc:
+        print(f"WARNING: Could not load niche quotes ({exc}); checking fallback.")
+
     if not candidates:
         candidates.append(
             {
                 "text": "What we do not hurry past becomes a landmark; what we label too quickly becomes invisible.",
                 "author": "On Unhurried Attention",
-                "path": "/reader/pocket_wisdom",
+                "source": "mockpoet",
             }
         )
     _CACHE["quote_pool"] = candidates
@@ -928,3 +910,518 @@ def select_latlong(rng, used_places=None):
     used = {str(p).strip().lower() for p in (used_places or ()) if p}
     fresh = [loc for loc in FALLBACK_LOCATIONS if loc["place"].lower() not in used]
     return dict(rng.choice(fresh or FALLBACK_LOCATIONS))
+
+
+def _strip_links(text):
+    cleaned = re.sub(r"<[^>]+>", " ", str(text or ""))
+    import html as _html
+
+    cleaned = _html.unescape(cleaned)
+    cleaned = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1", cleaned)
+    cleaned = re.sub(r"https?://\S+", "", cleaned)
+    cleaned = re.sub(r"\bwww\.[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+", "", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
+    return cleaned
+
+
+def _fetch_rss_items(feed_key, url, limit=12):
+    cache_key = f"rss:{feed_key}"
+    if cache_key in _CACHE:
+        return _CACHE[cache_key]
+
+    import xml.etree.ElementTree as ET
+
+    items = []
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "mockpoet-digest-generator/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            root = ET.fromstring(resp.read())
+        for node in root.findall(".//item")[:limit]:
+            title = _strip_links(node.findtext("title") or "")
+            desc = _strip_links(node.findtext("description") or "")
+            if title and not title.lower().startswith("sponsored"):
+                items.append(
+                    {
+                        "headline": title,
+                        "detail": desc if desc and desc.lower() != title.lower() else title,
+                    }
+                )
+    except Exception as exc:
+        print(f"WARNING: Could not fetch RSS feed {feed_key} ({exc})")
+
+    _CACHE[cache_key] = items
+    return items
+
+
+def _fetch_wikipedia_featured(date_str):
+    cache_key = f"wiki_featured:{date_str}"
+    if cache_key in _CACHE:
+        return _CACHE[cache_key]
+
+    parts = str(date_str).split("-")
+    result = {"tfa": None, "onthisday": [], "news": [], "dyk": []}
+    if len(parts) != 3:
+        _CACHE[cache_key] = result
+        return result
+
+    yyyy, mm, dd = parts
+    url = f"https://en.wikipedia.org/api/rest_v1/feed/featured/{yyyy}/{mm}/{dd}"
+    try:
+        data = fetch_json_url(url, timeout=8)
+        tfa = data.get("tfa") or {}
+        tfa_title = ((tfa.get("titles") or {}).get("normalized") or tfa.get("title") or "").strip()
+        tfa_desc = _strip_links(tfa.get("description") or "")
+        tfa_extract = _strip_links(tfa.get("extract") or "")
+
+        # Pull richer multi-paragraph intro extract for Article of the Day when available
+        paragraphs = []
+        if tfa_title:
+            try:
+                import urllib.parse
+
+                q_url = (
+                    "https://en.wikipedia.org/w/api.php?action=query&prop=extracts"
+                    "&exintro=1&explaintext=1&redirects=1&format=json&titles="
+                    + urllib.parse.quote(tfa_title)
+                )
+                q_data = fetch_json_url(q_url, timeout=8)
+                pages = (q_data.get("query") or {}).get("pages") or {}
+                for page in pages.values():
+                    full_ext = _strip_links(page.get("extract") or "")
+                    if full_ext:
+                        paragraphs = [
+                            p.strip()
+                            for p in re.split(r"\n+", page.get("extract") or "")
+                            if len(p.strip()) > 45
+                        ]
+                        paragraphs = [_strip_links(p) for p in paragraphs[:4]]
+                        break
+            except Exception:
+                pass
+
+        if not paragraphs and tfa_extract:
+            paragraphs = [tfa_extract]
+
+        if tfa_title and paragraphs:
+            result["tfa"] = {
+                "title": tfa_title,
+                "subtitle": tfa_desc or "Featured Deep-Dive Essay",
+                "paragraphs": paragraphs[:4],
+                "keyTakeaway": paragraphs[-1].split(". ")[0].rstrip(".") + "."
+                if paragraphs
+                else "",
+            }
+
+        for ev in (data.get("onthisday") or [])[:6]:
+            yr = ev.get("year")
+            txt = _strip_links(ev.get("text") or "")
+            if txt:
+                result["onthisday"].append({"year": str(yr or ""), "detail": txt})
+
+        for nw in (data.get("news") or [])[:6]:
+            story = _strip_links(nw.get("story") or "")
+            if story:
+                first_sent = story.split(". ")[0].strip()
+                result["news"].append(
+                    {"headline": first_sent[:110], "detail": story}
+                )
+
+        for item in (data.get("dyk") or [])[:5]:
+            txt = _strip_links(item.get("text") or "")
+            if txt:
+                result["dyk"].append({"topic": "Did You Know", "detail": txt})
+    except Exception as exc:
+        print(f"WARNING: Could not fetch Wikipedia featured feed for {date_str} ({exc})")
+
+    _CACHE[cache_key] = result
+    return result
+
+
+RICH_FALLBACK_NEWS_BANK = {
+    "tamilNadu": [
+        [
+            {
+                "headline": "Chennai & Delta Manuscript Libraries Expand Open Tamil Digitisation",
+                "detail": "Community archives across Chennai, Thanjavur, and Madurai are scanning out-of-print twentieth-century Tamil periodicals, music sabha souvenirs, and Sangam commentaries into searchable Unicode editions for students and researchers.",
+            },
+            {
+                "headline": "Northeast Monsoon Bird Surveys Track Recovery at Pulicat and Point Calimere",
+                "detail": "Coastal wetland monitors along Pulicat lagoon and the Gulf of Mannar report steady arrivals of painted storks, flamingos, and shorebirds following cooler northerly winds and restored mangrove tidal channels.",
+            },
+            {
+                "headline": "Handloom Co-operatives in Kanchipuram & Arni Scale Natural-Dye Clusters",
+                "detail": "Regional weaving societies are pairing indigo, madder, and myrobalan natural dye baths with direct apprentice stipends so younger weavers sustain fine korvai silk-cotton border craft.",
+            },
+        ],
+        [
+            {
+                "headline": "Tamil Nadu Solar-Powered Cold Storage Expands Across Vegetable Belts",
+                "detail": "Farm-gate modular solar chillers deployed across Dindigul, Krishnagiri, and Erode help horticulture collectives cut post-harvest spoilage of tomatoes, greens, and jasmine harvests without diesel backup.",
+            },
+            {
+                "headline": "Heritage Letterpress & Book-Binding Studios Host Youth Typography Walks",
+                "detail": "Historians in George Town and Mylapore are documenting surviving lead-type Tamil fonts and bilingual nineteenth-century printing presses before they disappear from commercial print alleys.",
+            },
+            {
+                "headline": "Cauvery Basin Tank Desilting Strengthens Groundwater Recharge Before Dry Months",
+                "detail": "Village water-user associations report higher post-rain storage retention in linked kulam tanks after clearing silt inlets and reinforcing earthen bunds along minor tributaries.",
+            },
+        ],
+    ],
+    "india": [
+        [
+            {
+                "headline": "ISRO Advances Reusable Stage Recovery & Small-Satellite Commercial Manifest",
+                "detail": "Engineers in Bengaluru and Sriharikota continue qualifying winged landing guidance systems and modular SSLV upper-stage hardware designed to cut turnaround costs for academic and weather payloads.",
+            },
+            {
+                "headline": "Regional Language Digital Public Tools Add Voice Navigation Across Rural Portals",
+                "detail": "Public-sector engineering teams are integrating low-bandwidth speech recognition across twenty-two scheduled languages so farmers and senior citizens can query welfare, land, and weather records by voice.",
+            },
+            {
+                "headline": "District Solar Microgrids Lower Daytime Irrigation Expenses in Semi-Arid Belts",
+                "detail": "Decentralized feeder solarisation across Maharashtra, Rajasthan, and Tamil Nadu shifts agricultural pumping onto reliable midday solar supply, reducing diesel outlays and grid line losses.",
+            },
+        ],
+        [
+            {
+                "headline": "Bilingual Independent Book Imprints See Growing Readership Across Tier-2 Cities",
+                "detail": "Publishers across Kochi, Pune, Jaipur, and Chennai are commissioning parallel Tamil, Malayalam, Marathi, and Hindi literary translations with brisk sales at municipal book fairs.",
+            },
+            {
+                "headline": "National Archaeological Survey Documents Restored Stepwells & Temple Water Systems",
+                "detail": "Conservation architects completed structural mapping of centuries-old rain-harvesting stepped tanks across Gujarat, Karnataka, and Tamil Nadu, reviving local urban water buffers.",
+            },
+            {
+                "headline": "Rail Freight Corridors Shift Heavy Industrial Cargo Onto Electrified Dedicated Tracks",
+                "detail": "Faster electric freight schedules between western ports and northern manufacturing hubs cut highway congestion while lowering per-tonne diesel emissions.",
+            },
+        ],
+    ],
+    "international": [
+        [
+            {
+                "headline": "European & East Asian Rail Operators Trial Single Cross-Border Digital Passes",
+                "detail": "Regional rail networks are standardizing open contactless fare clearing so passengers can cross municipal and national borders without juggling separate ticketing apps.",
+            },
+            {
+                "headline": "Autonomous Deep-Ocean Arvor Floats Expand Southern Hemisphere Thermal Mapping",
+                "detail": "Marine climate institutes launched hundreds of battery-powered profiling floats diving two kilometers below the surface every ten days to measure heat storage across the Indian and Pacific oceans.",
+            },
+            {
+                "headline": "Global Museums Release High-Resolution Public Domain Architectural & Botanical Folios",
+                "detail": "Curatorial consortia opened tens of thousands of uncompressed archival plates—ranging from nineteenth-century botanical watercolors to theater stage drawings—for unrestricted scholarly and creative reuse.",
+            },
+        ],
+        [
+            {
+                "headline": "Joint Optical & Radio Observatories Track Newly Discovered Temperate Exoplanets",
+                "detail": "Telescopes in Chile, the Canary Islands, and Australia synchronized transit spectroscopy runs to measure atmospheric water vapor and carbon signatures on nearby rocky worlds.",
+            },
+            {
+                "headline": "Mediterranean Cities Scale Shade Corridors & Pale Pavement Coatings for Heat Resilience",
+                "detail": "Municipal planners from Seville to Athens are combining native street trees with reflective mineral road coatings that lower afternoon neighborhood air temperatures by several degrees.",
+            },
+            {
+                "headline": "Cross-National Grid Interconnectors Balance Offshore Wind With Hydro Storage",
+                "detail": "Subsea high-voltage cables linking North Sea wind arrays to pumped mountain reservoirs help smooth evening demand peaks across multiple electrical grids.",
+            },
+        ],
+    ],
+    "tech": [
+        [
+            {
+                "headline": "Local-First Software & SQLite/CRDT Architectures Gain Everyday Production Adoption",
+                "detail": "Developers are shifting note-taking, design, and inbox tools toward offline-first sync engines stored in local SQLite or IndexedDB files, giving users zero-latency responsiveness and data ownership.",
+            },
+            {
+                "headline": "Browser Engines Standardize WebGPU Compute Shaders & CSS Anchor Positioning",
+                "detail": "New cross-browser web standards allow rich client-side graphics, local inference, and popover layouts natively without heavyweight third-party JavaScript bundles.",
+            },
+            {
+                "headline": "RISC-V Open Silicon Moves Into Quiet Home Servers & Embedded Lab Kits",
+                "detail": "Low-wattage fanless development boards built around the open RISC-V instruction set are making self-hosted storage and university architecture labs more affordable.",
+            },
+        ],
+        [
+            {
+                "headline": "Closed-Loop Lithium & Graphite Recycling Scales Commercial Cell Recovery",
+                "detail": "Clean-tech refiners are adopting hydrometallurgical recovery that reclaims battery-grade nickel, cobalt, and lithium at lower furnace temperatures than conventional smelting.",
+            },
+            {
+                "headline": "Independent Publishers Return to Plain-Text Feeds, Static Sites & RSS Readers",
+                "detail": "Minimalist writers and engineers are pairing static site generators with chronological RSS and Gist-backed archives to avoid algorithmic feed churn and heavy ad trackers.",
+            },
+            {
+                "headline": "Passkey & Hardware-Bound Cryptography Replace SMS One-Time Codes Across Web Apps",
+                "detail": "Wider operating-system support for synced WebAuthn passkeys helps reduce phishing account takeovers while simplifying everyday cross-device login.",
+            },
+        ],
+    ],
+    "ai": [
+        [
+            {
+                "headline": "Compact Open-Weight Reasoning Models Run Efficiently on Laptop-Class GPUs",
+                "detail": "Advances in quantization, speculative decoding, and curated synthetic training sets allow 7B-to-14B parameter models to handle coding, translation, and summarization locally with modest memory.",
+            },
+            {
+                "headline": "Indic & Tamil Tokenizer Benchmarks Cut Character Fragmentation & Inference Cost",
+                "detail": "New multilingual vocabulary designs pack Tamil agglunative syllables into fewer tokens per sentence, improving comprehension accuracy while roughly halving latency for regional users.",
+            },
+            {
+                "headline": "Structured Tool-Use & Verifiable Grounding Replace Unchecked Free-Form Answers",
+                "detail": "Engineering teams increasingly wrap language models with strict schema validation, live retrieval grounding, and abstention checks when source evidence is missing.",
+            },
+        ],
+        [
+            {
+                "headline": "Low-Latency On-Device Speech Synthesis Improves Screen Readers & Audio Editions",
+                "detail": "Lightweight neural voice models running offline generate natural prosody under 80 milliseconds, aiding visually impaired readers and multilingual document narration.",
+            },
+            {
+                "headline": "Test-Time Verification Loops Catch Arithmetic & Code Bugs Before Output Delivery",
+                "detail": "Rather than scaling model weights alone, research labs pair fast draft generators with automated sandbox execution and rubric checkers to solve multi-step engineering tasks.",
+            },
+            {
+                "headline": "Synthetic Biology & Materials Models Accelerate Non-Toxic Battery Electrolyte Screening",
+                "detail": "Graph neural networks trained on crystal-structure simulations let chemists narrow thousands of solid-state electrolyte candidates down to a handful for lab synthesis.",
+            },
+        ],
+    ],
+    "onThisDay": [
+        [
+            {"year": "1941", "detail": "In naval and global history, sudden aerial strikes across the Pacific transformed regional conflicts into a truly global wartime alliance and accelerated radar and long-range aviation engineering."},
+            {"year": "1972", "detail": "Apollo 17 launched from Kennedy Space Center as the final crewed lunar mission, carrying geologist Harrison Schmitt and capturing the iconic 'Blue Marble' photograph of a fully illuminated Earth."},
+            {"year": "1995", "detail": "NASA's Galileo spacecraft entered orbit around Jupiter after a six-year journey, releasing an atmospheric probe and spending eight years studying Europa, Io, and the giant magnetosphere."},
+        ],
+        [
+            {"year": "1787", "detail": "Early constitutional ratification debates concluded their first milestone as printed broadsheets distributed full legislative drafts to towns across the Atlantic seaboard."},
+            {"year": "1889", "detail": "Early telegraph time-ball stations along Indian Ocean and Atlantic ports unified maritime noon signals, letting navigators calibrate shipboard chronometers to the second."},
+            {"year": "1953", "detail": "Precision quartz frequency standards began replacing mechanical pendulum clocks in national metrology labs, paving the way for modern atomic timekeeping and satellite navigation."},
+        ],
+    ],
+    "articleOfTheDay": [
+        {
+            "title": "Listening to Rain in Classical Tamil Akam & Puram Poetics",
+            "subtitle": "Deep Read · Sangam Ecology & Literature",
+            "paragraphs": [
+                "Nearly two thousand years before modern environmental psychology named the link between landscape and mood, classical Tamil poets organized their entire emotional vocabulary around five ecological zones known as the Ainthinai. Rather than abstractly naming grief, anticipation, patience, or union, a Sangam verse simply describes the mountain mist of Kurinji, the rain-drenched pasture of Mullai, the fertile riverbank of Marutham, the salt-wind shore of Neithal, or the parched summer scrub of Palai.",
+                "Because every flower, bird, drumbeat, and time of day carried shared symbolic meaning, poets could say astonishingly much in just four or five lines. When jasmine buds open at dusk under light drizzle in Mullai poetry, every reader recognizes patient constancy—someone waiting faithfully for a traveler’s promised return before the heavy monsoon cuts off mountain passes. Geography stops behaving like passive scenery and becomes a grammatical mirror of inner life.",
+                "For modern readers inundated with blunt, over-explained prose, returning to Sangam poetics offers a lesson in economy and sensory trust. Notice how cleanly external weather—petrichor rising off dry red earth, a heron standing motionless in tidal mud—carries human feeling without melodrama. Attention to the exact world outside the window turns out to be one of literature’s oldest paths inward.",
+            ],
+            "keyTakeaway": "By mapping human emotions onto five distinct terrains, seasons, and botanical cues, Sangam poetry achieves extraordinary emotional precision in very few words.",
+        },
+        {
+            "title": "Why Slow Notebooks & Personal Archives Outlast Algorithmic Feeds",
+            "subtitle": "Deep Read · Memory, Reading & Craft",
+            "paragraphs": [
+                "Social timelines reward speed and novelty, yet human memory consolidates ideas through revisit and slow association. When everything you read washes past inside an endless vertical stream, brilliant passages feel urgent for thirty seconds and vanish completely by Friday. Maintaining a private commonplace book or small dated archive breaks that amnesia by giving thoughts a permanent address.",
+                "Historically, writers from Montaigne and Marcus Aurelius to Tamil palm-leaf commentators kept working notebooks not to perform wisdom for strangers, but to test arguments against their own changing judgment over years. Copying out a sharp line from a novel alongside a movie quote, a local latitude, or a strange word creates unexpected cross-links months later.",
+                "In software and web publishing too, small durable artifacts—plain-text markdown chapters, clean RSS feeds, readable broadsheets with zero clutter—preserve agency over time. Instead of chasing tomorrow’s noisy platform, you quietly accumulate a searchable trail of what genuinely taught you something.",
+            ],
+            "keyTakeaway": "Collecting concise quotes, observations, and essays in a slow, chronological archive turns fleeting daily reading into durable long-term insight.",
+        },
+    ],
+    "funFacts": [
+        [
+            {"topic": "Voyager 1 Signal Budget", "detail": "At more than twenty-four billion kilometers from Earth, Voyager 1’s radio signal takes over twenty-two hours each way and arrives at deep-space dishes with less than a billionth of a billionth of a watt of power—yet careful error-correcting codes keep telemetry intact."},
+            {"topic": "Octopus RNA Editing", "detail": "Unlike mammals that rarely rewrite genetic instructions after transcription, coleoid octopuses and squids extensively recode their own RNA on the fly, letting their nervous systems adapt membrane proteins rapidly across shifting ocean temperatures."},
+            {"topic": "Earthenware Honey", "detail": "Archaeologists have opened three-thousand-year-old sealed honey jars that remained unspoiled because honey is naturally hygroscopic (pulling water out of bacteria), mildly acidic, and produces trace hydrogen peroxide enzymes."},
+        ],
+        [
+            {"topic": "Unbroken Tamil Type Continuity", "detail": "Across two millennia, Tamil shifted smoothly from Brahmi rock inscriptions to Chola copper plates, wooden letterpress blocks, and modern OpenType shaping engines while keeping the core vowel-consonant syllabic structure readable across eras."},
+            {"topic": "Botanical Berry Paradox", "detail": "In botany, a true berry develops from a single flower ovary with seeds embedded inside the flesh—making bananas, kiwis, and eggplants true berries, while strawberries and raspberries are aggregate accessory fruits whose seeds sit outside."},
+            {"topic": "Trees & Cloud Seed Rain", "detail": "Coastal forests release natural volatile compounds called terpenes alongside microscopic fungal spores that serve as cloud condensation nuclei, helping humid sea breezes condense into rain droplets over hills."},
+        ],
+    ],
+}
+
+
+def generate_news_briefs(rng, date_str, use_gemini=True):
+    # Fetch live inputs (RSS cached once per process; Wikimedia per issue date)
+    tn_rss = _fetch_rss_items("tn", "https://www.thehindu.com/news/national/tamil-nadu/feeder/default.rss", limit=8)
+    in_rss = _fetch_rss_items("india", "https://www.thehindu.com/news/national/feeder/default.rss", limit=8)
+    world_rss = _fetch_rss_items("world", "https://feeds.bbci.co.uk/news/world/rss.xml", limit=8)
+    tech_rss = _fetch_rss_items("tech", "https://feeds.bbci.co.uk/news/technology/rss.xml", limit=8)
+    ai_rss = _fetch_rss_items("ai", "https://techcrunch.com/category/artificial-intelligence/feed/", limit=8)
+    wiki = _fetch_wikipedia_featured(date_str)
+
+    if not world_rss and wiki["news"]:
+        world_rss = wiki["news"]
+
+    api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+    if use_gemini and api_key:
+        context_blob = json.dumps(
+            {
+                "date": date_str,
+                "tamilNaduHeadlines": tn_rss[:4],
+                "indiaHeadlines": in_rss[:4],
+                "internationalHeadlines": (world_rss or wiki["news"])[:4],
+                "techHeadlines": tech_rss[:4],
+                "aiHeadlines": ai_rss[:4],
+                "wikipediaOnThisDay": wiki["onthisday"][:4],
+                "wikipediaFeaturedArticle": wiki["tfa"],
+                "wikipediaDidYouKnow": wiki["dyk"][:3],
+            },
+            ensure_ascii=False,
+        )
+        prompt = (
+            f"You are senior editor of the MOCKPOET Daily Briefing & Almanac for {date_str}.\n"
+            "Using the real feed material below (and enriching facts cleanly where helpful), produce a deeply informative, self-contained daily digest so the reader learns everything in one place WITHOUT needing to click any external links.\n"
+            "Return STRICT valid JSON only matching this exact structure (NO markdown fences, ZERO URLs anywhere):\n"
+            "{\n"
+            '  "tamilNadu": [{"headline": "...", "detail": "2-3 informative sentences"}, ...3 items],\n'
+            '  "india": [{"headline": "...", "detail": "2-3 informative sentences"}, ...3 items],\n'
+            '  "international": [{"headline": "...", "detail": "2-3 informative sentences"}, ...3 items],\n'
+            '  "tech": [{"headline": "...", "detail": "2-3 informative sentences"}, ...3 items],\n'
+            '  "ai": [{"headline": "...", "detail": "2-3 informative sentences"}, ...3 items],\n'
+            '  "onThisDay": [{"year": "YYYY", "detail": "2 clear sentences explaining the event and impact"}, ...3 items],\n'
+            '  "articleOfTheDay": {\n'
+            '    "title": "Engaging Title",\n'
+            '    "subtitle": "Deep Read · Topic",\n'
+            '    "paragraphs": ["Rich paragraph 1 (3-4 sentences)", "Rich paragraph 2 (3-4 sentences)", "Rich paragraph 3 (3-4 sentences)"],\n'
+            '    "keyTakeaway": "Crisp 1-2 sentence synthesis"\n'
+            "  },\n"
+            '  "funFacts": [{"topic": "Short Topic", "detail": "2-3 sentences explaining the science/history"}, ...3 items]\n'
+            "}\n"
+            "CRITICAL RULE: ZERO URLs, domains, or links in any field.\n\n"
+            f"LIVE SOURCE MATERIAL:\n{context_blob}"
+        )
+        try:
+            from gist_sync_helper import generate_text_with_gemini
+
+            raw = generate_text_with_gemini(api_key, prompt, preferred_model=GEMINI_MODEL)
+            parsed = _extract_json_block(raw)
+            if isinstance(parsed, dict) and parsed.get("tamilNadu") and parsed.get("articleOfTheDay"):
+                clean = {}
+                for list_key in ("tamilNadu", "india", "international", "tech", "ai"):
+                    rows = parsed.get(list_key) or []
+                    clean[list_key] = [
+                        {
+                            "headline": _strip_links(it.get("headline") or ""),
+                            "detail": _strip_links(it.get("detail") or ""),
+                        }
+                        for it in rows[:4]
+                        if isinstance(it, dict) and (it.get("headline") or it.get("detail"))
+                    ]
+                clean["onThisDay"] = [
+                    {
+                        "year": _strip_links(it.get("year") or ""),
+                        "detail": _strip_links(it.get("detail") or ""),
+                    }
+                    for it in (parsed.get("onThisDay") or [])[:4]
+                    if isinstance(it, dict) and it.get("detail")
+                ]
+                aotd = parsed.get("articleOfTheDay") or {}
+                clean["articleOfTheDay"] = {
+                    "title": _strip_links(aotd.get("title") or "Article of the Day"),
+                    "subtitle": _strip_links(aotd.get("subtitle") or "Deep Read"),
+                    "paragraphs": [
+                        _strip_links(p)
+                        for p in (aotd.get("paragraphs") or [])[:4]
+                        if str(p).strip()
+                    ],
+                    "keyTakeaway": _strip_links(aotd.get("keyTakeaway") or ""),
+                }
+                clean["funFacts"] = [
+                    {
+                        "topic": _strip_links(it.get("topic") or "Did You Know"),
+                        "detail": _strip_links(it.get("detail") or ""),
+                    }
+                    for it in (parsed.get("funFacts") or [])[:4]
+                    if isinstance(it, dict) and it.get("detail")
+                ]
+                if clean["tamilNadu"] and clean["articleOfTheDay"]["paragraphs"]:
+                    return clean
+        except Exception as exc:
+            print(f"WARNING: Gemini enriched briefing failed ({exc}); building directly from live RSS + Wikipedia + deep bank.")
+
+    def sanitize_news_list(live_items, fallback_pools):
+        if live_items and len(live_items) >= 3:
+            picked = list(live_items[:3])
+            # Rotate deterministically if RSS has >3 items so older days vary cleanly too
+            if len(live_items) > 3:
+                start = rng.randrange(0, max(1, len(live_items) - 2))
+                picked = live_items[start : start + 3]
+            return [
+                {
+                    "headline": _strip_links(x.get("headline")),
+                    "detail": _strip_links(x.get("detail")),
+                }
+                for x in picked
+            ]
+        return [
+            {
+                "headline": _strip_links(x.get("headline")),
+                "detail": _strip_links(x.get("detail")),
+            }
+            for x in rng.choice(fallback_pools)
+        ]
+
+    on_this_day = (
+        wiki["onthisday"][:3]
+        if len(wiki["onthisday"]) >= 2
+        else rng.choice(RICH_FALLBACK_NEWS_BANK["onThisDay"])
+    )
+    article = wiki["tfa"] or dict(rng.choice(RICH_FALLBACK_NEWS_BANK["articleOfTheDay"]))
+    fun_facts = (
+        wiki["dyk"][:3]
+        if len(wiki["dyk"]) >= 3
+        else rng.choice(RICH_FALLBACK_NEWS_BANK["funFacts"])
+    )
+
+    return {
+        "tamilNadu": sanitize_news_list(tn_rss, RICH_FALLBACK_NEWS_BANK["tamilNadu"]),
+        "india": sanitize_news_list(in_rss, RICH_FALLBACK_NEWS_BANK["india"]),
+        "international": sanitize_news_list(world_rss, RICH_FALLBACK_NEWS_BANK["international"]),
+        "tech": sanitize_news_list(tech_rss, RICH_FALLBACK_NEWS_BANK["tech"]),
+        "ai": sanitize_news_list(ai_rss, RICH_FALLBACK_NEWS_BANK["ai"]),
+        "onThisDay": [
+            {"year": _strip_links(x.get("year")), "detail": _strip_links(x.get("detail"))}
+            for x in on_this_day
+        ],
+        "articleOfTheDay": {
+            "title": _strip_links(article.get("title")),
+            "subtitle": _strip_links(article.get("subtitle") or "Deep Read"),
+            "paragraphs": [_strip_links(p) for p in (article.get("paragraphs") or [])],
+            "keyTakeaway": _strip_links(article.get("keyTakeaway") or ""),
+        },
+        "funFacts": [
+            {"topic": _strip_links(x.get("topic")), "detail": _strip_links(x.get("detail"))}
+            for x in fun_facts
+        ],
+    }
+
+
+WORD_SEARCH_THEME_BANK = [
+    ["KURAL", "MONSOON", "LANTERN", "CHENNAI", "POETRY", "ARCHIVE", "RIVER", "INKWELL", "SONNET", "TAMIL"],
+    ["SOLSTICE", "HARBOR", "CHAPTER", "MADRAS", "STARLIGHT", "MARGIN", "LETTER", "GARDEN", "VERSE", "INDIA"],
+    ["CAUVERY", "PALIMPSEST", "BANYAN", "PRINTER", "TIMBER", "CANVAS", "FOLIO", "PROSE", "DUSK", "MYLAPORE"],
+    ["ANDHI", "NEITHAL", "VOYAGER", "QUARTZ", "CHRONICLE", "BELLS", "COURTYARD", "SAARAL", "PAPER", "READER"],
+    ["TYPEFACE", "HORIZON", "COMPASS", "RAIN", "ESSAY", "BALLAD", "THENDRAL", "TEMPLE", "STAGE", "INK"],
+]
+
+
+def build_daily_word_search_spec(date_str, words_obj, rng):
+    eng_word = re.sub(r"[^A-Za-z]", "", ((words_obj or {}).get("english") or {}).get("word") or "").upper()
+    tam_translit = re.sub(r"[^A-Za-z]", "", ((words_obj or {}).get("tamil") or {}).get("transliteration") or "").upper()
+    bank = list(rng.choice(WORD_SEARCH_THEME_BANK))
+    picked = []
+    seen = set()
+
+    for candidate in [eng_word, tam_translit, *bank]:
+        w = str(candidate or "").upper()
+        if 3 <= len(w) <= 11 and w not in seen:
+            seen.add(w)
+            picked.append(w)
+        if len(picked) >= 8:
+            break
+
+    return {
+        "date": date_str,
+        "theme": f"{eng_word or 'Daily'} & Literary Dispatch",
+        "words": picked,
+    }

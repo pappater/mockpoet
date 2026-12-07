@@ -129,9 +129,9 @@ def main():
     eng_word = ((issue.get("words") or {}).get("english") or {}).get("word", "")
     issue_num = issue.get("issueNumber", 1)
     date_label = issue.get("dateLabel", issue.get("date", ""))
-    subject = f"PAPPATER · Issue {issue_num} ({date_label})"
+    subject = f"MOCKPOET · Issue {issue_num} ({date_label})"
     if eng_word:
-        subject = f"PAPPATER · Issue {issue_num} · {eng_word}"
+        subject = f"MOCKPOET · Issue {issue_num} · {eng_word}"
 
     with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
         server.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
