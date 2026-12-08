@@ -17,6 +17,15 @@ const VARIANT_TO_SCENE = {
   waves: 'bayer_aperture',
 };
 
+function posMod(value, mod) {
+  return ((value % mod) + mod) % mod;
+}
+
+function safeArc(ctx, x, y, radius, startAngle, endAngle, counterclockwise = false) {
+  const r = Number.isFinite(radius) ? Math.max(0.1, radius) : 0.1;
+  ctx.arc(x, y, r, startAngle, endAngle, counterclockwise);
+}
+
 function drawOffscreenScene(ctx, scene, phase, mx, my, seedNum, printMode) {
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, BUFFER_W, BUFFER_H);
@@ -53,16 +62,16 @@ function drawOffscreenScene(ctx, scene, phase, mx, my, seedNum, printMode) {
       ctx.fillRect(18, -1, 8, 2);
 
       for (let i = 0; i < 3; i += 1) {
-        const radius = 6 + ((phase * 10 + i * 6) % 18);
+        const radius = 6 + posMod(phase * 10 + i * 6, 18);
         ctx.strokeStyle = `rgba(0,0,0,${Math.max(0.25, 1 - radius / 20)})`;
         ctx.lineWidth = 1.9;
         ctx.beginPath();
-        ctx.arc(0, -14, radius * 0.65, Math.PI * 1.15, Math.PI * 1.85);
+        safeArc(ctx, 0, -14, radius * 0.65, Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
       }
       ctx.fillStyle = '#000000';
       ctx.beginPath();
-      ctx.arc(0, -14, 3.2, 0, Math.PI * 2);
+      safeArc(ctx, 0, -14, 3.2, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
@@ -139,7 +148,7 @@ function drawOffscreenScene(ctx, scene, phase, mx, my, seedNum, printMode) {
       grad.addColorStop(1, '#000000');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(0, -4, 24, 0, Math.PI * 2);
+      safeArc(ctx, 0, -4, 24, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillRect(-10, 19, 20, 11);
 
@@ -149,7 +158,7 @@ function drawOffscreenScene(ctx, scene, phase, mx, my, seedNum, printMode) {
       radial.addColorStop(1, '#444444');
       ctx.fillStyle = radial;
       ctx.beginPath();
-      ctx.arc(0, -4, 17, 0, Math.PI * 2);
+      safeArc(ctx, 0, -4, 17, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.strokeStyle = '#000000';
@@ -165,17 +174,17 @@ function drawOffscreenScene(ctx, scene, phase, mx, my, seedNum, printMode) {
         const py = my !== 0 ? my * 1.9 : lookY;
         ctx.fillStyle = '#000000';
         ctx.beginPath();
-        ctx.arc(px, -4 + py, 3.6, 0, Math.PI * 2);
+        safeArc(ctx, px, -4 + py, 3.6, 0, Math.PI * 2);
         ctx.fill();
       }
 
       for (let i = 0; i < 2; i += 1) {
-        const arcR = 28 + ((phase * 8 + i * 5) % 10);
+        const arcR = 28 + posMod(phase * 8 + i * 5, 10);
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(0, -4, arcR, -0.55, 0.55);
-        ctx.arc(0, -4, arcR, Math.PI - 0.55, Math.PI + 0.55);
+        safeArc(ctx, 0, -4, arcR, -0.55, 0.55);
+        safeArc(ctx, 0, -4, arcR, Math.PI - 0.55, Math.PI + 0.55);
         ctx.stroke();
       }
       break;
@@ -229,7 +238,7 @@ function drawOffscreenScene(ctx, scene, phase, mx, my, seedNum, printMode) {
       ctx.fillRect(-5, -24, 10, 6);
       ctx.fillStyle = '#0D0D0D';
       ctx.beginPath();
-      ctx.arc(0, -27, 6, Math.PI, 0);
+      safeArc(ctx, 0, -27, 6, Math.PI, 0);
       ctx.fill();
 
       // Sea waves
@@ -261,11 +270,11 @@ function drawOffscreenScene(ctx, scene, phase, mx, my, seedNum, printMode) {
 
       // Glow rings
       for (let r = 0; r < 2; r += 1) {
-        const rad = 24 + Math.sin(phase * 1.6 + r * 1.5) * 3;
+        const rad = Math.max(2, 24 + Math.sin(phase * 1.6 + r * 1.5) * 3);
         ctx.strokeStyle = 'rgba(0,0,0,0.28)';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.arc(0, 2, rad, 0, Math.PI * 2);
+        safeArc(ctx, 0, 2, rad, 0, Math.PI * 2);
         ctx.stroke();
       }
 
@@ -331,7 +340,7 @@ function drawOffscreenScene(ctx, scene, phase, mx, my, seedNum, printMode) {
           const active = Math.floor(phase * 5 + seedNum) % 12 === r * 6 + c;
           ctx.fillStyle = active ? '#FFFFFF' : '#CFCFCF';
           ctx.beginPath();
-          ctx.arc(-22 + c * 8.8, 6 + r * 9 + (active ? 1.5 : 0), 2.8, 0, Math.PI * 2);
+          safeArc(ctx, -22 + c * 8.8, 6 + r * 9 + (active ? 1.5 : 0), 2.8, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -343,14 +352,14 @@ function drawOffscreenScene(ctx, scene, phase, mx, my, seedNum, printMode) {
       ctx.strokeStyle = '#0D0D0D';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(0, 0, 27, 0, Math.PI * 2);
+      safeArc(ctx, 0, 0, 27, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.save();
       ctx.rotate(phase * 0.45 + seedAngle * 6);
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      safeArc(ctx, 0, 0, 20, 0, Math.PI * 2);
       ctx.moveTo(-25, 0);
       ctx.lineTo(25, 0);
       ctx.moveTo(0, -25);
@@ -362,8 +371,8 @@ function drawOffscreenScene(ctx, scene, phase, mx, my, seedNum, printMode) {
       ctx.rotate(-phase * 0.75);
       ctx.fillStyle = '#181818';
       ctx.beginPath();
-      ctx.arc(0, -13, 3.2, 0, Math.PI * 2);
-      ctx.arc(0, 13, 2.4, 0, Math.PI * 2);
+      safeArc(ctx, 0, -13, 3.2, 0, Math.PI * 2);
+      safeArc(ctx, 0, 13, 2.4, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -372,7 +381,7 @@ function drawOffscreenScene(ctx, scene, phase, mx, my, seedNum, printMode) {
       coreGrad.addColorStop(1, '#121212');
       ctx.fillStyle = coreGrad;
       ctx.beginPath();
-      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      safeArc(ctx, 0, 0, 9, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
@@ -385,13 +394,13 @@ function drawOffscreenScene(ctx, scene, phase, mx, my, seedNum, printMode) {
       faceGrad.addColorStop(1, '#1A1A1A');
       ctx.fillStyle = faceGrad;
       ctx.beginPath();
-      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      safeArc(ctx, 0, 0, 26, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.strokeStyle = '#0A0A0A';
       ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      safeArc(ctx, 0, 0, 26, 0, Math.PI * 2);
       ctx.stroke();
 
       // Hands
@@ -540,8 +549,10 @@ export default function BitmapHalftone({
     const syncSize = () => {
       const rect = canvas.getBoundingClientRect?.();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const targetW = Math.max(width, Math.floor((rect?.width || width) * dpr));
-      const targetH = Math.max(height, Math.floor((rect?.height || height) * dpr));
+      const minW = Math.max(60, Number(width) || 0);
+      const minH = Math.max(60, Number(height) || 0);
+      const targetW = Math.max(minW, Math.floor((rect?.width || minW) * dpr));
+      const targetH = Math.max(minH, Math.floor((rect?.height || minH) * dpr));
       if (canvas.width !== targetW) canvas.width = targetW;
       if (canvas.height !== targetH) canvas.height = targetH;
     };
@@ -559,7 +570,8 @@ export default function BitmapHalftone({
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
-    let phase = (Number(seed) || 0) * 0.37;
+    const safeSeed = Math.abs(Number(seed) || 0);
+    let phase = safeSeed * 0.37;
     let lastTime = performance.now();
     let smoothX = 0;
     let smoothY = 0;
@@ -567,8 +579,8 @@ export default function BitmapHalftone({
     let isVisible = true;
 
     const renderFrame = (now) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
+      const dt = Math.max(0, Math.min((now - lastTime) / 1000, 0.05));
+      lastTime = Math.max(lastTime, now);
 
       if (animate && !prefersReducedMotion) {
         const rate = printMode === 'reverie' ? 0.6 : printMode === 'misprint' ? 1.28 : 1.0;
@@ -590,14 +602,14 @@ export default function BitmapHalftone({
         phase,
         smoothX,
         smoothY,
-        Number(seed) || 0,
+        safeSeed,
         printMode
       );
 
       const pixels = bufferCtx.getImageData(0, 0, BUFFER_W, BUFFER_H).data;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const viewW = canvas.width / dpr;
-      const viewH = canvas.height / dpr;
+      const viewW = Math.max(60, canvas.width / dpr);
+      const viewH = Math.max(60, canvas.height / dpr);
 
       ctx.save();
       ctx.scale(dpr, dpr);
@@ -605,7 +617,7 @@ export default function BitmapHalftone({
       ctx.fillRect(0, 0, viewW, viewH);
 
       const pad = Math.min(viewW, viewH) < 140 ? 6 : 16;
-      const cell = Math.min((viewW - pad) / BUFFER_W, (viewH - pad) / BUFFER_H);
+      const cell = Math.max(0.5, Math.min((viewW - pad) / BUFFER_W, (viewH - pad) / BUFFER_H));
       const originX = (viewW - BUFFER_W * cell) * 0.5;
       const originY = (viewH - BUFFER_H * cell) * 0.5;
       const boilTick = printMode === 'boil' ? Math.floor(phase * 12) : 0;
@@ -647,9 +659,9 @@ export default function BitmapHalftone({
             ctx.fillRect(px + (cell - thick) * 0.5, py + (cell - arm) * 0.5, thick, arm);
             ctx.fillRect(px + (cell - arm) * 0.5, py + (cell - thick) * 0.5, arm, thick);
           } else if (dithered > 0.28) {
-            const radius = cell * (0.2 + dithered * 0.34);
+            const radius = Math.max(0.3, cell * (0.2 + dithered * 0.34));
             ctx.beginPath();
-            ctx.arc(px + half, py + half, radius, 0, Math.PI * 2);
+            safeArc(ctx, px + half, py + half, radius, 0, Math.PI * 2);
             ctx.fill();
           } else {
             const micro = Math.max(1.0, cell * 0.22);

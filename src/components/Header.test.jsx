@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import Header from './Header';
@@ -93,5 +93,38 @@ describe('Header', () => {
       </BrowserRouter>
     );
     expect(screen.getByLabelText('Toggle chapter list')).toBeInTheDocument();
+  });
+
+  it('keeps Random read CTA accessible and syncs sticky header height variable', () => {
+    const onRandomRead = vi.fn();
+    render(
+      <BrowserRouter>
+        <Header showBack={true} onRandomRead={onRandomRead} />
+      </BrowserRouter>
+    );
+    const cta = screen.getByRole('button', { name: /Random read/i });
+    expect(cta).toBeInTheDocument();
+    fireEvent.click(cta);
+    expect(onRandomRead).toHaveBeenCalledTimes(1);
+    expect(document.documentElement.style.getPropertyValue('--header-height')).toMatch(/px$/);
+  });
+
+  it('toggles collapsible mobile menu drawer via Menu button without losing nav links', () => {
+    const { container } = render(
+      <BrowserRouter>
+        <Header showBack={true} onRandomRead={() => {}} />
+      </BrowserRouter>
+    );
+    const headerEl = container.querySelector('.floating-header');
+    const menuBtn = screen.getByRole('button', { name: 'Open navigation menu' });
+    expect(headerEl).not.toHaveClass('mobile-open');
+
+    fireEvent.click(menuBtn);
+    expect(headerEl).toHaveClass('mobile-open');
+    expect(screen.getByRole('button', { name: 'Close navigation menu' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByLabelText('Email Digest')).toBeInTheDocument();
+    expect(screen.getByLabelText('Word Search')).toBeInTheDocument();
+    expect(screen.getByLabelText('Daily Bitmaps')).toBeInTheDocument();
+    expect(screen.getByLabelText('Stray Ink')).toBeInTheDocument();
   });
 });

@@ -136,4 +136,65 @@ describe('ChapterContent', () => {
     expect(screen.getByRole('button', { name: 'ALICE' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'INSPECTOR' })).toBeInTheDocument();
   });
+
+  it('collapses secondary reader helper tools behind a mobile Tools toggle by default', () => {
+    const { container } = render(
+      <ChapterContent
+        novelKey="paper_lantern"
+        title="Chapter 1"
+        content="<p>Quiet reading prose.</p>"
+        loading={false}
+        error={null}
+        onRandomChapter={() => {}}
+      />
+    );
+    const drawer = container.querySelector('.studio-tools-drawer');
+    expect(drawer).toBeInTheDocument();
+    expect(drawer).not.toHaveClass('is-open');
+
+    const toggleBtn = screen.getByRole('button', { name: 'Show reader tools' });
+    fireEvent.click(toggleBtn);
+    expect(drawer).toHaveClass('is-open');
+    expect(screen.getByRole('button', { name: 'Hide reader tools' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('syncs top reading progress bar with window scroll even when main container is overflow visible', () => {
+    const origScrollHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight');
+    const origClientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
+    const origInnerHeight = window.innerHeight;
+    const origScrollY = window.scrollY;
+
+    Object.defineProperty(document.documentElement, 'scrollHeight', { value: 1800, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
+
+    const { container } = render(
+      <ChapterContent
+        novelKey="paper_lantern"
+        title="Chapter 1"
+        content="<p>Long chapter prose.</p>"
+        loading={false}
+        error={null}
+      />
+    );
+
+    const mainEl = container.querySelector('main.chapter-content');
+    Object.defineProperty(mainEl, 'scrollHeight', { value: 1200, configurable: true });
+    Object.defineProperty(mainEl, 'clientHeight', { value: 900, configurable: true });
+
+    const fillEl = container.querySelector('.reading-progress-fill');
+    expect(fillEl.style.width).toBe('0%');
+
+    Object.defineProperty(window, 'scrollY', { value: 500, configurable: true });
+    fireEvent.scroll(window);
+    expect(fillEl.style.width).toBe('50%');
+
+    Object.defineProperty(window, 'scrollY', { value: 1000, configurable: true });
+    fireEvent.scroll(window);
+    expect(fillEl.style.width).toBe('100%');
+
+    if (origScrollHeight) Object.defineProperty(HTMLElement.prototype, 'scrollHeight', origScrollHeight);
+    if (origClientHeight) Object.defineProperty(HTMLElement.prototype, 'clientHeight', origClientHeight);
+    Object.defineProperty(window, 'innerHeight', { value: origInnerHeight, configurable: true });
+    Object.defineProperty(window, 'scrollY', { value: origScrollY, configurable: true });
+  });
 });

@@ -12,7 +12,7 @@
   width: 100%;
   background: var(--reader-bg);
   color: var(--reader-fg);
-  padding: 43px 0 64px;
+  padding: 0 0 64px;
   position: relative;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -63,22 +63,26 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 2px;
-  background: transparent;
-  z-index: 1020;
+  height: 3px;
+  background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+  z-index: 1050;
   pointer-events: none;
 }
 
 .reading-progress-fill {
   height: 100%;
   background: var(--primary-color);
-  transition: width 0.14s linear;
+  transition: none;
+}
+
+.chapter-content.paged-active .reading-progress-fill {
+  transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Swiss Reader Studio Toolbar */
 .reader-studio-dock {
   position: sticky;
-  top: 43px;
+  top: var(--header-height, 43px);
   z-index: 120;
   margin: 0;
   background: color-mix(in srgb, var(--reader-bg) 96%, transparent);
@@ -115,6 +119,16 @@
 
 .studio-center-cluster {
   gap: 8px;
+}
+
+.studio-tools-drawer {
+  display: contents;
+}
+
+.studio-mobile-tools-btn {
+  display: none;
+  margin-left: auto;
+  border-color: var(--grid-ink);
 }
 
 .studio-btn,
@@ -948,12 +962,41 @@
 
 @media (max-width: 820px) {
   .reader-studio-dock {
-    top: 43px;
+    position: static;
+    top: auto;
     padding: 8px 14px;
+  }
+
+  .studio-dock-inner > .studio-cluster:first-child {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .studio-mobile-tools-btn {
+    display: inline-flex;
+  }
+
+  .studio-tools-drawer {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding-top: 10px;
+    margin-top: 6px;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .studio-tools-drawer.is-open {
+    display: flex;
   }
 
   .reader-polymer-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .reader-polymer-cell {
+    padding: 7px 12px;
   }
 
   .reader-polymer-cell:nth-child(2n) {

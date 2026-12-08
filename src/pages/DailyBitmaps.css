@@ -7,7 +7,7 @@
 .bitmaps-shell {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 43px 28px 56px;
+  padding: 0 28px 56px;
   border-left: 1px solid var(--grid-ink);
   border-right: 1px solid var(--grid-ink);
   min-height: 100vh;
@@ -457,7 +457,7 @@
   .bitmaps-shell {
     border-left: none;
     border-right: none;
-    padding: 43px 16px 36px;
+    padding: 0 16px 36px;
   }
 
   .bitmap-stage-canvas {

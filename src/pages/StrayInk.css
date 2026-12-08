@@ -2,7 +2,7 @@
   max-width: 1280px;
   margin: 0 auto;
   min-height: 100vh;
-  padding: 43px 0 64px;
+  padding: 0 0 64px;
   border-left: 1px solid var(--grid-ink);
   border-right: 1px solid var(--grid-ink);
   background: var(--bg-color);
@@ -381,7 +381,7 @@
   .stray-reader-page {
     border-left: none;
     border-right: none;
-    padding: 43px 0 48px;
+    padding: 0 0 48px;
   }
 
   .stray-swiss-masthead,

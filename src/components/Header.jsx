@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import './Header.css';
 
@@ -14,10 +14,43 @@ export default function Header({
   onRandomRead,
 }) {
   const location = useLocation();
+  const headerRef = useRef(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const clickCountRef = useRef(0);
   const clickTimerRef = useRef(null);
 
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el || typeof document === 'undefined') return undefined;
+
+    const syncHeight = () => {
+      const measured = Math.ceil(el.getBoundingClientRect?.().height || 43);
+      if (measured > 0) {
+        document.documentElement.style.setProperty('--header-height', `${measured}px`);
+      }
+    };
+
+    syncHeight();
+
+    let observer = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(syncHeight);
+      observer.observe(el);
+    }
+    window.addEventListener('resize', syncHeight);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', syncHeight);
+    };
+  }, [showBack, showMenu, mobileMenuOpen]);
+
   const handleBrandClick = () => {
+    setMobileMenuOpen(false);
     if (location.pathname !== '/' || !onEasterEggTrigger) return;
     clickCountRef.current += 1;
     clearTimeout(clickTimerRef.current);
@@ -32,7 +65,7 @@ export default function Header({
   };
 
   return (
-    <header className="floating-header">
+    <header ref={headerRef} className={`floating-header ${mobileMenuOpen ? 'mobile-open' : ''}`}>
       <div className="floating-header-inner">
         <div className="floating-header-left">
           <Link to="/" className="floating-title" onClick={handleBrandClick}>
@@ -42,7 +75,12 @@ export default function Header({
 
         <nav className="floating-header-nav" aria-label="Primary navigation">
           {showBack && (
-            <Link to="/" className="back-link" aria-label="Back to Home">
+            <Link
+              to="/"
+              className="back-link"
+              aria-label="Back to Home"
+              onClick={() => setMobileMenuOpen(false)}
+            >
               ← Library
             </Link>
           )}
@@ -52,6 +90,7 @@ export default function Header({
             aria-label="Email Digest"
             aria-current={isDigestPage ? 'page' : undefined}
             title="MOCKPOET Daily Email Digest & 30-day archive"
+            onClick={() => setMobileMenuOpen(false)}
           >
             Email Digest
           </Link>
@@ -61,6 +100,7 @@ export default function Header({
             aria-label="Word Search"
             aria-current={isWordSearchPage ? 'page' : undefined}
             title="Daily Word Search puzzles"
+            onClick={() => setMobileMenuOpen(false)}
           >
             Word Search
           </Link>
@@ -70,6 +110,7 @@ export default function Header({
             aria-label="Daily Bitmaps"
             aria-current={isBitmapsPage ? 'page' : undefined}
             title="Daily animated Bayer bitmap studies"
+            onClick={() => setMobileMenuOpen(false)}
           >
             Bitmaps
           </Link>
@@ -79,6 +120,7 @@ export default function Header({
             aria-label="Stray Ink"
             aria-current={isStrayInkPage ? 'page' : undefined}
             title="Stray Ink — poems as they arrive"
+            onClick={() => setMobileMenuOpen(false)}
           >
             Stray Ink
           </Link>
@@ -88,12 +130,24 @@ export default function Header({
           {onRandomRead && (
             <button
               type="button"
-              onClick={onRandomRead}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onRandomRead();
+              }}
               className="header-cta-btn"
             >
               Random read ↗
             </button>
           )}
+          <button
+            type="button"
+            className={`mobile-menu-toggle ${mobileMenuOpen ? 'active' : ''}`}
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          >
+            {mobileMenuOpen ? 'Close ×' : 'Menu ▾'}
+          </button>
           {showMenu && (
             <button
               type="button"

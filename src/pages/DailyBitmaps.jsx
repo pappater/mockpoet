@@ -51,14 +51,17 @@ export default function DailyBitmaps() {
 
   const activePlate = activeIndex >= 0 ? plates[activeIndex] : null;
 
+  const activeDate = activePlate?.date || '';
+  const defaultMode = activePlate?.printModeDefault || 'crisp';
+
   useEffect(() => {
-    if (activePlate) {
-      document.title = `Daily Bitmap #${activePlate.plateNumber} (${activePlate.date}) — mockpoet`;
-      setPrintMode(activePlate.printModeDefault || 'crisp');
+    if (activeDate) {
+      document.title = `Daily Bitmap #${activePlate.plateNumber} (${activeDate}) — mockpoet`;
+      setPrintMode(defaultMode);
     } else {
       document.title = 'Daily Bitmaps — mockpoet';
     }
-  }, [activePlate]);
+  }, [activeDate, defaultMode, activePlate?.plateNumber]);
 
   const categories = useMemo(() => {
     const uniq = Array.from(new Set(plates.map((p) => p.category)));

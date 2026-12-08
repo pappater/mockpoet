@@ -403,15 +403,21 @@ export default function Home({ user = null, onOpenSettings = null }) {
             </div>
 
             <div className="specimen-canvas-wrap">
-              <BitmapHalftone
-                scene={todayBitmap.sceneKey}
-                seed={todayBitmap.seed}
-                printMode={todayBitmap.printModeDefault}
-                width={420}
-                height={220}
-                className="specimen-bitmap-canvas"
-                ariaLabel={`${todayBitmap.title} — daily Bayer halftone animation`}
-              />
+              <Link
+                to={`/bitmaps/${todayBitmap.date}`}
+                className="specimen-canvas-link"
+                aria-label={`Open ${todayBitmap.title} in Daily Bitmaps Studio`}
+              >
+                <BitmapHalftone
+                  scene={todayBitmap.sceneKey}
+                  seed={todayBitmap.seed}
+                  printMode={todayBitmap.printModeDefault}
+                  width={420}
+                  height={220}
+                  className="specimen-bitmap-canvas"
+                  ariaLabel={`${todayBitmap.title} — daily Bayer halftone animation`}
+                />
+              </Link>
             </div>
 
             <div className="specimen-footer-numeral">

@@ -150,6 +150,7 @@ export default function ChapterContent({
   // Interactive studio UI state
   const [showAppearance, setShowAppearance] = useState(false);
   const [showNotesDrawer, setShowNotesDrawer] = useState(false);
+  const [showMobileTools, setShowMobileTools] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
   const [selectedBlockIndex, setSelectedBlockIndex] = useState(null);
   const [activeTtsBlock, setActiveTtsBlock] = useState(null);
@@ -212,26 +213,84 @@ export default function ChapterContent({
     }
 
     const el = contentRef.current;
-    const handleScroll = () => {
-      if (el && el.scrollHeight > el.clientHeight + 20) {
-        const pct = Math.min(100, Math.round((el.scrollTop / (el.scrollHeight - el.clientHeight)) * 100));
-        setScrollProgress(pct);
-      } else {
-        const doc = document.documentElement;
-        const max = doc.scrollHeight - window.innerHeight;
-        if (max > 20) {
-          setScrollProgress(Math.min(100, Math.round((window.scrollY / max) * 100)));
-        }
+
+    const updateProgress = () => {
+      if (!el) return;
+
+      const overflowY =
+        typeof window.getComputedStyle === 'function'
+          ? window.getComputedStyle(el)?.overflowY || ''
+          : '';
+      const isElScrollable =
+        (overflowY === 'auto' || overflowY === 'scroll') &&
+        el.scrollHeight > el.clientHeight + 4;
+
+      if (isElScrollable) {
+        const maxEl = Math.max(1, el.scrollHeight - el.clientHeight);
+        const pct = Math.min(100, Math.max(0, (el.scrollTop / maxEl) * 100));
+        const rounded = Number(pct.toFixed(1));
+        setScrollProgress((prev) => (prev === rounded ? prev : rounded));
+        return;
       }
+
+      const scrollRoot = document.scrollingElement || document.documentElement;
+      const scrollY =
+        window.scrollY ??
+        window.pageYOffset ??
+        scrollRoot?.scrollTop ??
+        document.body?.scrollTop ??
+        0;
+      const docMax = Math.max(0, (scrollRoot?.scrollHeight || 0) - window.innerHeight);
+
+      const rect = el.getBoundingClientRect?.();
+      const elBottom = rect && el.offsetHeight > 0 ? scrollY + rect.bottom : 0;
+      const elMax = elBottom > window.innerHeight ? elBottom - window.innerHeight : 0;
+      const effectiveMax = elMax > 4 ? Math.min(docMax || elMax, elMax) : docMax;
+
+      if (effectiveMax <= 4) {
+        const flatPct = scrollY > 0 ? 100 : 0;
+        setScrollProgress((prev) => (prev === flatPct ? prev : flatPct));
+        return;
+      }
+
+      const pct = Math.min(100, Math.max(0, (scrollY / effectiveMax) * 100));
+      const rounded = Number(pct.toFixed(1));
+      setScrollProgress((prev) => (prev === rounded ? prev : rounded));
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    if (el) el.addEventListener('scroll', handleScroll, { passive: true });
+    updateProgress();
+
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    document.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress, { passive: true });
+    if (el) el.addEventListener('scroll', updateProgress, { passive: true });
+
+    let resizeObserver = null;
+    if (typeof ResizeObserver !== 'undefined' && el) {
+      resizeObserver = new ResizeObserver(updateProgress);
+      resizeObserver.observe(el);
+      if (document.body) resizeObserver.observe(document.body);
+    }
+
     return () => {
-      window.removeEventListener('scroll', handleScroll);
-      if (el) el.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('scroll', updateProgress);
+      document.removeEventListener('scroll', updateProgress);
+      window.removeEventListener('resize', updateProgress);
+      if (el) el.removeEventListener('scroll', updateProgress);
+      resizeObserver?.disconnect();
     };
-  }, [content, isPaged, currentPage, pages.length]);
+  }, [
+    content,
+    loading,
+    isPaged,
+    currentPage,
+    pages.length,
+    prefs.fontSize,
+    prefs.lineHeight,
+    prefs.measure,
+    showMobileTools,
+    isFocusMode,
+  ]);
 
   // Keyboard navigation: handles page turns in Paged mode or chapter turns in Scroll mode
   useEffect(() => {
@@ -400,7 +459,7 @@ export default function ChapterContent({
 
   return (
     <main
-      className={`chapter-content paper-tone-${prefs.paperTone || 'auto'} ${isFocusMode ? 'zen-active' : ''}`}
+      className={`chapter-content paper-tone-${prefs.paperTone || 'auto'} ${isFocusMode ? 'zen-active' : ''} ${isPaged ? 'paged-active' : ''}`}
       ref={contentRef}
     >
       {/* Slim reading progress bar pinned cleanly at top */}
@@ -455,10 +514,21 @@ export default function ChapterContent({
                   →
                 </button>
               </div>
+
+              <button
+                type="button"
+                className={`studio-btn studio-mobile-tools-btn ${showMobileTools ? 'active' : ''}`}
+                onClick={() => setShowMobileTools((prev) => !prev)}
+                aria-expanded={showMobileTools}
+                aria-label={showMobileTools ? 'Hide reader tools' : 'Show reader tools'}
+              >
+                {showMobileTools ? 'Hide tools' : 'Tools ▾'}
+              </button>
             </div>
 
-            {/* Center cluster: Scroll vs Book Pages & Voice Listening */}
-            <div className="studio-cluster studio-center-cluster">
+            <div className={`studio-tools-drawer ${showMobileTools ? 'is-open' : ''}`}>
+              {/* Center cluster: Scroll vs Book Pages & Voice Listening */}
+              <div className="studio-cluster studio-center-cluster">
               {pages.length > 1 && (
                 <div className="read-mode-switch" role="group" aria-label="Reading layout mode">
                   <button
@@ -641,6 +711,7 @@ export default function ChapterContent({
                   {isFocusMode ? 'Exit Zen' : 'Zen'}
                 </button>
               )}
+            </div>
             </div>
           </div>
         </div>

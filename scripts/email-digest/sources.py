@@ -1405,6 +1405,108 @@ WORD_SEARCH_THEME_BANK = [
 ]
 
 
+WORD_SEARCH_DIRECTIONS = [
+    (0, 1),   # right
+    (1, 0),   # down
+    (1, 1),   # down-right
+    (-1, 1),  # up-right
+    (0, -1),  # left
+    (-1, 0),  # up
+    (1, -1),  # down-left
+    (-1, -1), # up-left
+]
+
+WORD_SEARCH_LETTER_POOL = "EEEEEEEEEEEEAAAAAAAARRRRRRTTTTTTIIIIIIOOOOOONNNNNNSSSSSSLLLLCCCUUDDMPGHBYFVWKZXJQ"
+
+
+def _ws_imul32(a, b):
+    return ((a & 0xFFFFFFFF) * (b & 0xFFFFFFFF)) & 0xFFFFFFFF
+
+
+def _make_ws_rng(seed_str):
+    h = 2166136261
+    for ch in str(seed_str):
+        h ^= ord(ch)
+        h = _ws_imul32(h, 16777619)
+
+    def next_float():
+        nonlocal h
+        h = (h + 0x6D2B79F5) & 0xFFFFFFFF
+        t = _ws_imul32(h ^ (h >> 15), 1 | h)
+        t = (t ^ ((t + _ws_imul32(t ^ (t >> 7), 61 | t)) & 0xFFFFFFFF)) & 0xFFFFFFFF
+        return ((t ^ (t >> 14)) & 0xFFFFFFFF) / 4294967296.0
+
+    return next_float
+
+
+def _can_place_ws_word(grid, word, row, col, dr, dc):
+    size = len(grid)
+    end_r = row + dr * (len(word) - 1)
+    end_c = col + dc * (len(word) - 1)
+    if end_r < 0 or end_r >= size or end_c < 0 or end_c >= size:
+        return False
+    for idx, ch in enumerate(word):
+        cur = grid[row + dr * idx][col + dc * idx]
+        if cur != "" and cur != ch:
+            return False
+    return True
+
+
+def build_word_search_puzzle(date_str, raw_words, grid_size=12):
+    seen = set()
+    words = []
+    for item in raw_words or []:
+        clean = re.sub(r"[^A-Za-z]", "", str(item or "")).upper()
+        if 3 <= len(clean) <= grid_size and clean not in seen:
+            seen.add(clean)
+            words.append(clean)
+        if len(words) >= 10:
+            break
+
+    rng_fn = _make_ws_rng(f"mockpoet-ws-{date_str}-{','.join(words)}")
+    grid = [["" for _ in range(grid_size)] for _ in range(grid_size)]
+    placed_words = set()
+    weighted_dirs = [(0, 1), (1, 0), (1, 1), (0, 1), (1, 0), *WORD_SEARCH_DIRECTIONS]
+
+    for word in sorted(words, key=len, reverse=True):
+        placed = False
+        for _ in range(220):
+            dr, dc = weighted_dirs[int(rng_fn() * len(weighted_dirs))]
+            row = int(rng_fn() * grid_size)
+            col = int(rng_fn() * grid_size)
+            if _can_place_ws_word(grid, word, row, col, dr, dc):
+                for idx, ch in enumerate(word):
+                    grid[row + dr * idx][col + dc * idx] = ch
+                placed_words.add(word)
+                placed = True
+                break
+        if not placed:
+            for r in range(grid_size):
+                if placed:
+                    break
+                for c in range(grid_size):
+                    if placed:
+                        break
+                    for dr, dc in WORD_SEARCH_DIRECTIONS:
+                        if _can_place_ws_word(grid, word, r, c, dr, dc):
+                            for idx, ch in enumerate(word):
+                                grid[r + dr * idx][c + dc * idx] = ch
+                            placed_words.add(word)
+                            placed = True
+                            break
+
+    for r in range(grid_size):
+        for c in range(grid_size):
+            if grid[r][c] == "":
+                grid[r][c] = WORD_SEARCH_LETTER_POOL[int(rng_fn() * len(WORD_SEARCH_LETTER_POOL))]
+
+    return {
+        "size": grid_size,
+        "grid": grid,
+        "words": [w for w in words if w in placed_words],
+    }
+
+
 def build_daily_word_search_spec(date_str, words_obj, rng):
     eng_word = re.sub(r"[^A-Za-z]", "", ((words_obj or {}).get("english") or {}).get("word") or "").upper()
     tam_translit = re.sub(r"[^A-Za-z]", "", ((words_obj or {}).get("tamil") or {}).get("transliteration") or "").upper()
@@ -1761,54 +1863,45 @@ def render_bayer_bitmap_email_html(bitmap_spec, site_url="https://pappater.githu
     scene_label = html_escape_safe((bitmap_spec or {}).get("sceneLabel") or "Bayer 4x4")
     bitmap_url = f"{base_url}/bitmaps/{date_str}" if date_str else f"{base_url}/bitmaps"
 
-    matrix = compute_bayer_bitmap_matrix(scene_key=scene_key, seed=seed, cols=44, rows=26)
-    rows_html = []
+    cols, rows = 36, 20
+    matrix = compute_bayer_bitmap_matrix(scene_key=scene_key, seed=seed, cols=cols, rows=rows)
+    spacer = '<tr style="height:0;line-height:0;font-size:0;">' + ('<td width="7"></td>' * cols) + "</tr>"
+    rows_html = [spacer]
     for row in matrix:
         cells = []
-        for bit in row:
+        idx = 0
+        while idx < cols:
+            bit = row[idx]
+            run_len = 1
+            while idx + run_len < cols and row[idx + run_len] == bit:
+                run_len += 1
             bg = "#0E0E0E" if bit else "#F4F4F0"
-            cells.append(f'<td width="6" height="6" style="background:{bg}; font-size:0; line-height:0;"></td>')
-        rows_html.append("<tr>" + "".join(cells) + "</tr>")
+            span_attr = f' colspan="{run_len}"' if run_len > 1 else ""
+            cells.append(f'<td{span_attr} bgcolor="{bg}"></td>')
+            idx += run_len
+        rows_html.append('<tr height="7">' + "".join(cells) + "</tr>")
 
     table_mosaic = (
-        '<table role="presentation" cellpadding="0" cellspacing="0" '
-        'style="border-collapse:collapse; border:1px solid #141414; margin:0 auto; background:#F4F4F0;">'
+        f'<table role="presentation" cellpadding="0" cellspacing="0" width="{cols * 7}" '
+        'style="border-collapse:collapse;border:1px solid #141414;margin:0 auto;background:#F4F4F0;table-layout:fixed;">'
         + "".join(rows_html)
         + "</table>"
     )
 
-    return f"""
-    <tr>
-      <td style="padding:0; border-bottom:1px solid #141414; background:#FAFAF7;">
-        <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
-          <tr>
-            <td width="54%" valign="middle" style="padding:18px; border-right:1px solid #141414; background:#F4F4F0; text-align:center;">
-              <p style="margin:0 0 10px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:#70706B;">
-                PLATE #{plate_num:02d} &middot; {date_str} &middot; {scene_label}
-              </p>
-              {table_mosaic}
-            </td>
-            <td width="46%" valign="top" style="padding:20px 22px; background:#FAFAF7;">
-              <p style="margin:0 0 6px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:#70706B;">
-                DAILY BAYER BITMAP
-              </p>
-              <p style="margin:0 0 8px; font-family:'Archivo', -apple-system, BlinkMacSystemFont, sans-serif; font-size:18px; font-weight:700; line-height:1.18; letter-spacing:-0.02em; color:#0E0E0E;">
-                {title}
-              </p>
-              <p style="margin:0 0 16px; font-family:Georgia, 'Times New Roman', serif; font-size:13.5px; line-height:1.58; color:#4D4D49;">
-                {caption}
-              </p>
-              <p style="margin:0;">
-                <a href="{bitmap_url}" style="font-family:'IBM Plex Mono', Consolas, monospace; font-size:11px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:#0E0E0E; text-decoration:underline;">
-                  Animate live bitmap &rarr;
-                </a>
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-    """
+    return (
+        '<tr><td style="padding:0;border-bottom:1px solid #141414;background:#FAFAF7;">'
+        '<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>'
+        '<td width="54%" valign="middle" style="padding:16px;border-right:1px solid #141414;background:#F4F4F0;text-align:center;">'
+        f'<p style="margin:0 0 10px;font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#70706B;">'
+        f'PLATE #{plate_num:02d} &middot; {date_str} &middot; {scene_label}</p>'
+        f'{table_mosaic}</td>'
+        '<td width="46%" valign="top" style="padding:20px 22px;background:#FAFAF7;">'
+        '<p style="margin:0 0 6px;font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:10px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#70706B;">DAILY BAYER BITMAP</p>'
+        f'<p style="margin:0 0 8px;font-family:\'Archivo\',-apple-system,BlinkMacSystemFont,sans-serif;font-size:18px;font-weight:700;line-height:1.18;letter-spacing:-0.02em;color:#0E0E0E;">{title}</p>'
+        f'<p style="margin:0 0 16px;font-family:Georgia,\'Times New Roman\',serif;font-size:13.5px;line-height:1.58;color:#4D4D49;">{caption}</p>'
+        f'<p style="margin:0;"><a href="{bitmap_url}" style="font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#0E0E0E;text-decoration:underline;">Animate live bitmap &rarr;</a></p>'
+        '</td></tr></table></td></tr>'
+    )
 
 
 def html_escape_safe(value):

@@ -1,8 +1,7 @@
 .floating-header {
-  position: fixed;
+  position: sticky;
   top: 0;
-  left: 0;
-  right: 0;
+  width: 100%;
   z-index: 1000;
   background: var(--bg-color);
   border-bottom: 1px solid var(--grid-ink);
@@ -128,6 +127,27 @@ body.reader-zen-mode .floating-header {
   color: var(--primary-color);
 }
 
+.mobile-menu-toggle {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 10px 14px;
+  border-radius: 0;
+  border-left: 1px solid var(--grid-ink);
+  background: transparent;
+  color: var(--primary-color);
+  white-space: nowrap;
+  align-items: center;
+}
+
+.mobile-menu-toggle.active {
+  background: var(--primary-color);
+  color: var(--bg-color);
+}
+
 .hamburger-menu {
   display: none;
   flex-direction: column;
@@ -153,35 +173,86 @@ body.reader-zen-mode .floating-header {
 }
 
 @media (max-width: 820px) {
+  .floating-header {
+    position: static;
+  }
+
   .floating-header-inner {
+    flex-wrap: wrap;
     border-left: none;
     border-right: none;
   }
 
   .floating-header-left {
+    flex: 1 1 auto;
     padding: 10px 14px;
+    border-right: none;
   }
 
   .floating-title {
     font-size: 1.05rem;
   }
 
-  .floating-header-nav {
-    gap: 14px;
-    padding: 0 14px;
+  .floating-header-actions {
+    order: 2;
+    margin-left: auto;
   }
 
-  .back-link,
-  .digest-nav-trigger,
-  .stray-wire-trigger {
-    font-size: 0.7rem;
+  .mobile-menu-toggle {
+    display: inline-flex;
   }
 
   .header-cta-btn {
     display: none;
   }
 
+  .floating-header.mobile-open .floating-header-actions {
+    display: contents;
+  }
+
+  .floating-header.mobile-open .header-cta-btn {
+    order: 4;
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    padding: 11px 14px;
+    border-left: none;
+    border-top: 1px solid var(--grid-ink);
+    font-size: 0.72rem;
+  }
+
+  .floating-header-nav {
+    display: none;
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 6px 16px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--grid-ink);
+    background: var(--surface-elevated);
+  }
+
+  .floating-header.mobile-open .floating-header-nav {
+    display: flex;
+  }
+
+  .back-link {
+    margin-right: 4px;
+  }
+
+  .back-link,
+  .digest-nav-trigger,
+  .stray-wire-trigger {
+    font-size: 0.72rem;
+    padding: 6px 0;
+    min-height: 30px;
+  }
+
   .hamburger-menu {
     display: flex;
+    height: auto;
   }
 }

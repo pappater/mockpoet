@@ -8,7 +8,7 @@
 .ws-page-shell {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 43px 0 56px;
+  padding: 0 0 56px;
   border-left: 1px solid var(--grid-ink);
   border-right: 1px solid var(--grid-ink);
   min-height: 100vh;
@@ -372,7 +372,7 @@
   .ws-page-shell {
     border-left: none;
     border-right: none;
-    padding: 43px 0 40px;
+    padding: 0 0 40px;
   }
 
   .ws-page-header,

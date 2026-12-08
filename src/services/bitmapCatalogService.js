@@ -201,7 +201,7 @@ function hashSeed(str) {
     h ^= str.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
-  return h % 10000;
+  return (h >>> 0) % 10000;
 }
 
 export function getTodayUtcDateStr(now = new Date()) {

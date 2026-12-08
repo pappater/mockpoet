@@ -3,12 +3,13 @@
 Renders the MOCKPOET Daily Digest issue as both:
   1. Table-based responsive HTML email faithful to the attached 3-page PDF layout.
   2. Clean plain-text fallback.
-Includes MOCKPOET masthead, Website of the Day (without "for more ..."),
-link-free Daily Desk (Tamil Nadu, India, International, Tech, AI, History/On This Day,
-Article of the Day, Fun Facts), and "view all archive on mockpoet" footer link.
+Includes MOCKPOET masthead, Daily Bayer Bitmap, Words of the Day, 4 Dispatches,
+Thirukkural, Website of the Day, 2x2 Grid, and a concise non-clipped Almanac
+(Article of the Day, History / On This Day, Curiosity / Fun Facts, Daily Word Search).
 """
 
 import html
+import random
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -17,7 +18,12 @@ _SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
-from sources import build_daily_bitmap_spec, render_bayer_bitmap_email_html  # noqa: E402
+from sources import (  # noqa: E402
+    build_daily_bitmap_spec,
+    build_daily_word_search_spec,
+    build_word_search_puzzle,
+    render_bayer_bitmap_email_html,
+)
 
 
 def _e(value):
@@ -31,16 +37,172 @@ def _u(value, fallback="#"):
     return html.escape(v, quote=True)
 
 
-NEWS_FIELD_LABELS = [
-    ("tamilNadu", "Tamil Nadu"),
-    ("india", "India"),
-    ("international", "International"),
-    ("tech", "Tech"),
-    ("ai", "AI"),
-    ("onThisDay", "History · On This Day"),
+EMAIL_ALMANAC_LABELS = [
     ("articleOfTheDay", "Article of the Day"),
+    ("onThisDay", "History · On This Day"),
     ("funFacts", "Fun Facts"),
 ]
+
+# Gmail clips HTML messages strictly at 102,400 bytes (~102 KB).
+MAX_GMAIL_SAFE_BYTES = 75000
+
+
+def _build_email_almanac_html(issue, base_url, issue_date, max_article_paras=3):
+    news_briefs = issue.get("newsBriefs") or {}
+    beat_blocks = []
+
+    aotd_val = news_briefs.get("articleOfTheDay")
+    if aotd_val:
+        if isinstance(aotd_val, str):
+            aotd_html = (
+                f'<p style="margin:0;font-size:13.5px;line-height:1.62;color:#181818;font-family:Georgia,\'Times New Roman\',serif;">'
+                f"{_e(aotd_val)}</p>"
+            )
+        elif isinstance(aotd_val, dict):
+            a_title = _e(aotd_val.get("title") or "")
+            a_sub = _e(aotd_val.get("subtitle") or "")
+            raw_paras = [p for p in (aotd_val.get("paragraphs") or []) if str(p).strip()]
+            a_paras = raw_paras[:max_article_paras]
+            a_take = _e(aotd_val.get("keyTakeaway") or "")
+            para_html = "".join(
+                f'<p style="margin:0 0 10px;font-size:13.5px;line-height:1.64;color:#181818;font-family:Georgia,\'Times New Roman\',serif;">{_e(p)}</p>'
+                for p in a_paras
+            )
+            if len(raw_paras) > max_article_paras:
+                digest_url = _u(f"{base_url}/digest/{issue_date}" if issue_date else f"{base_url}/digest", base_url)
+                para_html += (
+                    f'<p style="margin:0 0 10px;font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:11px;">'
+                    f'<a href="{digest_url}" style="color:#0E0E0E;text-decoration:underline;">Read full essay &amp; daily desk &rarr;</a></p>'
+                )
+            takeaway_html = (
+                '<div style="margin-top:10px;padding:10px 12px;background:#F4F4F0;border:1px solid #141414;">'
+                '<p style="margin:0 0 2px;font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:10px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#0E0E0E;">KEY TAKEAWAY</p>'
+                f'<p style="margin:0;font-size:12.5px;line-height:1.55;color:#181818;">{a_take}</p></div>'
+                if a_take
+                else ""
+            )
+            aotd_html = (
+                (f'<p style="margin:0 0 4px;font-size:17px;font-weight:700;line-height:1.28;color:#0E0E0E;font-family:Georgia,\'Times New Roman\',serif;">{a_title}</p>' if a_title else "")
+                + (f'<p style="margin:0 0 10px;font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:11px;color:#70706B;">{a_sub}</p>' if a_sub else "")
+                + para_html
+                + takeaway_html
+            )
+        else:
+            aotd_html = ""
+
+        if aotd_html:
+            beat_blocks.append(
+                '<tr><td style="padding:14px 0;border-bottom:1px solid #D2D2CA;">'
+                '<p style="margin:0 0 8px;font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:10.5px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#0E0E0E;">ARTICLE OF THE DAY</p>'
+                f"{aotd_html}</td></tr>"
+            )
+
+    on_this_day_val = news_briefs.get("onThisDay")
+    if on_this_day_val:
+        if isinstance(on_this_day_val, str):
+            otd_html = f'<p style="margin:0;font-size:13px;line-height:1.6;color:#181818;">{_e(on_this_day_val)}</p>'
+        elif isinstance(on_this_day_val, list):
+            otd_rows = []
+            picked_otd = on_this_day_val[:3]
+            for idx, entry in enumerate(picked_otd):
+                if isinstance(entry, dict):
+                    yr = _e(entry.get("year") or "")
+                    dt = _e(entry.get("detail") or "")
+                    if not dt:
+                        continue
+                    mb = "8px" if idx < len(picked_otd) - 1 else "0"
+                    yr_prefix = f'<strong style="font-family:\'IBM Plex Mono\',Consolas,monospace;color:#0E0E0E;margin-right:6px;">{yr}</strong> &mdash; ' if yr else ""
+                    otd_rows.append(
+                        f'<p style="margin:0 0 {mb};font-size:13px;line-height:1.58;color:#181818;">{yr_prefix}{dt}</p>'
+                    )
+            otd_html = "".join(otd_rows)
+        else:
+            otd_html = ""
+        if otd_html:
+            beat_blocks.append(
+                '<tr><td style="padding:14px 0;border-bottom:1px solid #D2D2CA;">'
+                '<p style="margin:0 0 8px;font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:10.5px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#0E0E0E;">HISTORY &middot; ON THIS DAY</p>'
+                f"{otd_html}</td></tr>"
+            )
+
+    fun_val = news_briefs.get("funFacts")
+    if fun_val:
+        if isinstance(fun_val, str):
+            ff_html = f'<p style="margin:0;font-size:13px;line-height:1.6;color:#181818;">{_e(fun_val)}</p>'
+        elif isinstance(fun_val, list):
+            ff_parts = []
+            picked_ff = fun_val[:2]
+            for idx, entry in enumerate(picked_ff):
+                if isinstance(entry, dict):
+                    tp = _e(entry.get("topic") or "")
+                    dt = _e(entry.get("detail") or "")
+                    if not dt:
+                        continue
+                    mb = "8px" if idx < len(picked_ff) - 1 else "0"
+                    prefix = f'<strong style="color:#0E0E0E;">{tp}:</strong> ' if tp else ""
+                    ff_parts.append(
+                        f'<p style="margin:0 0 {mb};font-size:13px;line-height:1.58;color:#181818;">{prefix}{dt}</p>'
+                    )
+            ff_html = "".join(ff_parts)
+        else:
+            ff_html = ""
+        if ff_html:
+            beat_blocks.append(
+                '<tr><td style="padding:14px 0;border-bottom:1px solid #D2D2CA;">'
+                '<p style="margin:0 0 8px;font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:10.5px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#0E0E0E;">CURIOSITY &middot; FUN FACTS</p>'
+                f"{ff_html}</td></tr>"
+            )
+
+    word_search = issue.get("wordSearch") or {}
+    if not (word_search.get("words") or []):
+        fallback_rng = random.Random(f"ws-fallback-{issue_date}")
+        word_search = build_daily_word_search_spec(issue_date or "2026-12-08", issue.get("words") or {}, fallback_rng)
+    ws_words = [str(w).strip().upper() for w in (word_search.get("words") or [])[:8] if str(w).strip()]
+    if ws_words:
+        puzzle = build_word_search_puzzle(issue_date or word_search.get("date") or "", ws_words, grid_size=12)
+        grid = puzzle["grid"]
+        placed_words = puzzle["words"] or ws_words
+        ws_url = _u(f"{base_url}/word-search/{issue_date}" if issue_date else f"{base_url}/word-search", base_url)
+        ws_theme = _e(word_search.get("theme") or "Daily Literary Puzzle")
+
+        grid_rows = []
+        for row_letters in grid:
+            cells = "".join(
+                f'<td width="23" height="23" align="center">{_e(ch)}</td>'
+                for ch in row_letters
+            )
+            grid_rows.append(f"<tr>{cells}</tr>")
+        grid_table = (
+            '<table class="ws-g" role="presentation" border="1" bordercolor="#D2D2CA" cellpadding="0" cellspacing="0" '
+            'style="border-collapse:collapse;border:1px solid #141414;background:#FAFAF7;margin:0 auto 12px;'
+            'font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:12px;font-weight:700;color:#0E0E0E;">'
+            + "".join(grid_rows)
+            + "</table>"
+        )
+        word_badges = " &middot; ".join(
+            f'<span style="font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:11.5px;font-weight:600;color:#0E0E0E;">{idx + 1:02d}. {_e(w)}</span>'
+            for idx, w in enumerate(placed_words)
+        )
+        beat_blocks.append(
+            '<tr><td style="padding:16px 0 4px;">'
+            '<p style="margin:0 0 4px;font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:10.5px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#0E0E0E;">DAILY WORD SEARCH &middot; 12&times;12 PUZZLE</p>'
+            f'<p style="margin:0 0 12px;font-size:12.5px;line-height:1.5;color:#4D4D49;"><strong>{ws_theme}</strong> &mdash; Find all {len(placed_words)} words hidden across, down, or diagonally.</p>'
+            f"{grid_table}"
+            f'<p style="margin:0 0 10px;text-align:center;line-height:1.8;">{word_badges}</p>'
+            f'<p style="margin:0;text-align:center;"><a href="{ws_url}" style="font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:11px;font-weight:600;color:#0E0E0E;text-decoration:underline;">Solve interactively &amp; save streak on mockpoet &rarr;</a></p>'
+            "</td></tr>"
+        )
+
+    if not beat_blocks:
+        return ""
+
+    return (
+        '<tr><td style="padding:20px 24px 24px;border-bottom:1px solid #141414;background:#FAFAF7;">'
+        '<p style="margin:0 0 8px;font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:11px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#0E0E0E;">DAILY ALMANAC &amp; FEATURED READ</p>'
+        '<table role="presentation" cellpadding="0" cellspacing="0" width="100%">'
+        + "".join(beat_blocks)
+        + "</table></td></tr>"
+    )
 
 
 def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet/"):
@@ -154,186 +316,6 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
     qt = issue.get("quote") or {}
     ll = issue.get("latlong") or {}
 
-    news_briefs = issue.get("newsBriefs") or {}
-    beat_blocks = []
-    for key, label in (
-        ("tamilNadu", "Tamil Nadu"),
-        ("india", "India"),
-        ("international", "International"),
-        ("tech", "Tech"),
-        ("ai", "AI"),
-    ):
-        val = news_briefs.get(key)
-        if not val:
-            continue
-        if isinstance(val, str):
-            items_html = f'<p style="margin:0; font-size:13px; line-height:1.6; color:#27272A;">{_e(val)}</p>'
-        elif isinstance(val, list):
-            story_parts = []
-            for idx, entry in enumerate(val):
-                if isinstance(entry, dict):
-                    hl = _e(entry.get("headline") or "")
-                    dt = _e(entry.get("detail") or "")
-                    if not (hl or dt):
-                        continue
-                    margin_bottom = "10px" if idx < len(val) - 1 else "0"
-                    story_parts.append(
-                        f'<div style="margin:0 0 {margin_bottom};">'
-                        + (f'<p style="margin:0 0 2px; font-size:13px; font-weight:700; line-height:1.45; color:#111113;">{hl}</p>' if hl else "")
-                        + (f'<p style="margin:0; font-size:13px; line-height:1.58; color:#27272A;">{dt}</p>' if dt else "")
-                        + "</div>"
-                    )
-                elif isinstance(entry, str) and entry.strip():
-                    story_parts.append(
-                        f'<p style="margin:0 0 8px; font-size:13px; line-height:1.58; color:#27272A;">{_e(entry)}</p>'
-                    )
-            items_html = "".join(story_parts)
-        else:
-            items_html = ""
-
-        if items_html:
-            beat_blocks.append(
-                f"""
-                <tr>
-                  <td style="padding:12px 0; border-bottom:1px solid #E4E4E7;">
-                    <p style="margin:0 0 8px; font-size:10.5px; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; color:#111113;">
-                      {_e(label)}
-                    </p>
-                    {items_html}
-                  </td>
-                </tr>
-                """
-            )
-
-    on_this_day_val = news_briefs.get("onThisDay")
-    if on_this_day_val:
-        if isinstance(on_this_day_val, str):
-            otd_html = f'<p style="margin:0; font-size:13px; line-height:1.6; color:#27272A;">{_e(on_this_day_val)}</p>'
-        elif isinstance(on_this_day_val, list):
-            otd_rows = []
-            for idx, entry in enumerate(on_this_day_val):
-                if isinstance(entry, dict):
-                    yr = _e(entry.get("year") or "")
-                    dt = _e(entry.get("detail") or "")
-                    if not dt:
-                        continue
-                    mb = "8px" if idx < len(on_this_day_val) - 1 else "0"
-                    yr_prefix = f'<strong style="font-family:monospace; color:#111113; margin-right:6px;">{yr}</strong> &mdash; ' if yr else ""
-                    otd_rows.append(
-                        f'<p style="margin:0 0 {mb}; font-size:13px; line-height:1.58; color:#27272A;">{yr_prefix}{dt}</p>'
-                    )
-            otd_html = "".join(otd_rows)
-        else:
-            otd_html = ""
-        if otd_html:
-            beat_blocks.append(
-                f"""
-                <tr>
-                  <td style="padding:12px 0; border-bottom:1px solid #E4E4E7;">
-                    <p style="margin:0 0 8px; font-size:10.5px; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; color:#111113;">
-                      HISTORY &middot; ON THIS DAY
-                    </p>
-                    {otd_html}
-                  </td>
-                </tr>
-                """
-            )
-
-    aotd_val = news_briefs.get("articleOfTheDay")
-    if aotd_val:
-        if isinstance(aotd_val, str):
-            aotd_html = f'<p style="margin:0; font-size:13.5px; line-height:1.65; color:#27272A; font-family:Georgia, \'Times New Roman\', serif;">{_e(aotd_val)}</p>'
-        elif isinstance(aotd_val, dict):
-            a_title = _e(aotd_val.get("title") or "")
-            a_sub = _e(aotd_val.get("subtitle") or "")
-            a_paras = [p for p in (aotd_val.get("paragraphs") or []) if str(p).strip()]
-            a_take = _e(aotd_val.get("keyTakeaway") or "")
-            para_html = "".join(
-                f'<p style="margin:0 0 10px; font-size:13.5px; line-height:1.68; color:#27272A; font-family:Georgia, \'Times New Roman\', serif;">{_e(p)}</p>'
-                for p in a_paras
-            )
-            takeaway_html = (
-                f'<div style="margin-top:10px; padding:10px 12px; background:#F4F4F0; border:1px solid #D4D4D8;">'
-                f'<p style="margin:0 0 2px; font-size:10px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#111113;">KEY TAKEAWAY</p>'
-                f'<p style="margin:0; font-size:12.5px; line-height:1.55; color:#27272A;">{a_take}</p>'
-                f"</div>"
-                if a_take
-                else ""
-            )
-            aotd_html = (
-                (f'<p style="margin:0 0 4px; font-size:17px; font-weight:700; line-height:1.3; color:#111113; font-family:Georgia, \'Times New Roman\', serif;">{a_title}</p>' if a_title else "")
-                + (f'<p style="margin:0 0 10px; font-size:11.5px; color:#52525B;">{a_sub}</p>' if a_sub else "")
-                + para_html
-                + takeaway_html
-            )
-        else:
-            aotd_html = ""
-        if aotd_html:
-            beat_blocks.append(
-                f"""
-                <tr>
-                  <td style="padding:14px 0; border-bottom:1px solid #E4E4E7;">
-                    <p style="margin:0 0 8px; font-size:10.5px; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; color:#111113;">
-                      ARTICLE OF THE DAY
-                    </p>
-                    {aotd_html}
-                  </td>
-                </tr>
-                """
-            )
-
-    fun_val = news_briefs.get("funFacts")
-    if fun_val:
-        if isinstance(fun_val, str):
-            ff_html = f'<p style="margin:0; font-size:13px; line-height:1.6; color:#27272A;">{_e(fun_val)}</p>'
-        elif isinstance(fun_val, list):
-            ff_parts = []
-            for idx, entry in enumerate(fun_val):
-                if isinstance(entry, dict):
-                    tp = _e(entry.get("topic") or "")
-                    dt = _e(entry.get("detail") or "")
-                    if not dt:
-                        continue
-                    mb = "8px" if idx < len(fun_val) - 1 else "0"
-                    prefix = f'<strong style="color:#111113;">{tp}:</strong> ' if tp else ""
-                    ff_parts.append(
-                        f'<p style="margin:0 0 {mb}; font-size:13px; line-height:1.58; color:#27272A;">{prefix}{dt}</p>'
-                    )
-            ff_html = "".join(ff_parts)
-        else:
-            ff_html = ""
-        if ff_html:
-            beat_blocks.append(
-                f"""
-                <tr>
-                  <td style="padding:12px 0 4px;">
-                    <p style="margin:0 0 8px; font-size:10.5px; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; color:#111113;">
-                      FUN FACTS
-                    </p>
-                    {ff_html}
-                  </td>
-                </tr>
-                """
-            )
-
-    news_section_html = ""
-    if beat_blocks:
-        news_section_html = f"""
-    <!-- 7B. ALL-IN-ONE LINK-FREE BRIEFING DESK -->
-    <tr>
-      <td style="padding:6px 24px 26px;">
-        <div style="border-top:2px solid #141416; padding-top:16px;">
-          <p style="margin:0 0 10px; font-size:11px; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:#111113;">
-            DAILY BRIEFING &amp; ALMANAC (READ IN FULL &middot; NO LINKS)
-          </p>
-          <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
-            {"".join(beat_blocks)}
-          </table>
-        </div>
-      </td>
-    </tr>
-        """
-
     ps = issue.get("posterShowcase") or {}
     movie_poster = ps.get("moviePoster") or hero_left
     album_cover = ps.get("albumCover") or hero_right
@@ -344,8 +326,14 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
     )
     bitmap_row_html = render_bayer_bitmap_email_html(bitmap_spec, site_url=base_url)
 
-    return f"""<!doctype html>
+    def render_document(almanac_html):
+        raw_doc = f"""<!doctype html>
 <html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>.ws-g td{{width:23px;height:23px;border:1px solid #D2D2CA;text-align:center;vertical-align:middle;font-family:'IBM Plex Mono',Consolas,monospace;font-size:12px;font-weight:700;color:#0E0E0E;padding:0;line-height:23px;}}</style>
+</head>
 <body style="margin:0; padding:24px 10px; background:#F4F4F0; color:#181818; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:640px; margin:0 auto; background:#FAFAF7; border:1px solid #141414;">
     <!-- 0. SWISS ARCHIVE SPEC BAR -->
@@ -530,7 +518,7 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
       </td>
     </tr>
 
-    {news_section_html}
+    {almanac_html}
 
     <!-- 8. INVERTED FOOTER SHOWCASE: MOVIE POSTER & ALBUM COVER (SHARP 0PX CORNERS) -->
     <tr>
@@ -571,6 +559,18 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
   </table>
 </body>
 </html>"""
+        return "\n".join(
+            line.lstrip()
+            for line in raw_doc.splitlines()
+            if line.strip() and not line.lstrip().startswith("<!--")
+        )
+
+    almanac_html = _build_email_almanac_html(issue, base_url, issue_date, max_article_paras=3)
+    html_out = render_document(almanac_html)
+    if len(html_out.encode("utf-8")) > MAX_GMAIL_SAFE_BYTES:
+        almanac_html = _build_email_almanac_html(issue, base_url, issue_date, max_article_paras=1)
+        html_out = render_document(almanac_html)
+    return html_out
 
 
 def build_digest_email_plain(issue, site_url="https://pappater.github.io/mockpoet/"):
@@ -622,8 +622,8 @@ def build_digest_email_plain(issue, site_url="https://pappater.github.io/mockpoe
         ]
     )
     if news_briefs:
-        lines.extend(["", "DAILY BRIEFING & ALMANAC (READ IN FULL · NO LINKS):"])
-        for key, label in NEWS_FIELD_LABELS:
+        lines.extend(["", "DAILY ALMANAC & FEATURED READ:"])
+        for key, label in EMAIL_ALMANAC_LABELS:
             val = news_briefs.get(key)
             if not val:
                 continue
@@ -636,12 +636,13 @@ def build_digest_email_plain(issue, site_url="https://pappater.github.io/mockpoe
                     lines.append(val["title"])
                 if val.get("subtitle"):
                     lines.append(val["subtitle"])
-                for para in val.get("paragraphs") or []:
+                for para in (val.get("paragraphs") or [])[:3]:
                     lines.append(str(para))
                 if val.get("keyTakeaway"):
                     lines.append(f"Key Takeaway: {val['keyTakeaway']}")
             elif isinstance(val, list):
-                for entry in val:
+                limit = 3 if key == "onThisDay" else 2
+                for entry in val[:limit]:
                     if isinstance(entry, dict):
                         if "year" in entry:
                             yr = entry.get("year")
@@ -657,6 +658,26 @@ def build_digest_email_plain(issue, site_url="https://pappater.github.io/mockpoe
                             lines.append(f"* {hl}: {dt}" if hl and dt else f"* {hl or dt}")
                     elif isinstance(entry, str):
                         lines.append(f"* {entry}")
+
+    word_search = issue.get("wordSearch") or {}
+    if not (word_search.get("words") or []):
+        fallback_rng = random.Random(f"ws-fallback-{issue_date}")
+        word_search = build_daily_word_search_spec(issue_date or "2026-12-08", words, fallback_rng)
+    ws_words = [str(w).strip().upper() for w in (word_search.get("words") or [])[:8] if str(w).strip()]
+    if ws_words:
+        puzzle = build_word_search_puzzle(issue_date or word_search.get("date") or "", ws_words, grid_size=12)
+        ws_url = f"{base_url}/word-search/{issue_date}" if issue_date else f"{base_url}/word-search"
+        grid_lines = [" ".join(row) for row in puzzle["grid"]]
+        lines.extend(
+            [
+                "",
+                f"DAILY WORD SEARCH ({word_search.get('theme') or 'Daily Literary Puzzle'}):",
+                *grid_lines,
+                "",
+                "Find: " + ", ".join(puzzle["words"] or ws_words),
+                f"Play puzzle: {ws_url}",
+            ]
+        )
 
     lines.extend(["", f"view all archive on mockpoet: {digest_archive_url}"])
     return "\n".join(lines)
