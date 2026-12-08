@@ -22,3 +22,7 @@ Inspector Hargreaves interrogates apprentice Tomas regarding the disappearance o
 * **Key Reveals:** Tomas has been systematically logging train carriages and lock tumblers for a potential conspiracy; Mercer vanished from a locked compartment with a valise of stolen board assets; Arthur possesses duplicate keys and secret contents hidden behind the regulator's pendulum.
 * **Key Props:** Julian Mercer's gold pocket watch (smelling of mutton tallow/caustic potash), Tomas's private timetable logbook, a triangular file, and the mahogany wall regulator.
 * **Character State:** Arthur is pale, defensive, and desperate; Tomas is terrified, sweating, and cornered; Hargreaves is sharp, authoritative, and aggressive; Clara is observant, analytical, and deeply suspicious.
+
+## Act 2, Scene 1: The Apprentice's Ledger
+
+Inspector Hargreaves and Clara interrogate apprentice Tomas and workshop owner Arthur Vance over a ledger containing detailed lock sketches and passenger manifests linked to the disappearance of financier Julian Mercer. The confrontation exposes Arthur's guilty knowledge of Mercer's missing valise, which contained bearer bonds and a mysterious non-ticking mechanism rather than routine documents. Tomas confesses to stealing a key for pension papers, inadvertently trapping Arthur in the conspiracy. Hargreaves officially charges Arthur with accessory to kidnapping, grand larceny, and suspected homicide, producing a pair of handcuffs as the workshop's frozen clock makes a sharp sound in the background.
