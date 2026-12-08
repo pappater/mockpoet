@@ -200,9 +200,9 @@ export const CONFIG = {
   digest: {
     masthead: 'MOCKPOET',
     curatedImagesGistId: 'd4a84a46d9339d63be6ce67c9f752105',
-    thirukkuralGistId: '',
-    nicheQuotesGistId: '',
-    digestArchiveGistId: '',
+    thirukkuralGistId: 'c645480b48906ffea51f7b70578a9d51',
+    nicheQuotesGistId: '94d4e69eb365c0bde1af10fe053d10ac',
+    digestArchiveGistId: '630be2c8a6090040524f10f9e151fb73',
     gistUsername: 'pappater',
   },
 
