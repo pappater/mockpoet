@@ -5,9 +5,9 @@
   "language": "English & Tamil",
   "difficulty": "low",
   "update_frequency": "Updated daily",
-  "last_updated": "2026-12-06 22:01:12 UTC",
+  "last_updated": "2026-12-08 03:43:27 UTC",
   "completed": false,
-  "total_chapters": 8,
+  "total_chapters": 9,
   "gist_id": "84a9de0a64311bbf4801818391fcb3d2",
   "chapters": [
     {
@@ -89,6 +89,16 @@
       "quote": "மண்ணுக்குள் புதையும் விதைக்கு இருள் ஒரு சிறையல்ல; அது தன் சிறகுகளை நெய்யும் மௌனத் தவம்.",
       "published_date": "2026-12-06 22:01:12 UTC",
       "language": "Tamil"
+    },
+    {
+      "chapter": 9,
+      "filename": "quote_009.md",
+      "url": "https://gist.githubusercontent.com/pappater/84a9de0a64311bbf4801818391fcb3d2/raw/885252c3be652ffc0358e7b9ac5e9ae1ae8551f1/quote_009.md",
+      "gist_url": "https://gist.github.com/84a9de0a64311bbf4801818391fcb3d2#quote_009.md",
+      "chapter_name": "The Geography of Scars",
+      "quote": "We spend our lives carving maps into our skin, only to realize the treasure was buried in the healing.",
+      "published_date": "2026-12-08 03:43:27 UTC",
+      "language": "English"
     }
   ]
 }
