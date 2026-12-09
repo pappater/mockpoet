@@ -4,9 +4,9 @@
   "subgenre": "Essays",
   "difficulty": "mixed",
   "update_frequency": "Updated daily (Low / Medium / High)",
-  "last_updated": "2026-12-08 04:46:33 UTC",
+  "last_updated": "2026-12-09 01:38:17 UTC",
   "completed": false,
-  "total_chapters": 9,
+  "total_chapters": 10,
   "gist_id": "432d971dd0ae285eb95d6a3617a33b23",
   "chapters": [
     {
@@ -98,6 +98,16 @@
       "difficulty": "medium",
       "published_date": "2026-12-08 04:46:33 UTC",
       "topic": "Attention as the rarest form of generosity"
+    },
+    {
+      "chapter": 10,
+      "filename": "essay_010.md",
+      "url": "https://gist.githubusercontent.com/pappater/432d971dd0ae285eb95d6a3617a33b23/raw/efa75299e3eaad52bfcab061a899052b5d5111f0/essay_010.md",
+      "gist_url": "https://gist.github.com/432d971dd0ae285eb95d6a3617a33b23#essay_010.md",
+      "chapter_name": "The Architecture of Becoming: Why Unfinished Rooms Feel More Alive Than Museums",
+      "difficulty": "medium",
+      "published_date": "2026-12-09 01:38:17 UTC",
+      "topic": "Why unfinished rooms feel more alive than museums"
     }
   ]
 }
