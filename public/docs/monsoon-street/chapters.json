@@ -3,11 +3,11 @@
   "genre": "Drama",
   "subgenre": "Tragicomedy",
   "difficulty": "medium",
-  "update_frequency": "Updated daily (5 of 12 scenes)",
+  "update_frequency": "Updated daily (6 of 12 scenes)",
   "planned_chapters": 12,
-  "last_updated": "2026-12-08 05:51:55 UTC",
+  "last_updated": "2026-12-09 02:59:19 UTC",
   "completed": false,
-  "total_chapters": 5,
+  "total_chapters": 6,
   "gist_id": "c2e60a58858e2b82096478f58a57fe4d",
   "chapters": [
     {
@@ -59,6 +59,16 @@
       "gist_url": "https://gist.github.com/c2e60a58858e2b82096478f58a57fe4d#act_2_scene_01.md",
       "chapter_name": "Act 2, Scene 1: Inventory of Ghosts",
       "published_date": "2026-12-08 05:51:55 UTC"
+    },
+    {
+      "chapter": 6,
+      "act": 2,
+      "scene": 2,
+      "filename": "act_2_scene_02.md",
+      "url": "https://gist.githubusercontent.com/pappater/c2e60a58858e2b82096478f58a57fe4d/raw/63ed068065757d1a7b2af1883a3a862dc59a44da/act_2_scene_02.md",
+      "gist_url": "https://gist.github.com/c2e60a58858e2b82096478f58a57fe4d#act_2_scene_02.md",
+      "chapter_name": "Act 2, Scene 2: The Neighbor's Mango Tree",
+      "published_date": "2026-12-09 02:59:19 UTC"
     }
   ]
 }
