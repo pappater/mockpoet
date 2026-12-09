@@ -4,9 +4,9 @@
   "subgenre": "Modern Verse",
   "difficulty": "medium",
   "update_frequency": "Updated daily",
-  "last_updated": "2026-12-08 03:15:24 UTC",
+  "last_updated": "2026-12-09 00:25:31 UTC",
   "completed": false,
-  "total_chapters": 7,
+  "total_chapters": 8,
   "gist_id": "a6d1d75647e261d3c71ad9b3ef9defcb",
   "chapters": [
     {
@@ -71,6 +71,15 @@
       "chapter_name": "On the Invention of the Wheel",
       "published_date": "2026-12-08 03:15:24 UTC",
       "poet_style": "Wis\u0142awa Szymborska"
+    },
+    {
+      "chapter": 8,
+      "filename": "poem_008.md",
+      "url": "https://gist.githubusercontent.com/pappater/a6d1d75647e261d3c71ad9b3ef9defcb/raw/4cab7968de9126fcc4d829fcdd900b8d48075046/poem_008.md",
+      "gist_url": "https://gist.github.com/a6d1d75647e261d3c71ad9b3ef9defcb#poem_008.md",
+      "chapter_name": "A Narrow Fellow in the Sky",
+      "published_date": "2026-12-09 00:25:31 UTC",
+      "poet_style": "Emily Dickinson"
     }
   ]
 }
