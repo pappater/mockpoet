@@ -26,3 +26,13 @@ Inspector Hargreaves interrogates apprentice Tomas regarding the disappearance o
 ## Act 2, Scene 1: The Apprentice's Ledger
 
 Inspector Hargreaves and Clara interrogate apprentice Tomas and workshop owner Arthur Vance over a ledger containing detailed lock sketches and passenger manifests linked to the disappearance of financier Julian Mercer. The confrontation exposes Arthur's guilty knowledge of Mercer's missing valise, which contained bearer bonds and a mysterious non-ticking mechanism rather than routine documents. Tomas confesses to stealing a key for pension papers, inadvertently trapping Arthur in the conspiracy. Hargreaves officially charges Arthur with accessory to kidnapping, grand larceny, and suspected homicide, producing a pair of handcuffs as the workshop's frozen clock makes a sharp sound in the background.
+
+## Act 2, Scene 2: Tea at the Stationmaster's
+
+**Summary:**
+
+Inspector Hargreaves and stenographer Clara Henderson discuss the ongoing investigation into the missing financier Julian Mercer inside the cramped stationmaster's office, connecting him to local clockmaker Arthur Vance and his apprentice, Tomas. Hargreaves reveals a suspicious Grantham telegram and suspects Vance is using a hidden wall panel in his workshop to traffic contraband or hold a captive. The scene ends abruptly when Constable Mills bursts in with news that Vance has accessed his workshop and is interacting with Mercer's recovered pocket watch. Clara pockets her notes and follows the men out into the fog, armed with growing suspicion and concealed information.
+
+* **Key Reveals:** Mercer's body has not been found, implying he may be held captive; Vance's workshop clock is inexplicably ticking in sync with Mercer's recovered pocket watch; and a suspicious telegram suggests a smuggling operation tied to Vance.
+* **Props:** Clara's stenographer's pad (with notes torn and pocketed), a chipped teapot, chicory tea mugs, Inspector Hargreaves' grease-stained Grantham telegram, a coal stove, and Mercer's gold pocket watch.
+* **Character State:** Hargreaves is energized by a predatory triumph to close the case, Clara is increasingly alarmed and defensive of the locals yet determined, and Mills is visibly shaken by the supernatural-seeming events at the platform.

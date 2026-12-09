@@ -3,11 +3,11 @@
   "genre": "Drama",
   "subgenre": "Mystery Drama",
   "difficulty": "medium",
-  "update_frequency": "Updated daily (5 of 12 scenes)",
+  "update_frequency": "Updated daily (6 of 12 scenes)",
   "planned_chapters": 12,
-  "last_updated": "2026-12-08 05:33:27 UTC",
+  "last_updated": "2026-12-09 02:17:56 UTC",
   "completed": false,
-  "total_chapters": 5,
+  "total_chapters": 6,
   "gist_id": "c7708d673376868fb0306ae83cfc90fc",
   "chapters": [
     {
@@ -59,6 +59,16 @@
       "gist_url": "https://gist.github.com/c7708d673376868fb0306ae83cfc90fc#act_2_scene_01.md",
       "chapter_name": "Act 2, Scene 1: The Apprentice's Ledger",
       "published_date": "2026-12-08 05:33:27 UTC"
+    },
+    {
+      "chapter": 6,
+      "act": 2,
+      "scene": 2,
+      "filename": "act_2_scene_02.md",
+      "url": "https://gist.githubusercontent.com/pappater/c7708d673376868fb0306ae83cfc90fc/raw/88fe85475877d9de5d1cd637424d3e2bb5cbbffe/act_2_scene_02.md",
+      "gist_url": "https://gist.github.com/c7708d673376868fb0306ae83cfc90fc#act_2_scene_02.md",
+      "chapter_name": "Act 2, Scene 2: Tea at the Stationmaster's",
+      "published_date": "2026-12-09 02:17:56 UTC"
     }
   ]
 }
