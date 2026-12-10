@@ -14,7 +14,17 @@ import {
 
 import './Home.css';
 
-const SECTION_ORDER = ['novel', 'short_stories', 'poems', 'essays', 'drama', 'quotes'];
+const SECTION_ORDER = [
+  'novel',
+  'non_fiction',
+  'short_stories',
+  'poems',
+  'essays',
+  'tech_essays',
+  'editorial',
+  'drama',
+  'quotes',
+];
 
 const SECTION_META = {
   novel: {
@@ -22,28 +32,43 @@ const SECTION_META = {
     title: 'Novels',
     note: 'Long-form psychological, coastal, and satirical works.',
   },
-  short_stories: {
+  non_fiction: {
     index: '02',
+    title: 'Non-Fiction',
+    note: 'Serialized histories of craft, infrastructure, and everyday mechanisms.',
+  },
+  short_stories: {
+    index: '03',
     title: 'Short Stories',
     note: 'Daily single-sitting tales and complete story archives.',
   },
   poems: {
-    index: '03',
+    index: '04',
     title: 'Poetry',
     note: 'Sangam landscapes, Tamil couplets, and formal verse.',
   },
   essays: {
-    index: '04',
+    index: '05',
     title: 'Essays',
     note: 'Reflective essays composed across shifting reading depths.',
   },
+  tech_essays: {
+    index: '06',
+    title: 'Tech Essays',
+    note: 'Systems craft, software history, typography, and engineering essays.',
+  },
+  editorial: {
+    index: '07',
+    title: 'Editorials',
+    note: 'Newspaper-style background context behind current public questions.',
+  },
   drama: {
-    index: '05',
+    index: '08',
     title: 'Drama',
     note: 'Three-act chamber mysteries, comedies, and farce.',
   },
   quotes: {
-    index: '06',
+    index: '09',
     title: 'Quotes',
     note: 'Daily bilingual aphorisms, Kurals, and contemplative notes.',
   },
@@ -52,9 +77,12 @@ const SECTION_META = {
 const CATEGORY_TABS = [
   { key: 'all', label: 'All' },
   { key: 'novel', label: 'Novels' },
+  { key: 'non_fiction', label: 'Non-Fiction' },
   { key: 'short_stories', label: 'Short Stories' },
   { key: 'poems', label: 'Poetry' },
   { key: 'essays', label: 'Essays' },
+  { key: 'tech_essays', label: 'Tech Essays' },
+  { key: 'editorial', label: 'Editorials' },
   { key: 'drama', label: 'Drama' },
   { key: 'quotes', label: 'Quotes' },
 ];
@@ -97,9 +125,12 @@ export default function Home({ user = null, onOpenSettings = null }) {
                 plannedChapters: data.planned_chapters || null,
                 lastUpdated: data.last_updated,
                 type: novel.type || 'novel',
+                isNonFiction: novel.type === 'non_fiction',
                 isShortStories: novel.type === 'short_stories',
                 isPoems: novel.type === 'poems',
                 isEssays: novel.type === 'essays',
+                isTechEssays: novel.type === 'tech_essays',
+                isEditorial: novel.type === 'editorial',
                 isDrama: novel.type === 'drama',
                 isQuotes: novel.type === 'quotes',
                 genre: data.genre,
@@ -128,6 +159,9 @@ export default function Home({ user = null, onOpenSettings = null }) {
               'salt_and_amber',
               'tamil_poetry',
               'curious_ledger',
+              'tech_ledger',
+              'morning_editorial',
+              'quiet_engines',
               'clockmakers_alibi',
               'monsoon_street',
               'pocket_wisdom',
@@ -204,10 +238,13 @@ export default function Home({ user = null, onOpenSettings = null }) {
 
   const kbStats = useMemo(() => {
     const counts = {
-      novels: 0,
+      novel: 0,
+      non_fiction: 0,
       short_stories: 0,
       poems: 0,
       essays: 0,
+      tech_essays: 0,
+      editorial: 0,
       drama: 0,
       quotes: 0,
       completed: 0,
@@ -424,7 +461,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
               <div className="specimen-specs-col">
                 <span className="polymer-kicker">KNOWLEDGE BASE · {books.length || 18} WORKS</span>
                 <span>
-                  {kbStats.novels} NOVELS · {kbStats.short_stories} STORY SETS · {kbStats.poems} POETRY · {kbStats.drama + kbStats.essays + kbStats.quotes} STAGE &amp; PROSE
+                  {kbStats.novel + kbStats.non_fiction} BOOKS · {kbStats.short_stories} STORIES · {kbStats.poems} POETRY · {kbStats.drama + kbStats.essays + kbStats.tech_essays + kbStats.editorial + kbStats.quotes} ESSAYS &amp; STAGE
                 </span>
                 <span>
                   {kbStats.completed} COMPLETED · {kbStats.ongoing} ONGOING · {kbStats.tamil} TAMIL EDITIONS
@@ -433,7 +470,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
               </div>
               <div className="specimen-numeral-box">
                 <div className="specimen-big-num">
-                  {totalWorksCount > 0 ? totalWorksCount.toLocaleString() : String(books.length || 18)}
+                  {totalWorksCount > 0 ? totalWorksCount.toLocaleString() : String(books.length || 21)}
                 </div>
                 <span className="specimen-num-caption">
                   {totalWorksCount > 0 ? 'PUBLISHED ENTRIES' : 'COLLECTIONS'}
@@ -663,9 +700,12 @@ export default function Home({ user = null, onOpenSettings = null }) {
                           chapters={book.chapters}
                           plannedChapters={book.plannedChapters}
                           lastUpdated={book.lastUpdated}
+                          isNonFiction={book.isNonFiction}
                           isShortStories={book.isShortStories}
                           isPoems={book.isPoems}
                           isEssays={book.isEssays}
+                          isTechEssays={book.isTechEssays}
+                          isEditorial={book.isEditorial}
                           isDrama={book.isDrama}
                           isQuotes={book.isQuotes}
                           language={book.language}

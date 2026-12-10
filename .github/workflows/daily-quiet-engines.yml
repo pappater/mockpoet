@@ -1,0 +1,65 @@
+name: Daily Non-Fiction Chapter (The Quiet Engines) to Gist
+
+on:
+  schedule:
+    - cron: '0 14 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: mockpoet-repo-write
+  cancel-in-progress: false
+
+jobs:
+  generate-chapter:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r scripts/quiet-engines/requirements.txt
+
+      - name: Generate and publish chapter
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-4-hydrogen
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          QUIET_ENGINES_GIST_ID: ${{ secrets.QUIET_ENGINES_GIST_ID }}
+        run: |
+          python scripts/quiet-engines/nonfiction_daily_to_gist.py
+
+      - name: Sync catalog to public folder
+        run: |
+          mkdir -p public/docs/quiet-engines
+          cp docs/quiet-engines/chapters.json public/docs/quiet-engines/chapters.json
+          cp docs/quiet-engines/summaries.md public/docs/quiet-engines/summaries.md
+
+      - name: Commit and push updated files
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add docs/quiet-engines/ public/docs/quiet-engines/ src/config.js config.js
+          if ! git diff --staged --quiet; then
+            git commit -m "Update The Quiet Engines non-fiction catalog & Gist sync"
+            for attempt in 1 2 3; do
+              git push && break
+              git pull --rebase -X theirs origin main || {
+                git rebase --abort || true
+                git fetch origin main
+                git reset --soft origin/main
+                git add docs/quiet-engines/ public/docs/quiet-engines/ src/config.js config.js
+                git diff --staged --quiet || git commit -m "Update The Quiet Engines non-fiction catalog & Gist sync"
+              }
+            done
+          fi

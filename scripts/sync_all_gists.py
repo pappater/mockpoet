@@ -64,6 +64,33 @@ COLLECTIONS = [
         "extra_files": [],
     },
     {
+        "slug": "tech-essays",
+        "config_key": "tech_ledger",
+        "env_var": "TECH_ESSAYS_GIST_ID",
+        "file_prefix": "essay_",
+        "ensure_ascii": True,
+        "extra_files": [],
+        "description": "The Silicon Ledger - Daily Tech Essays",
+    },
+    {
+        "slug": "morning-editorial",
+        "config_key": "morning_editorial",
+        "env_var": "MORNING_EDITORIAL_GIST_ID",
+        "file_prefix": "editorial_",
+        "ensure_ascii": True,
+        "extra_files": [],
+        "description": "The Morning Editorial - Daily Newspaper Context",
+    },
+    {
+        "slug": "quiet-engines",
+        "config_key": "quiet_engines",
+        "env_var": "QUIET_ENGINES_GIST_ID",
+        "file_prefix": "chapter_",
+        "ensure_ascii": True,
+        "extra_files": ["series_bible.md", "outline.md", "summaries.md"],
+        "description": "The Quiet Engines - Serialized Non-Fiction Book",
+    },
+    {
         "slug": "clockmakers-alibi",
         "config_key": "clockmakers_alibi",
         "env_var": "CLOCKMAKERS_ALIBI_GIST_ID",
@@ -121,10 +148,24 @@ def sync_collection(gh: Github, cfg: dict) -> bool:
 
     gist_id = (os.environ.get(env_var) or meta.get("gist_id") or "").strip()
     if not gist_id:
-        print(f"INFO: {env_var} not set for {slug}; skipping.")
-        return False
-
-    gist = gh.get_gist(gist_id)
+        seed_files: Dict[str, str] = {}
+        readme_seed = load_text(docs_dir / "README.md")
+        if readme_seed:
+            seed_files["README.md"] = readme_seed
+        if docs_dir.exists():
+            for md_path in sorted(docs_dir.glob(f"{file_prefix}*.md")):
+                seed_files[md_path.name] = md_path.read_text(encoding="utf-8")
+        if not seed_files:
+            seed_files["README.md"] = f"# {meta.get('novel_title') or slug}\n"
+        gist = gh.get_user().create_gist(
+            public=True,
+            files=sanitize_gist_files(seed_files),
+            description=cfg.get("description") or meta.get("novel_title") or slug,
+        )
+        gist_id = gist.id
+        print(f"✓ Auto-created public Gist for {slug}: {gist_id}")
+    else:
+        gist = gh.get_gist(gist_id)
     upload_files: Dict[str, str] = {}
 
     readme = load_text(docs_dir / "README.md")

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import DigestSubscribeBar from '../components/DigestSubscribeBar';
 import WordSearchGame from '../components/WordSearchGame';
 import BitmapHalftone from '../components/BitmapHalftone';
-import { fetchDigestArchive, buildWordSearchSpecForIssue } from '../services/digestService';
+import { fetchDigestArchive, buildWordSearchSpecForIssue, deriveAptPictureTitle } from '../services/digestService';
 import { buildDailyBitmapForDate } from '../services/bitmapCatalogService';
 import { loadAllWordSearchProgressFromFirestore } from '../services/firestoreService';
 import './Digest.css';
@@ -26,7 +26,7 @@ function hasRichContent(val) {
   return false;
 }
 
-function ArtworkFrame({ image, aspect = 'square', label = '' }) {
+function ArtworkFrame({ image, aspect = 'square', label = '', alwaysShowCaption = false }) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -36,38 +36,60 @@ function ArtworkFrame({ image, aspect = 'square', label = '' }) {
   const rawUrl = image?.imageUrl || '';
   const cleanUrl = rawUrl.split('?')[0].split('#')[0].toLowerCase();
   const url = /\.(mp4|webm|mov|m4v)$/.test(cleanUrl) ? '' : rawUrl;
-  const title = image?.title || label || 'Curated Plate';
+  const title =
+    deriveAptPictureTitle(image?.title, image?.creator, image?.sourceLabel) ||
+    label ||
+    'Archival Visual Study';
   const credit = [image?.creator, image?.sourceLabel].filter(Boolean).join(' · ');
 
   return (
-    <figure className={`digest-plate digest-plate--${aspect}`}>
-      {url && !failed ? (
-        <img
-          src={url}
-          alt={title}
-          className="digest-plate-img"
-          referrerPolicy="no-referrer"
-          loading="lazy"
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <div className="digest-plate-fallback" aria-label={title}>
-          <span className="digest-plate-fallback-kicker">{label || 'Curated Archive'}</span>
-          <strong className="digest-plate-fallback-title">{title}</strong>
-          {credit && <span className="digest-plate-fallback-credit">{credit}</span>}
-        </div>
-      )}
-      {(image?.sourceLabel || image?.creator) && (
-        <figcaption className="digest-plate-caption">
-          {image?.sourceUrl ? (
-            <a href={image.sourceUrl} target="_blank" rel="noopener noreferrer">
-              {title}
-              {credit ? ` — ${credit}` : ''}
-            </a>
-          ) : (
-            <span>
-              {title}
-              {credit ? ` — ${credit}` : ''}
+    <figure className={`digest-plate digest-plate--${aspect} ${alwaysShowCaption ? 'digest-plate--static-cap' : ''}`}>
+      <div className="digest-plate-media">
+        {url && !failed ? (
+          <img
+            src={url}
+            alt={title}
+            className="digest-plate-img"
+            referrerPolicy="no-referrer"
+            loading="lazy"
+            onError={() => setFailed(true)}
+          />
+        ) : (
+          <div className="digest-plate-fallback" aria-label={title}>
+            <span className="digest-plate-fallback-kicker">{label || 'Curated Archive'}</span>
+            <strong className="digest-plate-fallback-title">{title}</strong>
+            {credit && <span className="digest-plate-fallback-credit">{credit}</span>}
+          </div>
+        )}
+        {!alwaysShowCaption && (image?.sourceLabel || image?.creator) && (
+          <figcaption className="digest-plate-caption">
+            {image?.sourceUrl ? (
+              <a href={image.sourceUrl} target="_blank" rel="noopener noreferrer">
+                {title}
+                {credit ? ` — ${credit}` : ''}
+              </a>
+            ) : (
+              <span>
+                {title}
+                {credit ? ` — ${credit}` : ''}
+              </span>
+            )}
+          </figcaption>
+        )}
+      </div>
+
+      {alwaysShowCaption && (
+        <figcaption className="digest-plate-below-caption">
+          <strong className="digest-plate-below-title">{title}</strong>
+          {credit && (
+            <span className="digest-plate-below-credit">
+              {image?.sourceUrl ? (
+                <a href={image.sourceUrl} target="_blank" rel="noopener noreferrer">
+                  {credit}
+                </a>
+              ) : (
+                credit
+              )}
             </span>
           )}
         </figcaption>
@@ -442,8 +464,13 @@ export default function Digest({ user = null, onOpenSettings = null }) {
                       <div key={`${item.number}-${item.title}`} className="broadsheet-dispatch-item">
                         <div className="broadsheet-dispatch-head">
                           <span className="broadsheet-dispatch-num">{item.number}</span>
+                          {item.category && (
+                            <span className="broadsheet-dispatch-category">{item.category}</span>
+                          )}
                           <span className="broadsheet-dispatch-collection">
-                            {item.collection} &middot; {item.title}
+                            {item.collection && item.collection !== item.title
+                              ? `${item.collection} · ${item.title}`
+                              : item.title}
                           </span>
                         </div>
                         <p className="broadsheet-dispatch-body">
@@ -709,23 +736,21 @@ export default function Digest({ user = null, onOpenSettings = null }) {
                 </section>
               )}
 
-              {/* 8. Black Footer Showcase */}
+              {/* 8. Black Footer Showcase (Apt Picture Names Without Category Headers) */}
               <footer className="broadsheet-showcase-footer">
                 <div className="broadsheet-showcase-grid">
                   <div className="broadsheet-showcase-col">
-                    <h4 className="broadsheet-showcase-heading">Movie Poster</h4>
                     <ArtworkFrame
                       image={posterShowcase.moviePoster || heroLeft}
                       aspect="poster"
-                      label="Movie Poster"
+                      alwaysShowCaption
                     />
                   </div>
                   <div className="broadsheet-showcase-col">
-                    <h4 className="broadsheet-showcase-heading">Album Cover</h4>
                     <ArtworkFrame
                       image={posterShowcase.albumCover || heroRight}
                       aspect="poster"
-                      label="Album Cover"
+                      alwaysShowCaption
                     />
                   </div>
                 </div>

@@ -1,0 +1,7 @@
+Summarize Chapter {chapter_num} ({chapter_title}) of "The Quiet Engines" in 4–6 concise sentences covering:
+- The central artifact, mechanism, or infrastructure explored
+- Key historical places, dates, or named human figures referenced
+- The recurring theme or closing motif to preserve continuity in later chapters
+
+CHAPTER TEXT:
+{chapter_text}

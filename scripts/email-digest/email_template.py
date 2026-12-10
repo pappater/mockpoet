@@ -3,7 +3,8 @@
 Renders the MOCKPOET Daily Digest issue as both:
   1. Table-based responsive HTML email faithful to the attached 3-page PDF layout.
   2. Clean plain-text fallback.
-Includes MOCKPOET masthead, Daily Bayer Bitmap, Words of the Day, 4 Dispatches,
+Includes MOCKPOET masthead, Daily Bayer Bitmap, Words of the Day, 6 Dispatches
+(Essay, Tech Essay, Editorial, English Poetry, Tamil Poetry, and sequential Serial chapter),
 Thirukkural, Website of the Day, 2x2 Grid, and a concise non-clipped Almanac
 (Article of the Day, History / On This Day, Curiosity / Fun Facts, Daily Word Search).
 """
@@ -22,6 +23,7 @@ from sources import (  # noqa: E402
     build_daily_bitmap_spec,
     build_daily_word_search_spec,
     build_word_search_puzzle,
+    derive_apt_picture_title,
     render_bayer_bitmap_email_html,
 )
 
@@ -228,7 +230,13 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
 
     def img_cell(img_obj, height_px=250, radius_px=0):
         src = _u((img_obj or {}).get("imageUrl"), "")
-        alt = _e((img_obj or {}).get("title") or "Curated archive artwork")
+        apt_title = derive_apt_picture_title(
+            (img_obj or {}).get("title") or "",
+            creator=(img_obj or {}).get("creator") or "",
+            source_label=(img_obj or {}).get("sourceLabel") or "",
+            image_url=(img_obj or {}).get("imageUrl") or "",
+        )
+        alt = _e(apt_title or "Curated archive artwork")
         if not src:
             return (
                 f'<div style="height:{height_px}px; background:#18181B; color:#FAFAF8; '
@@ -252,19 +260,28 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
 
     dispatches = issue.get("dispatches") or []
     dispatch_rows = []
-    for idx, item in enumerate(dispatches[:4]):
-        num = _e(item.get("number") or "")
+    shown_dispatches = dispatches[:6]
+    for idx, item in enumerate(shown_dispatches):
+        num = _e(item.get("number") or (idx + 1))
+        cat = _e(item.get("category") or "")
+        coll = _e(item.get("collection") or "")
         title = _e(item.get("title") or "")
         summary = _e(item.get("summary") or "")
         item_url = _u(item.get("url"), safe_site_url)
-        border_bottom = "border-bottom:1px solid #D2D2CA; padding-bottom:14px;" if idx < min(len(dispatches), 4) - 1 else ""
+        border_bottom = "border-bottom:1px solid #D2D2CA; padding-bottom:12px;" if idx < len(shown_dispatches) - 1 else ""
+        cat_badge = (
+            f'<span style="display:inline-block;background:#0E0E0E;color:#F4F4F0;padding:1px 6px;margin-right:6px;font-size:9.5px;letter-spacing:0.08em;">{cat}</span>'
+            if cat
+            else ""
+        )
+        head_label = f"{coll} &middot; {title}" if coll and coll != title else title
         dispatch_rows.append(
             f"""
-            <div style="margin:0 0 16px; {border_bottom}">
-              <p style="margin:0 0 4px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:#0E0E0E;">
-                {num} &middot; {title}
+            <div style="margin:0 0 13px; {border_bottom}">
+              <p style="margin:0 0 4px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10.5px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:#0E0E0E;">
+                {cat_badge}{num}. {head_label}
               </p>
-              <p style="margin:0; font-family:Georgia, 'Times New Roman', serif; font-size:14px; line-height:1.6; color:#181818;">
+              <p style="margin:0; font-family:Georgia, 'Times New Roman', serif; font-size:13.5px; line-height:1.58; color:#181818;">
                 {summary}
                 <a href="{item_url}" style="color:#0E0E0E; text-decoration:underline; margin-left:4px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11px; font-weight:600;">Read more &rarr;</a>
               </p>
@@ -320,6 +337,29 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
     movie_poster = ps.get("moviePoster") or hero_left
     album_cover = ps.get("albumCover") or hero_right
 
+    def showcase_caption_html(img_obj):
+        apt = _e(
+            derive_apt_picture_title(
+                (img_obj or {}).get("title") or "",
+                creator=(img_obj or {}).get("creator") or "",
+                source_label=(img_obj or {}).get("sourceLabel") or "",
+                image_url=(img_obj or {}).get("imageUrl") or "",
+            )
+        )
+        credit_parts = [p for p in ((img_obj or {}).get("creator"), (img_obj or {}).get("sourceLabel")) if p]
+        credit_line = (
+            f'<p style="margin:3px 0 0; font-family:\'IBM Plex Mono\', Consolas, monospace; font-size:10px; color:#A2A29B;">{_e(" · ".join(credit_parts))}</p>'
+            if credit_parts
+            else ""
+        )
+        return (
+            f'<p style="margin:10px 0 0; font-family:Georgia, \'Times New Roman\', serif; font-size:13px; font-weight:600; color:#F4F4F0; line-height:1.35;">{apt}</p>'
+            + credit_line
+        )
+
+    poster_caption_html = showcase_caption_html(movie_poster)
+    album_caption_html = showcase_caption_html(album_cover)
+
     bitmap_spec = issue.get("dailyBitmap") or build_daily_bitmap_spec(
         issue_date or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         issue.get("issueNumber") or 1,
@@ -336,13 +376,13 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
 </head>
 <body style="margin:0; padding:24px 10px; background:#F4F4F0; color:#181818; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:640px; margin:0 auto; background:#FAFAF7; border:1px solid #141414;">
-    <!-- 0. SWISS ARCHIVE SPEC BAR -->
+    <!-- 0. ARCHIVE SPEC BAR -->
     <tr>
       <td style="padding:10px 18px; border-bottom:1px solid #141414; background:#F4F4F0;">
         <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
           <tr>
             <td align="left" style="font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:#4D4D49;">
-              MOCKPOET ARCHIVE &middot; SWISS EDITION
+              MOCKPOET ARCHIVE
             </td>
             <td align="right" style="font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:#4D4D49;">
               ISSUE #{issue_num} &middot; {date_label}
@@ -520,22 +560,18 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
 
     {almanac_html}
 
-    <!-- 8. INVERTED FOOTER SHOWCASE: MOVIE POSTER & ALBUM COVER (SHARP 0PX CORNERS) -->
+    <!-- 8. INVERTED FOOTER SHOWCASE (SHARP 0PX CORNERS, APT PICTURE TITLES) -->
     <tr>
       <td style="background:#0E0E0E; color:#F4F4F0; padding:28px 22px 26px;">
         <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
           <tr>
-            <td width="50%" valign="top" style="padding-right:10px; text-align:center;">
-              <p style="margin:0 0 12px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#F4F4F0;">
-                Movie Poster
-              </p>
+            <td width="50%" valign="top" style="padding-right:10px; text-align:left;">
               {img_cell(movie_poster, height_px=270, radius_px=0)}
+              {poster_caption_html}
             </td>
-            <td width="50%" valign="top" style="padding-left:10px; text-align:center;">
-              <p style="margin:0 0 12px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#F4F4F0;">
-                Album Cover
-              </p>
+            <td width="50%" valign="top" style="padding-left:10px; text-align:left;">
               {img_cell(album_cover, height_px=270, radius_px=0)}
+              {album_caption_html}
             </td>
           </tr>
         </table>
@@ -604,8 +640,9 @@ def build_digest_email_plain(issue, site_url="https://pappater.github.io/mockpoe
         f"TAMIL WORD: {tam.get('word', '')} ({tam.get('transliteration', '')}) — {tam.get('meaning', '')}",
         "",
     ]
-    for item in (issue.get("dispatches") or [])[:4]:
-        lines.append(f"{item.get('number')}. {item.get('title')} — {item.get('summary')} ({item.get('url')})")
+    for item in (issue.get("dispatches") or [])[:6]:
+        cat_label = f"[{item['category']}] " if item.get("category") else ""
+        lines.append(f"{item.get('number')}. {cat_label}{item.get('collection', '')} — {item.get('title')} — {item.get('summary')} ({item.get('url')})")
     lines.extend(
         [
             "",

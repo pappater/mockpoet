@@ -143,6 +143,36 @@ export const CONFIG = {
       localPath: 'docs/curious-ledger',
       type: 'essays'
     },
+    tech_ledger: {
+      title: "The Silicon Ledger",
+      description: "Daily technology essays exploring local-first software, systems craft, typography, and AI engineering.",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/tech-essays',
+      type: 'tech_essays'
+    },
+    morning_editorial: {
+      title: "The Morning Editorial",
+      description: "Daily newspaper-style editorials providing deep civic, historical, and institutional context behind the news.",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/morning-editorial',
+      type: 'editorial'
+    },
+    quiet_engines: {
+      title: "The Quiet Engines",
+      description: "A serialized non-fiction history of how everyday mechanisms—clocks, milestones, lead type, and water tanks—remade human habit.",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/quiet-engines',
+      type: 'non_fiction'
+    },
     clockmakers_alibi: {
       title: "The Clockmaker's Alibi",
       description: "Ongoing 3-act chamber mystery at a fog-bound railway station, updating daily until finale.",

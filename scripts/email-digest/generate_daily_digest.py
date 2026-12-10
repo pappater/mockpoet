@@ -27,8 +27,9 @@ from sources import (  # noqa: E402
     CURATED_IMAGES_GIST_ID,
     build_daily_bitmap_spec,
     build_daily_word_search_spec,
+    build_structured_dispatches,
+    derive_apt_picture_title,
     fetch_daily_quote,
-    fetch_mockpoet_dispatches,
     fetch_website_of_the_day,
     fetch_words_movies,
     generate_news_briefs,
@@ -103,7 +104,13 @@ def load_existing_archive():
 
 
 def _collect_recent_used(existing_issues):
-    recent = existing_issues[:30]
+    sorted_all = sorted(
+        existing_issues,
+        key=lambda x: (x.get("date", ""), int(x.get("issueNumber") or 0)),
+        reverse=True,
+    )
+    recent = sorted_all[:30]
+    recent_sites = sorted_all[:45]
     used_images = set()
     used_kurals = set()
     used_words = set()
@@ -135,10 +142,12 @@ def _collect_recent_used(existing_issues):
         if (words.get("tamil") or {}).get("word"):
             used_words.add(words["tamil"]["word"])
 
+    for iss in recent_sites:
         site_url = (iss.get("websiteOfTheDay") or {}).get("url")
         if site_url:
             used_websites.add(site_url)
 
+    for iss in recent:
         ms = (iss.get("movieScript") or {}).get("line")
         if ms:
             used_lines.add(ms)
@@ -170,6 +179,29 @@ def _collect_recent_used(existing_issues):
     }
 
 
+def _get_previous_cursor_for_date(existing_issues, target_date_str):
+    prior = [
+        iss for iss in existing_issues
+        if (iss.get("date") or "") < target_date_str
+    ]
+    if not prior:
+        return None
+    prior.sort(
+        key=lambda x: (x.get("date", ""), int(x.get("issueNumber") or 0)),
+        reverse=True,
+    )
+    prev_iss = prior[0]
+    if isinstance(prev_iss.get("serialCursor"), dict) and prev_iss["serialCursor"].get("seriesKey"):
+        return prev_iss["serialCursor"]
+    for d in reversed(prev_iss.get("dispatches") or []):
+        if d.get("novelKey") and isinstance(d.get("chapterNumber"), int):
+            return {
+                "seriesKey": d["novelKey"],
+                "chapterNum": d["chapterNumber"],
+            }
+    return None
+
+
 def build_issue_for_date(dt, issue_number, existing_issues, use_gemini=True):
     date_str = dt.strftime("%Y-%m-%d")
     seed_val = f"mockpoet-digest-{date_str}-{issue_number}"
@@ -180,7 +212,12 @@ def build_issue_for_date(dt, issue_number, existing_issues, use_gemini=True):
     words = generate_words_of_the_day(
         rng, recent_words=used["words"], use_gemini=use_gemini
     )
-    dispatches = fetch_mockpoet_dispatches(rng, used_titles=used["titles"])
+    previous_cursor = _get_previous_cursor_for_date(existing_issues, date_str)
+    dispatches, serial_cursor = build_structured_dispatches(
+        rng,
+        used_titles=used["titles"],
+        previous_cursor=previous_cursor,
+    )
     kural = select_kural_of_the_day(rng, used_numbers=used["kurals"])
     website = fetch_website_of_the_day(rng, used_urls=used["websites"])
     website.pop("moreUrl", None)
@@ -203,6 +240,7 @@ def build_issue_for_date(dt, issue_number, existing_issues, use_gemini=True):
             "tamil": words["tamil"],
         },
         "dispatches": dispatches,
+        "serialCursor": serial_cursor,
         "triptychImages": curated["triptychImages"],
         "kural": kural,
         "websiteOfTheDay": website,
@@ -242,6 +280,26 @@ def save_archive_to_gist(
         iss["masthead"] = "MOCKPOET"
         if isinstance(iss.get("websiteOfTheDay"), dict):
             iss["websiteOfTheDay"].pop("moreUrl", None)
+        for img_list_key in ("heroImages", "triptychImages"):
+            for img in iss.get(img_list_key) or []:
+                if isinstance(img, dict) and img.get("title"):
+                    img["title"] = derive_apt_picture_title(
+                        img.get("title"),
+                        creator=img.get("creator", ""),
+                        source_label=img.get("sourceLabel", ""),
+                        image_url=img.get("imageUrl", ""),
+                    )
+        ps = iss.get("posterShowcase") or {}
+        if isinstance(ps, dict):
+            for key in ("moviePoster", "albumCover"):
+                img = ps.get(key)
+                if isinstance(img, dict) and img.get("title"):
+                    img["title"] = derive_apt_picture_title(
+                        img.get("title"),
+                        creator=img.get("creator", ""),
+                        source_label=img.get("sourceLabel", ""),
+                        image_url=img.get("imageUrl", ""),
+                    )
 
     payload = {
         "title": "mockpoet Daily Digest Archive",

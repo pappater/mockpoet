@@ -8,9 +8,12 @@ export default function BookCard({
   chapters = 0,
   plannedChapters = null,
   lastUpdated,
+  isNonFiction = false,
   isShortStories = false,
   isPoems = false,
   isEssays = false,
+  isTechEssays = false,
+  isEditorial = false,
   isDrama = false,
   isQuotes = false,
   language = 'English',
@@ -29,9 +32,18 @@ export default function BookCard({
   if (isPoems) {
     contentLabel = `${chapters} Poem${chapters !== 1 ? 's' : ''} Available`;
     genreLabel = 'Poetry';
+  } else if (isNonFiction) {
+    contentLabel = `${chapters} Chapter${chapters !== 1 ? 's' : ''} Available`;
+    genreLabel = 'Non-Fiction';
   } else if (isShortStories) {
     contentLabel = `${chapters} Short Stor${chapters !== 1 ? 'ies' : 'y'} Available`;
     genreLabel = 'Short Stories';
+  } else if (isTechEssays) {
+    contentLabel = `${chapters} Tech Essay${chapters !== 1 ? 's' : ''} Available`;
+    genreLabel = 'Tech Essays';
+  } else if (isEditorial) {
+    contentLabel = `${chapters} Editorial${chapters !== 1 ? 's' : ''} Available`;
+    genreLabel = 'Editorial';
   } else if (isEssays) {
     contentLabel = `${chapters} Essay${chapters !== 1 ? 's' : ''} Available`;
     genreLabel = 'Essays';

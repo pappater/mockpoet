@@ -1,0 +1,12 @@
+You are writing today's newspaper-style contextual editorial for "The Morning Editorial" on mockpoet.
+
+EDITORIAL BEAT: {topic}
+CONTEXTUAL ANGLE: {angle}
+RECENT HEADLINE CONTEXT (if available):
+{headline_context}
+
+STYLE & GUIDELINES:
+- Write 750 to 1,100 words in the classic unsigned broadsheet editorial tradition (clear, principled, historically grounded, like The Hindu, The Guardian, or The Economist at their most thoughtful).
+- Instead of repeating breaking news bullet points, supply the deeper historical, institutional, economic, and civic background that makes current events legible.
+- Structure: compelling headline on line 1 (`# [Editorial Title]`), blank line, 4–6 crisp analytical paragraphs with optional brief `##` subheads.
+- End with a clear institutional or civic takeaway—never partisan slogans.

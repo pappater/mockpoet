@@ -69,10 +69,19 @@ const SAMPLE_ARCHIVE = {
       dispatches: [
         {
           number: 1,
-          collection: 'The Paper Lantern',
+          category: 'Essay',
+          collection: 'The Curious Ledger',
           title: 'Lantern on the Pier',
-          summary: 'A quiet short story set beside winter rain.',
-          path: '/reader/paper_lantern/lantern_on_the_pier',
+          summary: 'A quiet essay set beside winter rain.',
+          path: '/reader/curious_ledger/lantern_on_the_pier',
+        },
+        {
+          number: 2,
+          category: 'Non-Fiction · Chapter 1 of 3',
+          collection: 'The Quiet Engines',
+          title: 'The Meridian & the Milestone',
+          summary: 'Sequential chapter on how distance was measured.',
+          path: '/reader/quiet_engines/the_meridian_the_milestone',
         },
       ],
       triptychImages: [
@@ -176,8 +185,8 @@ const SAMPLE_ARCHIVE = {
         words: ['KURAL', 'MONSOON', 'LANTERN', 'CHENNAI'],
       },
       posterShowcase: {
-        moviePoster: { title: 'Cinema Still', imageUrl: 'https://example.com/poster.jpg' },
-        albumCover: { title: 'Night Print', imageUrl: 'https://example.com/album.jpg' },
+        moviePoster: { title: 'The animation that shows a harbor dusk train https://t.co/abc #art', imageUrl: 'https://example.com/poster.jpg' },
+        albumCover: { title: 'Night Print Geometry', imageUrl: 'https://example.com/album.jpg' },
       },
     },
     {
@@ -238,6 +247,14 @@ describe('Digest page', () => {
     expect(screen.getByText(/அகழ்வாரைத் தாங்கும் நிலம்போலத் தம்மை/)).toBeInTheDocument();
     expect(screen.getByText(/Albert Einstein/)).toBeInTheDocument();
     expect(screen.queryByText(/for more/i)).not.toBeInTheDocument();
+
+    // Structured dispatch categories & footer plate rules (no Movie Poster / Album Cover headings, cleaned apt titles)
+    expect(screen.getByText('Essay')).toBeInTheDocument();
+    expect(screen.getByText('Non-Fiction · Chapter 1 of 3')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Movie Poster' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Album Cover' })).not.toBeInTheDocument();
+    expect(screen.getByText('Harbor dusk train')).toBeInTheDocument();
+    expect(screen.getByText('Night Print Geometry')).toBeInTheDocument();
 
     // Link-free Daily Briefing & Almanac section (rich stories, dated events, multi-paragraph Article of the Day)
     const newsDesk = screen.getByRole('region', { name: /Daily Briefing and Almanac/i });

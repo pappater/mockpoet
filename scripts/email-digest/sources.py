@@ -34,7 +34,9 @@ STRAY_INK_GIST_ID = os.environ.get(
     "STRAY_INK_GIST_ID", "eee4d7cb1f5b2b0c67473ff483b9d43a"
 )
 THIRUKKURAL_GIST_ID = os.environ.get("THIRUKKURAL_GIST_ID", "").strip()
-NICHE_QUOTES_GIST_ID = os.environ.get("NICHE_QUOTES_GIST_ID", "").strip()
+NICHE_QUOTES_GIST_ID = (
+    os.environ.get("NICHE_QUOTES_GIST_ID") or "94d4e69eb365c0bde1af10fe053d10ac"
+).strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen")
 SITE_URL = os.environ.get("SITE_URL", "https://pappater.github.io/mockpoet/")
 
@@ -173,41 +175,51 @@ FALLBACK_TAMIL_WORDS = [
 ]
 
 FALLBACK_WEBSITES = [
-    {
-        "title": "D-Vision Creative",
-        "url": "https://www.awwwards.com/websites/",
-        "displayUrl": "awwwards.com",
-        "note": "There is peace in the look and feel of a calm webpage. Do not hurry; just scroll.",
-        "tag": "Interactive Editorial",
-    },
-    {
-        "title": "The Pudding — Visual Essays",
-        "url": "https://pudding.cool/",
-        "displayUrl": "pudding.cool",
-        "note": "Data journalism set with patient pacing, hand-tuned typography, and crisp narrative scrolls.",
-        "tag": "Visual Storytelling",
-    },
-    {
-        "title": "SiteInspire — Minimalist Showcase",
-        "url": "https://www.siteinspire.com/",
-        "displayUrl": "siteinspire.com",
-        "note": "Minimalist grid discipline where negative space carries as much structure as ink.",
-        "tag": "Grid & Type",
-    },
-    {
-        "title": "Are.na — Explore Channels",
-        "url": "https://www.are.na/explore",
-        "displayUrl": "are.na",
-        "note": "An unhurried index of visual research, typographic fragments, and reader collections.",
-        "tag": "Curatorial Web",
-    },
-    {
-        "title": "Typewolf — Web Typography",
-        "url": "https://www.typewolf.com/",
-        "displayUrl": "typewolf.com",
-        "note": "Daily type specimens demonstrating how serif and sans pairings shape reading mood.",
-        "tag": "Typography",
-    },
+    {"title": "The Public Domain Review", "url": "https://publicdomainreview.org/", "displayUrl": "publicdomainreview.org", "note": "Illustrated essays celebrating curious forgotten books, prints, and archival ephemera in the public commons.", "tag": "Archival Journal"},
+    {"title": "The Pudding — Visual Essays", "url": "https://pudding.cool/", "displayUrl": "pudding.cool", "note": "Data journalism set with patient pacing, hand-tuned typography, and crisp narrative scrolls.", "tag": "Visual Storytelling"},
+    {"title": "SiteInspire — Minimalist Showcase", "url": "https://www.siteinspire.com/", "displayUrl": "siteinspire.com", "note": "Minimalist grid discipline where negative space carries as much structure as ink.", "tag": "Grid & Type"},
+    {"title": "Are.na — Explore Channels", "url": "https://www.are.na/explore", "displayUrl": "are.na", "note": "An unhurried index of visual research, typographic fragments, and reader collections.", "tag": "Curatorial Web"},
+    {"title": "Typewolf — Web Typography", "url": "https://www.typewolf.com/", "displayUrl": "typewolf.com", "note": "Daily type specimens demonstrating how serif and sans pairings shape reading mood.", "tag": "Typography"},
+    {"title": "Letterform Archive", "url": "https://letterformarchive.org/", "displayUrl": "letterformarchive.org", "note": "A tactile sanctuary of historic posters, concrete poetry, and lead-type specimens.", "tag": "Type History"},
+    {"title": "Fonts In Use", "url": "https://fontsinuse.com/", "displayUrl": "fontsinuse.com", "note": "A public index documenting real-world typography from paperbacks to civic signage.", "tag": "Type Index"},
+    {"title": "The Marginalian", "url": "https://www.themarginalian.org/", "displayUrl": "themarginalian.org", "note": "Long-form reflections weaving science, literature, philosophy, and botanical notebooks.", "tag": "Literary Criticism"},
+    {"title": "Craig Mod — Roden & Notebooks", "url": "https://craigmod.com/", "displayUrl": "craigmod.com", "note": "Field dispatches from long walks, photobooks, and durable independent publishing.", "tag": "Walk & Print"},
+    {"title": "Low-Tech Magazine", "url": "https://solar.lowtechmagazine.com/", "displayUrl": "solar.lowtechmagazine.com", "note": "Solar-powered web journal paired with dithered imagery and radical bandwidth restraint.", "tag": "1-Bit Web"},
+    {"title": "Present & Correct", "url": "https://www.presentandcorrect.com/blogs/journal", "displayUrl": "presentandcorrect.com", "note": "Stationery archaeology celebrating ruled graph paper, stamps, and European office order.", "tag": "Paper & Objects"},
+    {"title": "The Brand Identity", "url": "https://the-brandidentity.com/", "displayUrl": "the-brandidentity.com", "note": "Tightly edited Swiss-inflected design writing focused on editorial systems and print craft.", "tag": "Design Press"},
+    {"title": "Dense Discovery", "url": "https://www.densediscovery.com/", "displayUrl": "densediscovery.com", "note": "Thoughtful weekly curation of humane software, architecture books, and print zines.", "tag": "Indie Web"},
+    {"title": "Coudal Fresh Signals", "url": "https://www.coudal.com/", "displayUrl": "coudal.com", "note": "Long-running Chicago studio notebook pointing toward strange and joyful corners of the web.", "tag": "Studio Notebook"},
+    {"title": "Httpster — Web Inspiration", "url": "https://httpster.net/", "displayUrl": "httpster.net", "note": "Clean gallery of independent studio websites with bold type hierarchies and honest HTML.", "tag": "Web Showcase"},
+    {"title": "Web Design Museum", "url": "https://www.webdesignmuseum.org/", "displayUrl": "webdesignmuseum.org", "note": "Preserving pixel fonts, table layouts, and early browser interfaces from the 1990s onward.", "tag": "Web Archive"},
+    {"title": "Kottke.org", "url": "https://kottke.org/", "displayUrl": "kottke.org", "note": "Nearly three decades of daily human-filtered observations across cinema, maps, and books.", "tag": "Human Linklog"},
+    {"title": "Aeon Magazine", "url": "https://aeon.co/essays", "displayUrl": "aeon.co", "note": "Unhurried philosophical and historical essays crafted to be read in a single quiet sitting.", "tag": "Long-Form Essays"},
+    {"title": "Works in Progress", "url": "https://worksinprogress.co/", "displayUrl": "worksinprogress.co", "note": "Detailed essays on infrastructure, metallurgy, public transit, and the history of progress.", "tag": "History & Systems"},
+    {"title": "Quanta Magazine", "url": "https://www.quantamagazine.org/", "displayUrl": "quantamagazine.org", "note": "Illuminating journalism on physics, prime numbers, biology, and theoretical computer science.", "tag": "Science Reporting"},
+    {"title": "Noema Magazine", "url": "https://www.noemamag.com/", "displayUrl": "noemamag.com", "note": "Cross-cultural essays examining cities, ecology, planetary governance, and thought.", "tag": "World Ideas"},
+    {"title": "Cabinet Magazine", "url": "https://www.cabinetmagazine.org/", "displayUrl": "cabinetmagazine.org", "note": "Art and material culture quarterly exploring unusual artifacts, clouds, fences, and shadows.", "tag": "Material Culture"},
+    {"title": "The Paris Review Daily", "url": "https://www.theparisreview.org/blog/", "displayUrl": "theparisreview.org", "note": "Writers' interviews, manuscript drafts, and sharp short reflections on literary craft.", "tag": "Letters & Fiction"},
+    {"title": "Lapham's Quarterly", "url": "https://www.laphamsquarterly.org/", "displayUrl": "laphamsquarterly.org", "note": "Primary historical voices gathered across centuries around a single enduring human theme.", "tag": "Historical Reader"},
+    {"title": "Emergence Magazine", "url": "https://emergencemagazine.org/", "displayUrl": "emergencemagazine.org", "note": "Interactive audio-visual essays connecting ecology, language, and sacred geography.", "tag": "Place & Ecology"},
+    {"title": "Poets.org — Poem-a-Day", "url": "https://poets.org/poem-a-day", "displayUrl": "poets.org", "note": "Daily contemporary and archival verse accompanied by poet notes and reading audio.", "tag": "Daily Verse"},
+    {"title": "Hundred Rabbits", "url": "https://100r.co/", "displayUrl": "100r.co", "note": "Off-grid software engineering, 1-bit dithering tools, and maritime field notes from a sailboat.", "tag": "Frugal Computing"},
+    {"title": "David Rumsey Map Collection", "url": "https://www.davidrumsey.com/", "displayUrl": "davidrumsey.com", "note": "More than a hundred thousand high-resolution historical globes, sea charts, and city plans.", "tag": "Cartography"},
+    {"title": "Internet Archive Books", "url": "https://archive.org/details/texts", "displayUrl": "archive.org", "note": "An open digital library safeguarding out-of-print editions, pamphlets, and dictionaries.", "tag": "Open Library"},
+    {"title": "Project Gutenberg", "url": "https://www.gutenberg.org/", "displayUrl": "gutenberg.org", "note": "Plain-text and cleanly typeset public-domain classics readable on every screen.", "tag": "Plain Text Classics"},
+    {"title": "Tamil Virtual Academy", "url": "https://www.tamilvu.org/", "displayUrl": "tamilvu.org", "note": "Digital treasury of Sangam poetry, Thirukkural commentaries, and palm-leaf lexicons.", "tag": "Tamil Heritage"},
+    {"title": "Europeana Collections", "url": "https://www.europeana.eu/en", "displayUrl": "europeana.eu", "note": "Cross-archive federation spanning botanical watercolors, theater playbills, and maps.", "tag": "Museum Commons"},
+    {"title": "Colossal Art Archive", "url": "https://www.thisiscolossal.com/", "displayUrl": "thisiscolossal.com", "note": "Daily dispatches on printmaking, kinetic sculpture, glassblowing, and public art.", "tag": "Visual Craft"},
+    {"title": "It's Nice That", "url": "https://www.itsnicethat.com/", "displayUrl": "itsnicethat.com", "note": "Editorial coverage of illustration, typography, book design, and independent studios.", "tag": "Graphic Arts"},
+    {"title": "Spoon & Tamago", "url": "https://www.spoon-tamago.com/", "displayUrl": "spoon-tamago.com", "note": "Thoughtful reporting on Japanese joinery, poster design, ceramics, and street architecture.", "tag": "Craft & Form"},
+    {"title": "MUBI Notebook", "url": "https://mubi.com/en/notebook", "displayUrl": "mubi.com", "note": "International cinema criticism, poster restorations, and director field notebooks.", "tag": "Cinema Journal"},
+    {"title": "The Criterion Current", "url": "https://www.criterion.com/current", "displayUrl": "criterion.com", "note": "Essays on restoration, film score craft, cinematography, and world repertory cinema.", "tag": "Film Criticism"},
+    {"title": "Hyperallergic", "url": "https://hyperallergic.com/", "displayUrl": "hyperallergic.com", "note": "Independent reporting on exhibitions, conservation debates, artists' books, and museums.", "tag": "Art Criticism"},
+    {"title": "Brutalist Websites", "url": "https://brutalistwebsites.com/", "displayUrl": "brutalistwebsites.com", "note": "A survey of raw, high-contrast web layouts stripped down to border lines and utility.", "tag": "Brutalist Layout"},
+    {"title": "Monoskop Log", "url": "https://monoskop.org/log/", "displayUrl": "monoskop.org", "note": "A collaborative bibliography tracking avant-garde typography, media theory, and zines.", "tag": "Avant-Garde Archive"},
+    {"title": "Standard Ebooks", "url": "https://standardebooks.org/", "displayUrl": "standardebooks.org", "note": "Carefully proofread, freshly typeset free editions of classic literature.", "tag": "Digital Typesetting"},
+    {"title": "Awwwards Showcase", "url": "https://www.awwwards.com/websites/", "displayUrl": "awwwards.com", "note": "There is peace in the look and feel of a calm webpage. Do not hurry; just scroll.", "tag": "Interactive Editorial"},
+    {"title": "Open Culture", "url": "https://www.openculture.com/", "displayUrl": "openculture.com", "note": "Curated lectures, silent cinema restorations, audio poetry, and open syllabi.", "tag": "Open Culture"},
+    {"title": "Nautilus Science", "url": "https://nautil.us/", "displayUrl": "nautil.us", "note": "Single-theme issues connecting physics, memory, biology, and literary narrative.", "tag": "Science & Story"},
+    {"title": "Longreads", "url": "https://longreads.com/", "displayUrl": "longreads.com", "note": "Curated narrative non-fiction, investigative reporting, and literary profiles.", "tag": "Reported Essays"},
 ]
 
 FALLBACK_MOVIE_SCRIPTS = [
@@ -332,6 +344,50 @@ def load_curated_archive_items():
     return items
 
 
+def derive_apt_picture_title(raw_title, creator="", source_label="", image_url=""):
+    text = str(raw_title or "").strip()
+    text = re.sub(r"https?://\S*", "", text)
+    text = re.sub(r"www\.\S*", "", text)
+    text = re.sub(r"[#@][A-Za-z0-9_]+", "", text)
+    text = re.sub(r"\b(check out|full video|youtube|watch here|follow us|link in bio)\b.*$", "", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"^(the\s+animation\s+that\s+shows|an?\s+animation\s+of|an?\s+photograph\s+of|photograph\s+of|an?\s+image\s+of|image\s+of|an?\s+illustration\s+of|an?\s+picture\s+of|still\s+from|poster\s+for|cover\s+for|this\s+image\s+shows)\s+(the|an|a)?\s*",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    )
+    text = re.sub(r"\s+", " ", text).strip(" -–—:;,.'\"")
+
+    # Trim dangling half-words when source string was sliced at ~80 chars
+    words = text.split()
+    if len(str(raw_title or "")) >= 74 and len(words) > 4:
+        words = words[:-1]
+    while words and words[-1].lower().strip(".,;:") in (
+        "a", "an", "the", "of", "in", "on", "to", "with", "and", "or", "for", "from", "by", "at", "into", "is", "are", "was", "were", "i", "it"
+    ):
+        words.pop()
+
+    # Keep first crisp clause and 2-6 apt words
+    joined = " ".join(words).strip(" -–—:;,.")
+    clause = re.split(r"[.;!|\n]|—", joined)[0].strip()
+    clause_words = [w for w in clause.split() if w]
+    if len(clause_words) > 6:
+        clause_words = clause_words[:6]
+        while clause_words and clause_words[-1].lower() in ("the", "a", "an", "of", "in", "on", "to", "with", "and", "for"):
+            clause_words.pop()
+    clean = " ".join(clause_words).strip(" -–—:;,.")
+
+    if len(clean) >= 4:
+        # Capitalize leading character while preserving proper nouns/existing style
+        return clean[0].upper() + clean[1:]
+
+    if creator:
+        return f"Study by {str(creator).strip()[:34]}"
+    if source_label:
+        return f"{str(source_label).strip()[:32]} Plate"
+    return "Archival Visual Study"
+
+
 def select_curated_images(rng, exclude_urls=None):
     exclude = set(exclude_urls or ())
     items = load_curated_archive_items()
@@ -345,13 +401,17 @@ def select_curated_images(rng, exclude_urls=None):
         }
 
     def norm_img(it):
+        raw_t = (it.get("title") or "Curated Archive Plate").strip()
+        creator = (it.get("creator") or "").strip()
+        src_lbl = (it.get("sourceLabel") or it.get("source") or "").strip()
+        img_u = it.get("imageUrl", "").strip()
         return {
             "id": it.get("id", ""),
-            "title": (it.get("title") or "Curated Archive Plate").strip(),
-            "creator": (it.get("creator") or "").strip(),
-            "sourceLabel": (it.get("sourceLabel") or it.get("source") or "").strip(),
+            "title": derive_apt_picture_title(raw_t, creator=creator, source_label=src_lbl, image_url=img_u),
+            "creator": creator,
+            "sourceLabel": src_lbl,
             "sourceUrl": (it.get("sourceUrl") or it.get("creditUrl") or "").strip(),
-            "imageUrl": it.get("imageUrl", "").strip(),
+            "imageUrl": img_u,
             "kind": it.get("kind", "still"),
         }
 
@@ -610,7 +670,11 @@ def _load_all_websites():
 
     sa_json = (os.environ.get("SITEURLS_FIREBASE_SERVICE_ACCOUNT") or "").strip()
     custom_col = (os.environ.get("SITEURLS_COLLECTION") or "").strip()
-    collections = [c for c in [custom_col, "sites", "urls", "awwwards"] if c]
+    collections = [
+        c
+        for c in [custom_col, "sites", "urls", "awwwards", "websites", "siteurls", "items", "links"]
+        if c
+    ]
 
     items, _ = _probe_firestore_docs("siteurls-58c30", sa_json, collections)
     source_tag = "siteurls-58c30"
@@ -633,7 +697,7 @@ def _load_all_websites():
             raw.get("description")
             or raw.get("note")
             or raw.get("tagline")
-            or "Selected from the Awwwards web design archive."
+            or "Selected from the web design archive."
         ).strip()
         normalized.append(
             {
@@ -656,10 +720,14 @@ def fetch_website_of_the_day(rng, used_urls=None):
     normalized = _load_all_websites()
     if normalized:
         fresh = [w for w in normalized if w["url"] not in used]
-        return dict(rng.choice(fresh or normalized))
+        pool = list(fresh or normalized)
+        rng.shuffle(pool)
+        return dict(rng.choice(pool))
 
     fresh_fb = [w for w in FALLBACK_WEBSITES if w["url"] not in used]
-    picked = dict(rng.choice(fresh_fb or FALLBACK_WEBSITES))
+    pool_fb = list(fresh_fb or FALLBACK_WEBSITES)
+    rng.shuffle(pool_fb)
+    picked = dict(rng.choice(pool_fb))
     picked["source"] = "curated-fallback"
     return picked
 
@@ -769,102 +837,237 @@ def _summarize_markdown(raw_md, max_chars=260):
     return cutoff.rstrip(" ,;:-") + "…"
 
 
-def _load_mockpoet_dispatch_pool():
-    if "dispatch_pool" in _CACHE:
-        return _CACHE["dispatch_pool"]
+SERIAL_QUEUE = [
+    ("novel-gist", "weight_of_promises", "The Weight of Promises", "Novel"),
+    ("stranger-novel", "indifferent_shore", "The Indifferent Shore", "Novel"),
+    ("werewolf-novel", "moonbound_devotion", "Moonbound Devotion", "Novel"),
+    ("hemingway-novel", "sun_also_rises_again", "The Sun Also Rises Again", "Novel"),
+    ("clueless-mind", "clueless_mind", "Clueless Mind", "Novel"),
+    ("satire-novel", "bureaucratic_odyssey", "The Bureaucratic Odyssey", "Novel"),
+    ("quiet-engines", "quiet_engines", "The Quiet Engines", "Non-Fiction"),
+    ("clockmakers-alibi", "clockmakers_alibi", "The Clockmaker's Alibi", "Drama"),
+    ("monsoon-street", "monsoon_street", "Glass Houses on Monsoon Street", "Drama"),
+    ("farce-drama", "absurd_ascent", "The Absurd Ascent", "Drama"),
+]
+
+
+def _load_catalog_items(folder, novel_key, label):
+    cache_key = f"cat:{folder}"
+    if cache_key in _CACHE:
+        return _CACHE[cache_key]
+
+    meta_path = DOCS_ROOT / folder / "chapters.json"
+    entries = []
+    if meta_path.exists():
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            base = SITE_URL.rstrip("/")
+            for ch in meta.get("chapters") or []:
+                title = (ch.get("chapter_name") or "").strip()
+                if not title or not isinstance(ch.get("chapter"), int):
+                    continue
+                route = f"/reader/{novel_key}/{get_chapter_slug(ch)}"
+                entries.append(
+                    {
+                        "folder": folder,
+                        "novelKey": novel_key,
+                        "collection": label,
+                        "chapter": ch,
+                        "chapterNum": ch["chapter"],
+                        "title": title,
+                        "path": route,
+                        "url": f"{base}{route}",
+                    }
+                )
+            entries.sort(key=lambda item: item["chapterNum"])
+        except Exception:
+            entries = []
+
+    _CACHE[cache_key] = entries
+    return entries
+
+
+def _load_english_poetry_pool():
+    if "eng_poetry_pool" in _CACHE:
+        return _CACHE["eng_poetry_pool"]
 
     sources = [
-        ("paper-lantern", "paper_lantern", "The Paper Lantern"),
-        ("curious-ledger", "curious_ledger", "The Curious Ledger"),
         ("salt-and-amber", "salt_and_amber", "Salt & Amber"),
-        ("tamil-poetry", "tamil_poetry", "Tamil Poetry"),
-        ("clockmakers-alibi", "clockmakers_alibi", "The Clockmaker's Alibi"),
-        ("monsoon-street", "monsoon_street", "Glass Houses on Monsoon Street"),
-        ("flying-banana", "flying_banana", "Flying Banana"),
+        ("hydrogen-jukebox", "hydrogen_jukebox", "Hydrogen Jukebox"),
+        ("of-old-man", "of_old_man", "Of Old Man"),
+        ("wandering-minstrel", "wandering_minstrel", "Wandering Minstrel"),
     ]
-    base = SITE_URL.rstrip("/")
     pool = []
-
-    for folder, novel_key, label in sources:
-        meta_path = DOCS_ROOT / folder / "chapters.json"
-        if not meta_path.exists():
-            continue
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        for ch in meta.get("chapters") or []:
-            title = (ch.get("chapter_name") or "").strip()
-            if not title:
-                continue
-            route = f"/reader/{novel_key}/{get_chapter_slug(ch)}"
-            pool.append((folder, label, ch, f"{base}{route}", route))
+    for folder, key, label in sources:
+        pool.extend(_load_catalog_items(folder, key, label))
 
     try:
+        base = SITE_URL.rstrip("/")
         meta = fetch_json_url(
             f"https://gist.githubusercontent.com/pappater/{STRAY_INK_GIST_ID}/raw/chapters.json",
             timeout=8,
         )
-        for ch in (meta.get("chapters") or [])[-4:]:
+        for ch in (meta.get("chapters") or [])[-8:]:
             title = (ch.get("chapter_name") or "").strip()
-            if title:
-                route = "/stray-ink"
-                pool.append(("stray-ink", "Stray Ink", ch, f"{base}{route}", route))
+            lang = str(ch.get("language") or "English").lower()
+            if title and "tamil" not in lang:
+                pool.append(
+                    {
+                        "folder": "stray-ink",
+                        "novelKey": "stray_ink",
+                        "collection": "Stray Ink",
+                        "chapter": ch,
+                        "chapterNum": ch.get("chapter") or 0,
+                        "title": title,
+                        "path": "/stray-ink",
+                        "url": f"{base}/stray-ink",
+                    }
+                )
     except Exception:
         pass
 
-    _CACHE["dispatch_pool"] = pool
+    _CACHE["eng_poetry_pool"] = pool
     return pool
 
 
-def fetch_mockpoet_dispatches(rng, used_titles=None):
-    used = {str(t).strip().lower() for t in (used_titles or ()) if t}
-    pool = list(_load_mockpoet_dispatch_pool())
-    rng.shuffle(pool)
+def _pick_random_dispatch(rng, candidates, category_label, dispatch_num, used_lower):
+    if not candidates:
+        return None
+    fresh = [c for c in candidates if c["title"].lower() not in used_lower]
+    pool = list(fresh or candidates)
+    picked = rng.choice(pool)
+    ch = picked["chapter"]
+    raw_md = _read_markdown_for_entry(picked["folder"], ch)
+    summary = (
+        _summarize_markdown(raw_md, max_chars=220)
+        or f"{picked['title']} — featured in {picked['collection']} on mockpoet."
+    )
+    return {
+        "number": dispatch_num,
+        "category": category_label,
+        "title": picked["title"],
+        "collection": picked["collection"],
+        "novelKey": picked["novelKey"],
+        "chapterNumber": picked["chapterNum"],
+        "summary": summary,
+        "path": picked["path"],
+        "url": picked["url"],
+    }
 
-    dispatches = []
-    picked_collections = set()
 
-    for folder, label, ch, full_url, route in pool:
-        title = (ch.get("chapter_name") or "").strip()
-        if title.lower() in used or label in picked_collections:
-            continue
-        raw_md = _read_markdown_for_entry(folder, ch)
-        summary = _summarize_markdown(raw_md, max_chars=250) or f"{title} — featured work in {label} on mockpoet."
-        picked_collections.add(label)
-        dispatches.append(
-            {
-                "number": len(dispatches) + 1,
-                "title": title,
-                "collection": label,
-                "summary": summary,
-                "path": route,
-                "url": full_url,
-            }
+def _select_next_serial_entry(previous_cursor=None):
+    series_catalogs = []
+    for folder, key, label, kind in SERIAL_QUEUE:
+        chapters = _load_catalog_items(folder, key, label)
+        if chapters:
+            series_catalogs.append((folder, key, label, kind, chapters))
+
+    if not series_catalogs:
+        return None, None
+
+    target_series_idx = 0
+    target_ch_idx = 0
+
+    if isinstance(previous_cursor, dict) and previous_cursor.get("seriesKey"):
+        prev_key = previous_cursor["seriesKey"]
+        prev_ch = int(previous_cursor.get("chapterNum") or 0)
+        found_series_idx = next(
+            (idx for idx, item in enumerate(series_catalogs) if item[1] == prev_key),
+            None,
         )
-        if len(dispatches) == 4:
-            break
-
-    if len(dispatches) < 4:
-        seen = {d["title"] for d in dispatches}
-        for folder, label, ch, full_url, route in pool:
-            title = (ch.get("chapter_name") or "").strip()
-            if title in seen:
-                continue
-            raw_md = _read_markdown_for_entry(folder, ch)
-            summary = _summarize_markdown(raw_md, max_chars=250) or f"{title} — featured work in {label} on mockpoet."
-            seen.add(title)
-            dispatches.append(
-                {
-                    "number": len(dispatches) + 1,
-                    "title": title,
-                    "collection": label,
-                    "summary": summary,
-                    "path": route,
-                    "url": full_url,
-                }
+        if found_series_idx is not None:
+            chapters = series_catalogs[found_series_idx][4]
+            next_idx = next(
+                (i for i, item in enumerate(chapters) if item["chapterNum"] > prev_ch),
+                None,
             )
-            if len(dispatches) == 4:
-                break
+            if next_idx is not None:
+                target_series_idx = found_series_idx
+                target_ch_idx = next_idx
+            else:
+                target_series_idx = (found_series_idx + 1) % len(series_catalogs)
+                target_ch_idx = 0
 
+    folder, key, label, kind, chapters = series_catalogs[target_series_idx]
+    picked = chapters[target_ch_idx]
+    ch = picked["chapter"]
+    raw_md = _read_markdown_for_entry(folder, ch)
+    summary = (
+        _summarize_markdown(raw_md, max_chars=220)
+        or f"{picked['title']} — sequential installment in {label}."
+    )
+    unit = "Scene" if kind == "Drama" else "Chapter"
+    category_label = f"{kind} · {unit} {picked['chapterNum']} of {len(chapters)}"
+
+    dispatch = {
+        "number": 0,
+        "category": category_label,
+        "title": picked["title"],
+        "collection": label,
+        "novelKey": key,
+        "chapterNumber": picked["chapterNum"],
+        "summary": summary,
+        "path": picked["path"],
+        "url": picked["url"],
+    }
+    cursor = {
+        "seriesKey": key,
+        "title": label,
+        "seriesType": kind,
+        "chapterNum": picked["chapterNum"],
+        "totalInSeries": len(chapters),
+        "seriesIndex": target_series_idx,
+    }
+    return dispatch, cursor
+
+
+def build_structured_dispatches(rng, used_titles=None, previous_cursor=None):
+    used_lower = {str(t).strip().lower() for t in (used_titles or ()) if t}
+    dispatches = []
+
+    single_slots = [
+        ("Essay", _load_catalog_items("curious-ledger", "curious_ledger", "The Curious Ledger")),
+        ("Tech Essay", _load_catalog_items("tech-essays", "tech_ledger", "The Silicon Ledger")),
+        ("Editorial", _load_catalog_items("morning-editorial", "morning_editorial", "The Morning Editorial")),
+        ("English Poetry", _load_english_poetry_pool()),
+        ("Tamil Poetry", _load_catalog_items("tamil-poetry", "tamil_poetry", "Tamil Poetry")),
+    ]
+
+    for cat_label, pool in single_slots:
+        item = _pick_random_dispatch(rng, pool, cat_label, len(dispatches) + 1, used_lower)
+        if item:
+            used_lower.add(item["title"].lower())
+            dispatches.append(item)
+
+    serial_item, next_cursor = _select_next_serial_entry(previous_cursor=previous_cursor)
+    if serial_item:
+        serial_item["number"] = len(dispatches) + 1
+        dispatches.append(serial_item)
+
+    return dispatches, next_cursor
+
+
+def fetch_mockpoet_dispatches(rng, used_titles=None, previous_cursor=None):
+    dispatches, _ = build_structured_dispatches(
+        rng, used_titles=used_titles, previous_cursor=previous_cursor
+    )
     return dispatches
+
+
+FALLBACK_NICHE_QUOTES = [
+    {"text": "The invariable mark of wisdom is to see the miraculous in the common.", "author": "Ralph Waldo Emerson", "source": "niche"},
+    {"text": "To pay attention, this is our endless and proper work.", "author": "Mary Oliver", "source": "niche"},
+    {"text": "Do not hurry; do not rest.", "author": "Johann Wolfgang von Goethe", "source": "niche"},
+    {"text": "What we do not see is often what holds together what we see.", "author": "Simone Weil", "source": "niche"},
+    {"text": "In the midst of winter, I found there was, within me, an invincible summer.", "author": "Albert Camus", "source": "niche"},
+    {"text": "Literature is news that stays news.", "author": "Ezra Pound", "source": "niche"},
+    {"text": "How we spend our days is, of course, how we spend our lives.", "author": "Annie Dillard", "source": "niche"},
+    {"text": "Details make perfection, and perfection is not a detail.", "author": "Leonardo da Vinci", "source": "niche"},
+    {"text": "We read to know we are not alone.", "author": "William Nicholson", "source": "niche"},
+    {"text": "Simplicity is about subtracting the obvious and adding the meaningful.", "author": "John Maeda", "source": "niche"},
+    {"text": "One must still have chaos in oneself to be able to give birth to a dancing star.", "author": "Friedrich Nietzsche", "source": "niche"},
+    {"text": "The real voyage of discovery consists not in seeking new landscapes, but in having new eyes.", "author": "Marcel Proust", "source": "niche"},
+]
 
 
 def _load_quote_candidates():
@@ -885,16 +1088,10 @@ def _load_quote_candidates():
         crisp = [c for c in all_niche if len(c["text"]) <= 280]
         candidates = crisp or all_niche
     except Exception as exc:
-        print(f"WARNING: Could not load niche quotes ({exc}); checking fallback.")
+        print(f"WARNING: Could not load niche quotes ({exc}); using curated niche quotes.")
 
     if not candidates:
-        candidates.append(
-            {
-                "text": "What we do not hurry past becomes a landmark; what we label too quickly becomes invisible.",
-                "author": "On Unhurried Attention",
-                "source": "mockpoet",
-            }
-        )
+        candidates = list(FALLBACK_NICHE_QUOTES)
     _CACHE["quote_pool"] = candidates
     return candidates
 

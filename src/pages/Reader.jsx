@@ -66,7 +66,14 @@ export default function Reader({ user = null, onOpenSettings = null }) {
 
         if (!chapterSlug && data.chapters.length > 0) {
           let selectedChapter;
-          if (bookType === 'poems' || bookType === 'short_stories' || bookType === 'essays' || bookType === 'quotes') {
+          if (
+            bookType === 'poems' ||
+            bookType === 'short_stories' ||
+            bookType === 'essays' ||
+            bookType === 'tech_essays' ||
+            bookType === 'editorial' ||
+            bookType === 'quotes'
+          ) {
             selectedChapter = data.chapters[data.chapters.length - 1];
           } else if (saved?.chapterNum) {
             selectedChapter =
@@ -180,14 +187,15 @@ export default function Reader({ user = null, onOpenSettings = null }) {
       : null;
 
   const formatTitle = (chapterData, fallbackNum) => {
+    const isChapterBook = bookType === 'novel' || bookType === 'non_fiction';
     if (chapterData?.chapter_name) {
-      if (bookType === 'novel') {
+      if (isChapterBook) {
         return `Chapter ${chapterData.chapter}: ${chapterData.chapter_name}`;
       }
       return chapterData.chapter_name;
     }
     if (bookType === 'drama') return `Scene ${fallbackNum}`;
-    return bookType === 'novel' ? `Chapter ${fallbackNum}` : `Entry ${fallbackNum}`;
+    return isChapterBook ? `Chapter ${fallbackNum}` : `Entry ${fallbackNum}`;
   };
 
   if (!chaptersData && loading) {

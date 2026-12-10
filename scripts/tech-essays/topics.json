@@ -1,0 +1,19 @@
+{
+  "topics": [
+    "Why local-first software endures when cloud platforms churn",
+    "Debugging distributed consensus without losing your intuition",
+    "Unicode shaping, Tamil script ligatures, and the hidden politics of fonts",
+    "Why boring SQL tables outlast fashionable persistence layers",
+    "Closed-loop verification and the craft of software that checks itself",
+    "1-bit graphics, Floyd-Steinberg dithering, and beauty inside tight memory budgets",
+    "The real cost of latency in interfaces meant for thinking",
+    "Reading decade-old source code as an act of industrial archaeology",
+    "Why small command-line tools compose better than monoliths",
+    "Prompt engineering vs deterministic compilers: where craft actually moves",
+    "The forgotten elegance of static HTML, RSS, and plain-text syndication",
+    "Observability as storytelling rather than dashboard hoarding",
+    "Why software ergonomics depend on typography as much as algorithms",
+    "Designing sync engines for spotty rural connections",
+    "What mechanical keyboards, terminals, and paper notebooks still teach UI designers"
+  ]
+}

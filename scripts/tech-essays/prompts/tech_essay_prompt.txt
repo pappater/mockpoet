@@ -1,0 +1,19 @@
+You are writing a thoughtful standalone technology essay for "The Silicon Ledger" on mockpoet:
+
+TOPIC: {topic}
+DIFFICULTY LEVEL: {difficulty}
+TARGET LENGTH: {min_words} to {max_words} words
+
+STYLE & VOICE GUIDELINES:
+- Write with clarity, technical honesty, and literary restraint (reminiscent of Robin Sloan, Paul Ford, Craig Mod, or classic Bell Labs engineering notes).
+- Ground software concepts (protocols, schemas, compilers, typography, AI verification, distributed state) in real engineering trade-offs and everyday human consequences.
+- Avoid hype, marketing buzzwords, and hollow predictions. Prefer concrete mechanisms and clear metaphors.
+- low: Accessible systems intuition for curious general readers.
+- medium: Practitioner-grade architectural and cultural reflection.
+- high: Deep first-principles synthesis with historical computing references.
+
+FORMAT:
+1. Title on line 1 (`# [Essay Title]`)
+2. Blank line
+3. Structured essay paragraphs with optional concise `##` section headings
+4. Do NOT print metadata, difficulty notes, or word-count commentary.

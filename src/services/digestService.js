@@ -32,11 +32,51 @@ const FALLBACK_TAMIL_WORDS = [
 ];
 
 const FALLBACK_WEBSITES = [
-  { title: 'D-Vision Creative', url: 'https://www.awwwards.com/websites/', displayUrl: 'awwwards.com', note: 'There is peace in the look and feel of a calm webpage. Do not hurry; just scroll.', tag: 'Interactive Editorial' },
+  { title: 'The Public Domain Review', url: 'https://publicdomainreview.org/', displayUrl: 'publicdomainreview.org', note: 'Illustrated essays celebrating curious forgotten books, prints, and archival ephemera in the public commons.', tag: 'Archival Journal' },
   { title: 'The Pudding — Visual Essays', url: 'https://pudding.cool/', displayUrl: 'pudding.cool', note: 'Data journalism set with patient pacing, hand-tuned typography, and crisp narrative scrolls.', tag: 'Visual Storytelling' },
   { title: 'SiteInspire — Minimalist Showcase', url: 'https://www.siteinspire.com/', displayUrl: 'siteinspire.com', note: 'Minimalist grid discipline where negative space carries as much structure as ink.', tag: 'Grid & Type' },
   { title: 'Are.na — Explore Channels', url: 'https://www.are.na/explore', displayUrl: 'are.na', note: 'An unhurried index of visual research, typographic fragments, and reader collections.', tag: 'Curatorial Web' },
   { title: 'Typewolf — Web Typography', url: 'https://www.typewolf.com/', displayUrl: 'typewolf.com', note: 'Daily type specimens demonstrating how serif and sans pairings shape reading mood.', tag: 'Typography' },
+  { title: 'Letterform Archive', url: 'https://letterformarchive.org/', displayUrl: 'letterformarchive.org', note: 'A tactile sanctuary of historic posters, concrete poetry, and lead-type specimens.', tag: 'Type History' },
+  { title: 'Fonts In Use', url: 'https://fontsinuse.com/', displayUrl: 'fontsinuse.com', note: 'A public index documenting real-world typography from paperbacks to civic signage.', tag: 'Type Index' },
+  { title: 'The Marginalian', url: 'https://www.themarginalian.org/', displayUrl: 'themarginalian.org', note: 'Long-form reflections weaving science, literature, philosophy, and botanical notebooks.', tag: 'Literary Criticism' },
+  { title: 'Craig Mod — Roden & Notebooks', url: 'https://craigmod.com/', displayUrl: 'craigmod.com', note: 'Field dispatches from long walks, photobooks, and durable independent publishing.', tag: 'Walk & Print' },
+  { title: 'Low-Tech Magazine', url: 'https://solar.lowtechmagazine.com/', displayUrl: 'solar.lowtechmagazine.com', note: 'Solar-powered web journal paired with dithered imagery and radical bandwidth restraint.', tag: '1-Bit Web' },
+  { title: 'Present & Correct', url: 'https://www.presentandcorrect.com/blogs/journal', displayUrl: 'presentandcorrect.com', note: 'Stationery archaeology celebrating ruled graph paper, stamps, and European office order.', tag: 'Paper & Objects' },
+  { title: 'The Brand Identity', url: 'https://the-brandidentity.com/', displayUrl: 'the-brandidentity.com', note: 'Tightly edited Swiss-inflected design writing focused on editorial systems and print craft.', tag: 'Design Press' },
+  { title: 'Dense Discovery', url: 'https://www.densediscovery.com/', displayUrl: 'densediscovery.com', note: 'Thoughtful weekly curation of humane software, architecture books, and print zines.', tag: 'Indie Web' },
+  { title: 'Coudal Fresh Signals', url: 'https://www.coudal.com/', displayUrl: 'coudal.com', note: 'Long-running Chicago studio notebook pointing toward strange and joyful corners of the web.', tag: 'Studio Notebook' },
+  { title: 'Httpster — Web Inspiration', url: 'https://httpster.net/', displayUrl: 'httpster.net', note: 'Clean gallery of independent studio websites with bold type hierarchies and honest HTML.', tag: 'Web Showcase' },
+  { title: 'Web Design Museum', url: 'https://www.webdesignmuseum.org/', displayUrl: 'webdesignmuseum.org', note: 'Preserving pixel fonts, table layouts, and early browser interfaces from the 1990s onward.', tag: 'Web Archive' },
+  { title: 'Kottke.org', url: 'https://kottke.org/', displayUrl: 'kottke.org', note: 'Nearly three decades of daily human-filtered observations across cinema, maps, and books.', tag: 'Human Linklog' },
+  { title: 'Aeon Magazine', url: 'https://aeon.co/essays', displayUrl: 'aeon.co', note: 'Unhurried philosophical and historical essays crafted to be read in a single quiet sitting.', tag: 'Long-Form Essays' },
+  { title: 'Works in Progress', url: 'https://worksinprogress.co/', displayUrl: 'worksinprogress.co', note: 'Detailed essays on infrastructure, metallurgy, public transit, and the history of progress.', tag: 'History & Systems' },
+  { title: 'Quanta Magazine', url: 'https://www.quantamagazine.org/', displayUrl: 'quantamagazine.org', note: 'Illuminating journalism on physics, prime numbers, biology, and theoretical computer science.', tag: 'Science Reporting' },
+  { title: 'Noema Magazine', url: 'https://www.noemamag.com/', displayUrl: 'noemamag.com', note: 'Cross-cultural essays examining cities, ecology, planetary governance, and thought.', tag: 'World Ideas' },
+  { title: 'Cabinet Magazine', url: 'https://www.cabinetmagazine.org/', displayUrl: 'cabinetmagazine.org', note: 'Art and material culture quarterly exploring unusual artifacts, clouds, fences, and shadows.', tag: 'Material Culture' },
+  { title: 'The Paris Review Daily', url: 'https://www.theparisreview.org/blog/', displayUrl: 'theparisreview.org', note: 'Writers’ interviews, manuscript drafts, and sharp short reflections on literary craft.', tag: 'Letters & Fiction' },
+  { title: "Lapham's Quarterly", url: 'https://www.laphamsquarterly.org/', displayUrl: 'laphamsquarterly.org', note: 'Primary historical voices gathered across centuries around a single enduring human theme.', tag: 'Historical Reader' },
+  { title: 'Emergence Magazine', url: 'https://emergencemagazine.org/', displayUrl: 'emergencemagazine.org', note: 'Interactive audio-visual essays connecting ecology, language, and sacred geography.', tag: 'Place & Ecology' },
+  { title: 'Poets.org — Poem-a-Day', url: 'https://poets.org/poem-a-day', displayUrl: 'poets.org', note: 'Daily contemporary and archival verse accompanied by poet notes and reading audio.', tag: 'Daily Verse' },
+  { title: 'Hundred Rabbits', url: 'https://100r.co/', displayUrl: '100r.co', note: 'Off-grid software engineering, 1-bit dithering tools, and maritime field notes from a sailboat.', tag: 'Frugal Computing' },
+  { title: 'David Rumsey Map Collection', url: 'https://www.davidrumsey.com/', displayUrl: 'davidrumsey.com', note: 'More than a hundred thousand high-resolution historical globes, sea charts, and city plans.', tag: 'Cartography' },
+  { title: 'Internet Archive Books', url: 'https://archive.org/details/texts', displayUrl: 'archive.org', note: 'An open digital library safeguarding out-of-print editions, pamphlets, and dictionaries.', tag: 'Open Library' },
+  { title: 'Project Gutenberg', url: 'https://www.gutenberg.org/', displayUrl: 'gutenberg.org', note: 'Plain-text and cleanly typeset public-domain classics readable on every screen.', tag: 'Plain Text Classics' },
+  { title: 'Tamil Virtual Academy', url: 'https://www.tamilvu.org/', displayUrl: 'tamilvu.org', note: 'Digital treasury of Sangam poetry, Thirukkural commentaries, and palm-leaf lexicons.', tag: 'Tamil Heritage' },
+  { title: 'Europeana Collections', url: 'https://www.europeana.eu/en', displayUrl: 'europeana.eu', note: 'Cross-archive federation spanning botanical watercolors, theater playbills, and maps.', tag: 'Museum Commons' },
+  { title: 'Colossal Art Archive', url: 'https://www.thisiscolossal.com/', displayUrl: 'thisiscolossal.com', note: 'Daily dispatches on printmaking, kinetic sculpture, glassblowing, and public art.', tag: 'Visual Craft' },
+  { title: "It's Nice That", url: 'https://www.itsnicethat.com/', displayUrl: 'itsnicethat.com', note: 'Editorial coverage of illustration, typography, book design, and independent studios.', tag: 'Graphic Arts' },
+  { title: 'Spoon & Tamago', url: 'https://www.spoon-tamago.com/', displayUrl: 'spoon-tamago.com', note: 'Thoughtful reporting on Japanese joinery, poster design, ceramics, and street architecture.', tag: 'Craft & Form' },
+  { title: 'MUBI Notebook', url: 'https://mubi.com/en/notebook', displayUrl: 'mubi.com', note: 'International cinema criticism, poster restorations, and director field notebooks.', tag: 'Cinema Journal' },
+  { title: 'The Criterion Current', url: 'https://www.criterion.com/current', displayUrl: 'criterion.com', note: 'Essays on restoration, film score craft, cinematography, and world repertory cinema.', tag: 'Film Criticism' },
+  { title: 'Hyperallergic', url: 'https://hyperallergic.com/', displayUrl: 'hyperallergic.com', note: 'Independent reporting on exhibitions, conservation debates, artists’ books, and museums.', tag: 'Art Criticism' },
+  { title: 'Brutalist Websites', url: 'https://brutalistwebsites.com/', displayUrl: 'brutalistwebsites.com', note: 'A survey of raw, high-contrast web layouts stripped down to border lines and utility.', tag: 'Brutalist Layout' },
+  { title: 'Monoskop Log', url: 'https://monoskop.org/log/', displayUrl: 'monoskop.org', note: 'A collaborative bibliography tracking avant-garde typography, media theory, and zines.', tag: 'Avant-Garde Archive' },
+  { title: 'Standard Ebooks', url: 'https://standardebooks.org/', displayUrl: 'standardebooks.org', note: 'Carefully proofread, freshly typeset free editions of classic literature.', tag: 'Digital Typesetting' },
+  { title: 'Awwwards Showcase', url: 'https://www.awwwards.com/websites/', displayUrl: 'awwwards.com', note: 'There is peace in the look and feel of a calm webpage. Do not hurry; just scroll.', tag: 'Interactive Editorial' },
+  { title: 'Open Culture', url: 'https://www.openculture.com/', displayUrl: 'openculture.com', note: 'Curated lectures, silent cinema restorations, audio poetry, and open syllabi.', tag: 'Open Culture' },
+  { title: 'Nautilus Science', url: 'https://nautil.us/', displayUrl: 'nautil.us', note: 'Single-theme issues connecting physics, memory, biology, and literary narrative.', tag: 'Science & Story' },
+  { title: 'Longreads', url: 'https://longreads.com/', displayUrl: 'longreads.com', note: 'Curated narrative non-fiction, investigative reporting, and literary profiles.', tag: 'Reported Essays' },
 ];
 
 const FALLBACK_MOVIES = [
@@ -75,10 +115,18 @@ const FALLBACK_LOCATIONS = [
 ];
 
 const FALLBACK_QUOTES = [
-  { text: 'What we do not hurry past becomes a landmark; what we label too quickly becomes invisible.', author: 'On Unhurried Attention' },
-  { text: 'Literature is news that stays news.', author: 'Ezra Pound' },
-  { text: 'The real voyage of discovery consists not in seeking new landscapes, but in having new eyes.', author: 'Marcel Proust' },
-  { text: 'Words are a lens to focus one’s mind.', author: 'Ayn Rand' },
+  { text: 'The invariable mark of wisdom is to see the miraculous in the common.', author: 'Ralph Waldo Emerson', source: 'niche' },
+  { text: 'To pay attention, this is our endless and proper work.', author: 'Mary Oliver', source: 'niche' },
+  { text: 'Do not hurry; do not rest.', author: 'Johann Wolfgang von Goethe', source: 'niche' },
+  { text: 'What we do not see is often what holds together what we see.', author: 'Simone Weil', source: 'niche' },
+  { text: 'In the midst of winter, I found there was, within me, an invincible summer.', author: 'Albert Camus', source: 'niche' },
+  { text: 'Literature is news that stays news.', author: 'Ezra Pound', source: 'niche' },
+  { text: 'How we spend our days is, of course, how we spend our lives.', author: 'Annie Dillard', source: 'niche' },
+  { text: 'Details make perfection, and perfection is not a detail.', author: 'Leonardo da Vinci', source: 'niche' },
+  { text: 'We read to know we are not alone.', author: 'William Nicholson', source: 'niche' },
+  { text: 'Simplicity is about subtracting the obvious and adding the meaningful.', author: 'John Maeda', source: 'niche' },
+  { text: 'One must still have chaos in oneself to be able to give birth to a dancing star.', author: 'Friedrich Nietzsche', source: 'niche' },
+  { text: 'The real voyage of discovery consists not in seeking new landscapes, but in having new eyes.', author: 'Marcel Proust', source: 'niche' },
 ];
 
 const RICH_FALLBACK_NEWS_BANK = {
@@ -622,6 +670,55 @@ function buildNewsBriefsForDate(dateStr, wikiFeed = null, liveTech = null) {
   };
 }
 
+export function deriveAptPictureTitle(rawTitle, creator = '', sourceLabel = '') {
+  let text = String(rawTitle || '').trim();
+  text = text
+    .replace(/https?:\/\/\S*/gi, '')
+    .replace(/www\.\S*/gi, '')
+    .replace(/[#@][A-Za-z0-9_]+/g, '')
+    .replace(/\b(check out|full video|youtube|watch here|follow us|link in bio)\b.*$/i, '')
+    .replace(
+      /^(the\s+animation\s+that\s+shows|an?\s+animation\s+of|an?\s+photograph\s+of|photograph\s+of|an?\s+image\s+of|image\s+of|an?\s+illustration\s+of|an?\s+picture\s+of|still\s+from|poster\s+for|cover\s+for|this\s+image\s+shows)\s+(the|an|a)?\s*/i,
+      ''
+    )
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s\-–—:;,.'"]+|[\s\-–—:;,.'"]+$/g, '');
+
+  const words = text.split(/\s+/).filter(Boolean);
+  if (String(rawTitle || '').length >= 74 && words.length > 4) {
+    words.pop();
+  }
+  const trailingStop = new Set([
+    'a', 'an', 'the', 'of', 'in', 'on', 'to', 'with', 'and', 'or', 'for', 'from', 'by', 'at', 'into', 'is', 'are', 'was', 'were', 'i', 'it',
+  ]);
+  while (words.length && trailingStop.has(words[words.length - 1].toLowerCase().replace(/[.,;:]+$/, ''))) {
+    words.pop();
+  }
+
+  const joined = words.join(' ').replace(/^[\s\-–—:;,.]+|[\s\-–—:;,.]+$/g, '');
+  const clause = joined.split(/[.;!|\n]|—/)[0].trim();
+  const clauseWords = clause.split(/\s+/).filter(Boolean).slice(0, 6);
+  while (clauseWords.length && trailingStop.has(clauseWords[clauseWords.length - 1].toLowerCase())) {
+    clauseWords.pop();
+  }
+  const clean = clauseWords.join(' ').replace(/^[\s\-–—:;,.]+|[\s\-–—:;,.]+$/g, '');
+
+  if (clean.length >= 4) {
+    return clean[0].toUpperCase() + clean.slice(1);
+  }
+  if (creator) return `Study by ${String(creator).trim().slice(0, 34)}`;
+  if (sourceLabel) return `${String(sourceLabel).trim().slice(0, 32)} Plate`;
+  return 'Archival Visual Study';
+}
+
+function cleanImageEntry(img) {
+  if (!img || typeof img !== 'object') return img;
+  return {
+    ...img,
+    title: deriveAptPictureTitle(img.title, img.creator, img.sourceLabel),
+  };
+}
+
 function normalizeIssue(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const dateStr = raw.date || '';
@@ -630,9 +727,20 @@ function normalizeIssue(raw) {
     : {};
   delete website.moreUrl;
 
+  const rawShowcase = raw.posterShowcase && typeof raw.posterShowcase === 'object'
+    ? raw.posterShowcase
+    : {};
+
   const normalized = {
     ...raw,
     masthead: 'MOCKPOET',
+    heroImages: Array.isArray(raw.heroImages) ? raw.heroImages.map(cleanImageEntry) : raw.heroImages,
+    triptychImages: Array.isArray(raw.triptychImages) ? raw.triptychImages.map(cleanImageEntry) : raw.triptychImages,
+    posterShowcase: {
+      ...rawShowcase,
+      moviePoster: rawShowcase.moviePoster ? cleanImageEntry(rawShowcase.moviePoster) : null,
+      albumCover: rawShowcase.albumCover ? cleanImageEntry(rawShowcase.albumCover) : null,
+    },
     websiteOfTheDay: website,
     newsBriefs: sanitizeNewsBriefs(raw.newsBriefs, dateStr),
   };
@@ -673,34 +781,80 @@ function isImageUrl(url) {
   return !/\.(mp4|webm|mov|m4v)$/.test(clean);
 }
 
-async function fetchLiveDispatchesPool() {
-  const collections = [
-    ['paper_lantern', 'The Paper Lantern'],
-    ['curious_ledger', 'The Curious Ledger'],
-    ['salt_and_amber', 'Salt & Amber'],
-    ['tamil_poetry', 'Tamil Poetry'],
-    ['clockmakers_alibi', "The Clockmaker's Alibi"],
-    ['monsoon_street', 'Glass Houses on Monsoon Street'],
-  ];
-  const results = await Promise.all(
-    collections.map(async ([novelKey, label]) => {
-      try {
-        const data = await fetchChaptersData(novelKey);
-        const list = Array.isArray(data?.chapters) ? data.chapters.slice(-6) : [];
-        return list
-          .filter((ch) => ch?.chapter_name)
-          .map((ch) => ({
-            collection: label,
-            title: ch.chapter_name.trim(),
-            summary: `${ch.chapter_name.trim()} — featured work in ${label} on mockpoet.`,
-            path: `/reader/${novelKey}/${getChapterSlug(ch)}`,
-          }));
-      } catch {
-        return [];
-      }
-    })
-  );
-  return results.flat();
+const SERIAL_COLLECTION_SPECS = [
+  ['weight_of_promises', 'The Weight of Promises', 'Novel'],
+  ['indifferent_shore', 'The Indifferent Shore', 'Novel'],
+  ['moonbound_devotion', 'Moonbound Devotion', 'Novel'],
+  ['sun_also_rises_again', 'The Sun Also Rises Again', 'Novel'],
+  ['clueless_mind', 'Clueless Mind', 'Novel'],
+  ['bureaucratic_odyssey', 'The Bureaucratic Odyssey', 'Novel'],
+  ['quiet_engines', 'The Quiet Engines', 'Non-Fiction'],
+  ['clockmakers_alibi', "The Clockmaker's Alibi", 'Drama'],
+  ['monsoon_street', 'Glass Houses on Monsoon Street', 'Drama'],
+  ['absurd_ascent', 'The Absurd Ascent', 'Drama'],
+];
+
+async function fetchStructuredDispatchesData() {
+  const loadEntries = async (novelKey, label, category = null) => {
+    try {
+      const data = await fetchChaptersData(novelKey);
+      const chapters = Array.isArray(data?.chapters) ? [...data.chapters] : [];
+      chapters.sort((a, b) => Number(a?.chapter || 0) - Number(b?.chapter || 0));
+      return chapters
+        .filter((ch) => ch?.chapter_name)
+        .map((ch) => ({
+          category: category || label,
+          collection: label,
+          novelKey,
+          chapterNumber: Number(ch.chapter || 0),
+          title: ch.chapter_name.trim(),
+          summary: `${ch.chapter_name.trim()} — featured work in ${label} on mockpoet.`,
+          path: `/reader/${novelKey}/${getChapterSlug(ch)}`,
+        }));
+    } catch {
+      return [];
+    }
+  };
+
+  const [
+    essays,
+    techEssays,
+    editorials,
+    saltAmber,
+    hydrogenJukebox,
+    ofOldMan,
+    wanderingMinstrel,
+    tamilPoetry,
+    serialLists,
+  ] = await Promise.all([
+    loadEntries('curious_ledger', 'The Curious Ledger', 'Essay'),
+    loadEntries('tech_ledger', 'The Silicon Ledger', 'Tech Essay'),
+    loadEntries('morning_editorial', 'The Morning Editorial', 'Editorial'),
+    loadEntries('salt_and_amber', 'Salt & Amber', 'English Poetry'),
+    loadEntries('hydrogen_jukebox', 'Hydrogen Jukebox', 'English Poetry'),
+    loadEntries('of_old_man', 'Of Old Man', 'English Poetry'),
+    loadEntries('wandering_minstrel', 'Wandering Minstrel', 'English Poetry'),
+    loadEntries('tamil_poetry', 'Tamil Poetry', 'Tamil Poetry'),
+    Promise.all(
+      SERIAL_COLLECTION_SPECS.map(async ([key, label, kind]) => ({
+        key,
+        label,
+        kind,
+        chapters: await loadEntries(key, label, kind),
+      }))
+    ),
+  ]);
+
+  return {
+    singlePools: {
+      essay: essays,
+      techEssay: techEssays,
+      editorial: editorials,
+      engPoetry: [...saltAmber, ...hydrogenJukebox, ...ofOldMan, ...wanderingMinstrel],
+      tamilPoetry,
+    },
+    serialSeries: serialLists.filter((s) => s.chapters.length > 0),
+  };
 }
 
 async function fetchLiveWikiFeaturedForDate(dateStr) {
@@ -814,7 +968,7 @@ async function composeLiveGistBackedArchive() {
   const username = digestCfg.gistUsername || 'pappater';
   const curatedId = digestCfg.curatedImagesGistId || 'd4a84a46d9339d63be6ce67c9f752105';
   const kuralGistId = (digestCfg.thirukkuralGistId || '').trim();
-  const nicheGistId = (digestCfg.nicheQuotesGistId || '').trim();
+  const nicheGistId = (digestCfg.nicheQuotesGistId || '94d4e69eb365c0bde1af10fe053d10ac').trim();
 
   const today = new Date();
   const todayDateStr = new Date(
@@ -823,7 +977,7 @@ async function composeLiveGistBackedArchive() {
     .toISOString()
     .slice(0, 10);
 
-  const [curatedRaw, nicheRaw, kuralRaw, dispatchesPool, todayWiki, todayHnTech] = await Promise.all([
+  const [curatedRaw, nicheRaw, kuralRaw, structuredDispatches, todayWiki, todayHnTech] = await Promise.all([
     fetchJsonSafe(
       `https://gist.githubusercontent.com/${username}/${curatedId}/raw/curated-archive.json`
     ),
@@ -837,7 +991,7 @@ async function composeLiveGistBackedArchive() {
           `https://gist.githubusercontent.com/${username}/${kuralGistId}/raw/thirukkural.json`
         )
       : fetchJsonSafe(UPSTREAM_THIRUKKURAL_URL),
-    fetchLiveDispatchesPool(),
+    fetchStructuredDispatchesData(),
     fetchLiveWikiFeaturedForDate(todayDateStr),
     fetchLiveHackerNewsTechBriefs(),
   ]);
@@ -878,17 +1032,25 @@ async function composeLiveGistBackedArchive() {
       : [];
   const kuralsPool = kuralsRaw.length ? kuralsRaw : FALLBACK_KURALS;
 
-  const fallbackDispatches = [
-    { collection: 'The Paper Lantern', title: 'Lantern on the Pier', summary: 'A quiet short story beside winter tide and harbour lamps.', path: '/reader/paper_lantern' },
-    { collection: 'The Curious Ledger', title: 'Notes on Attention', summary: 'An essay on unhurried observation and long-form craft.', path: '/reader/curious_ledger' },
-    { collection: 'Salt & Amber', title: 'Salt & Amber Verse', summary: 'Measured English poetry across twilight and memory.', path: '/reader/salt_and_amber' },
-    { collection: 'Tamil Poetry', title: 'காற்றில் கலந்த கவிதை', summary: 'Daily Tamil verse shaped by Sangam terrain and modern cadence.', path: '/reader/tamil_poetry' },
+  const fallbackSingleSlots = [
+    { category: 'Essay', collection: 'The Curious Ledger', title: 'Notes on Attention', summary: 'An essay on unhurried observation and long-form craft.', path: '/reader/curious_ledger' },
+    { category: 'Tech Essay', collection: 'The Silicon Ledger', title: 'Local-First Archives and Durable Craft', summary: 'Why plain files, small sync engines, and low-footprint interfaces endure.', path: '/reader/tech_ledger' },
+    { category: 'Editorial', collection: 'The Morning Editorial', title: 'The Civic Architecture of Public Libraries', summary: 'How shared municipal reading rooms sustain quiet democratic memory.', path: '/reader/morning_editorial' },
+    { category: 'English Poetry', collection: 'Salt & Amber', title: 'Salt & Amber Verse', summary: 'Measured English poetry across twilight and memory.', path: '/reader/salt_and_amber' },
+    { category: 'Tamil Poetry', collection: 'Tamil Poetry', title: 'காற்றில் கலந்த கவிதை', summary: 'Daily Tamil verse shaped by Sangam terrain and modern cadence.', path: '/reader/tamil_poetry' },
   ];
 
+  const { singlePools, serialSeries } = structuredDispatches;
   const issues = [];
   const totalDays = 30;
+  const usedWebsites = new Set();
+  const usedTitles = new Set();
 
-  for (let offset = 0; offset < totalDays; offset += 1) {
+  // Track serial progression oldest -> newest so every day advances cleanly by 1 chapter
+  let serialSeriesIdx = 0;
+  let serialChapterIdx = 0;
+
+  for (let offset = totalDays - 1; offset >= 0; offset -= 1) {
     const dt = new Date(
       Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - offset)
     );
@@ -909,19 +1071,61 @@ async function composeLiveGistBackedArchive() {
     const english = pickFrom(FALLBACK_ENGLISH_WORDS, rng);
     const tamil = pickFrom(FALLBACK_TAMIL_WORDS, rng);
     const kural = pickFrom(kuralsPool, rng);
-    const website = pickFrom(FALLBACK_WEBSITES, rng);
+
+    const freshSites = FALLBACK_WEBSITES.filter((w) => !usedWebsites.has(w.url));
+    const website = pickFrom(freshSites.length ? freshSites : FALLBACK_WEBSITES, rng);
+    if (website?.url) usedWebsites.add(website.url);
+
     const movieScript = pickFrom(FALLBACK_MOVIES, rng);
     const bookLines = pickFrom(FALLBACK_BOOKS, rng);
     const quote = pickFrom(quotesPool.length ? quotesPool : FALLBACK_QUOTES, rng);
     const latlong = pickFrom(FALLBACK_LOCATIONS, rng);
 
-    const activePool = dispatchesPool.length >= 4 ? dispatchesPool : fallbackDispatches;
-    const pickedDispatches = [];
-    const startD = Math.floor(rng() * activePool.length);
-    for (let i = 0; i < 4; i += 1) {
-      const item = activePool[(startD + i * 3) % activePool.length];
-      pickedDispatches.push({ number: i + 1, ...item });
+    const pickRandomSlot = (pool, fb) => {
+      const sourcePool = pool?.length ? pool : [fb];
+      const fresh = sourcePool.filter((c) => !usedTitles.has(c.title));
+      const picked = pickFrom(fresh.length ? fresh : sourcePool, rng) || fb;
+      if (picked?.title) usedTitles.add(picked.title);
+      return picked;
+    };
+
+    const pickedDispatches = [
+      pickRandomSlot(singlePools.essay, fallbackSingleSlots[0]),
+      pickRandomSlot(singlePools.techEssay, fallbackSingleSlots[1]),
+      pickRandomSlot(singlePools.editorial, fallbackSingleSlots[2]),
+      pickRandomSlot(singlePools.engPoetry, fallbackSingleSlots[3]),
+      pickRandomSlot(singlePools.tamilPoetry, fallbackSingleSlots[4]),
+    ];
+
+    let serialCursor = null;
+    if (serialSeries.length) {
+      const series = serialSeries[serialSeriesIdx % serialSeries.length];
+      const ch = series.chapters[serialChapterIdx] || series.chapters[0];
+      const unit = series.kind === 'Drama' ? 'Scene' : 'Chapter';
+      const chapterNum = ch.chapterNumber || serialChapterIdx + 1;
+      pickedDispatches.push({
+        ...ch,
+        category: `${series.kind} · ${unit} ${chapterNum} of ${series.chapters.length}`,
+      });
+      serialCursor = {
+        seriesKey: series.key,
+        title: series.label,
+        seriesType: series.kind,
+        chapterNum,
+        totalInSeries: series.chapters.length,
+        seriesIndex: serialSeriesIdx,
+      };
+      serialChapterIdx += 1;
+      if (serialChapterIdx >= series.chapters.length) {
+        serialSeriesIdx = (serialSeriesIdx + 1) % serialSeries.length;
+        serialChapterIdx = 0;
+      }
     }
+
+    const numberedDispatches = pickedDispatches.map((item, idx) => ({
+      number: idx + 1,
+      ...item,
+    }));
 
     const hero = pickImgs(2, 0);
     const triptych = pickImgs(3, 19);
@@ -935,7 +1139,8 @@ async function composeLiveGistBackedArchive() {
         masthead: 'MOCKPOET',
         heroImages: hero,
         words: { english, tamil },
-        dispatches: pickedDispatches,
+        dispatches: numberedDispatches,
+        serialCursor,
         triptychImages: triptych,
         kural,
         websiteOfTheDay: website,
@@ -956,7 +1161,7 @@ async function composeLiveGistBackedArchive() {
     );
   }
 
-  return issues;
+  return issues.reverse();
 }
 
 /**

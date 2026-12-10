@@ -436,7 +436,12 @@ export default function ChapterContent({
 
   const plainStart = (content || '').replace(/<[^>]+>/g, '').trim();
   const useDropCap =
-    (bookType === 'novel' || bookType === 'short_stories' || bookType === 'essays') &&
+    (bookType === 'novel' ||
+      bookType === 'non_fiction' ||
+      bookType === 'short_stories' ||
+      bookType === 'essays' ||
+      bookType === 'tech_essays' ||
+      bookType === 'editorial') &&
     /^[A-Za-z]/.test(plainStart) &&
     (!isPaged || currentPage === 0);
 

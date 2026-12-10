@@ -64,4 +64,41 @@ describe('Home', () => {
     // Only the single clean bottom subscribe bar remains
     expect(screen.getAllByRole('button', { name: 'Subscribe' })).toHaveLength(1);
   });
+
+  it('renders Non-Fiction, Tech Essays, and Editorials genre sections and category filters', async () => {
+    api.getAvailableNovels.mockReturnValue([
+      { key: 'quiet_engines', title: 'The Quiet Engines', description: 'History of quiet infrastructure', type: 'non_fiction', language: 'English' },
+      { key: 'tech_ledger', title: 'The Silicon Ledger', description: 'Systems & software essays', type: 'tech_essays', language: 'English' },
+      { key: 'morning_editorial', title: 'The Morning Editorial', description: 'Civic background editorials', type: 'editorial', language: 'English' },
+    ]);
+    const titles = {
+      quiet_engines: 'The Quiet Engines',
+      tech_ledger: 'The Silicon Ledger',
+      morning_editorial: 'The Morning Editorial',
+    };
+    api.fetchChaptersData.mockImplementation(async (key) => ({
+      novel_title: titles[key] || key,
+      total_chapters: 3,
+      completed: false,
+      chapters: [
+        { chapter: 1, chapter_name: `Entry for ${key}`, url: '01.md', filename: '01.md' },
+      ],
+    }));
+
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 3, name: 'The Quiet Engines' })).toBeInTheDocument();
+    });
+
+    expect(screen.getByRole('heading', { level: 3, name: 'The Silicon Ledger' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'The Morning Editorial' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Non-Fiction' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Tech Essays' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Editorials' })).toBeInTheDocument();
+  });
 });

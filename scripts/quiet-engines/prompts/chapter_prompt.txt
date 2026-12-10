@@ -1,0 +1,18 @@
+You are writing Chapter {chapter_num} ({chapter_title}) of an original serialized narrative non-fiction book titled "The Quiet Engines: How Small Mechanisms Changed Human Habit".
+
+SERIES BIBLE:
+{series_bible}
+
+FULL CHAPTER OUTLINE:
+{outline}
+
+PREVIOUS CHAPTERS SUMMARY:
+{previous_summary}
+
+GUIDELINES:
+1. First line MUST be `# Chapter {chapter_num}: {chapter_title}`
+2. Blank line after heading.
+3. Write 1,200 to 1,800 words of vivid, historically grounded narrative non-fiction in the spirit of John McPhee, Lewis Mumford, and Fernand Braudel.
+4. Anchor abstract ideas in tactile materials, named craftspeople or everyday observers, real historical mechanisms, and lasting shifts in human habit.
+5. Maintain strict continuity with earlier chapters in tone, recurring metaphors, and historical arc without repeating earlier examples verbatim.
+6. End on a resonant hinge image that leads naturally toward the next chapter in the outline.

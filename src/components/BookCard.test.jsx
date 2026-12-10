@@ -108,4 +108,31 @@ describe('BookCard', () => {
     );
     expect(screen.getByText('6 Reflections Available')).toBeInTheDocument();
   });
+
+  it('displays non-fiction, tech essays, and editorial badges and counts', () => {
+    const { rerender } = render(
+      <BrowserRouter>
+        <BookCard {...defaultProps} chapters={3} isNonFiction={true} plannedChapters={16} />
+      </BrowserRouter>
+    );
+    expect(screen.getByText('Non-Fiction')).toBeInTheDocument();
+    expect(screen.getByText('3 Chapters Available')).toBeInTheDocument();
+    expect(screen.getByText('3 / 16 planned')).toBeInTheDocument();
+
+    rerender(
+      <BrowserRouter>
+        <BookCard {...defaultProps} chapters={5} isTechEssays={true} />
+      </BrowserRouter>
+    );
+    expect(screen.getByText('Tech Essays')).toBeInTheDocument();
+    expect(screen.getByText('5 Tech Essays Available')).toBeInTheDocument();
+
+    rerender(
+      <BrowserRouter>
+        <BookCard {...defaultProps} chapters={5} isEditorial={true} />
+      </BrowserRouter>
+    );
+    expect(screen.getByText('Editorial')).toBeInTheDocument();
+    expect(screen.getByText('5 Editorials Available')).toBeInTheDocument();
+  });
 });

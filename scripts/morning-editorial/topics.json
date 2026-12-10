@@ -1,0 +1,36 @@
+{
+  "beats": [
+    {
+      "topic": "Civic Infrastructure",
+      "angle": "How municipal water tables, urban flood tanks, and neighborhood drainage shape modern cities behind the headlines"
+    },
+    {
+      "topic": "Public Knowledge & Media",
+      "angle": "Link rot, paywalls, and why durable open archives matter for civic memory"
+    },
+    {
+      "topic": "Energy & Transport",
+      "angle": "Railways, night freight, grid storage, and the unglamorous engineering behind climate transition"
+    },
+    {
+      "topic": "Media & Culture",
+      "angle": "Why slow newspaper editorship gives readers proportion that algorithmic breaking feeds erode"
+    },
+    {
+      "topic": "Language & Society",
+      "angle": "Regional-language publishing, bilingual classrooms, and public access to civic debate"
+    },
+    {
+      "topic": "Urban Commons",
+      "angle": "Public libraries, shade trees, bus shelters, and everyday civic trust"
+    },
+    {
+      "topic": "Labour & Craft",
+      "angle": "Invisible maintenance workers who keep bridges, power lines, and municipal clinics running"
+    },
+    {
+      "topic": "Science & Policy",
+      "angle": "Why weather radar, open public health data, and soil surveys prevent quiet crises"
+    }
+  ]
+}

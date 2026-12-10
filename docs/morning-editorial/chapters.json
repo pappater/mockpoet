@@ -1,0 +1,57 @@
+{
+  "novel_title": "The Morning Editorial",
+  "genre": "Editorial",
+  "subgenre": "Newspaper Editorial & Context",
+  "difficulty": "medium",
+  "update_frequency": "Updated daily",
+  "last_updated": "2026-12-10 12:00:00 UTC",
+  "gist_id": "",
+  "completed": false,
+  "chapters": [
+    {
+      "chapter": 1,
+      "filename": "editorial_001.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "The Monsoon Ledger: Why Delta Water Tanks Still Decide Modern Cities",
+      "topic": "Civic Infrastructure",
+      "published_date": "2026-12-06 12:00:00 UTC"
+    },
+    {
+      "chapter": 2,
+      "filename": "editorial_002.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "Open Archives in an Era of Disappearing Links",
+      "topic": "Public Knowledge & Media",
+      "published_date": "2026-12-07 12:00:00 UTC"
+    },
+    {
+      "chapter": 3,
+      "filename": "editorial_003.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "Railways, Night Freight, and the Quiet Geometry of Electrification",
+      "topic": "Energy & Transport",
+      "published_date": "2026-12-08 12:00:00 UTC"
+    },
+    {
+      "chapter": 4,
+      "filename": "editorial_004.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "The Case for Slow Broadsheets Over Infinite Scrolls",
+      "topic": "Media & Culture",
+      "published_date": "2026-12-09 12:00:00 UTC"
+    },
+    {
+      "chapter": 5,
+      "filename": "editorial_005.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "Vernacular Typography and the Right to Read in Your Mother Tongue",
+      "topic": "Language & Society",
+      "published_date": "2026-12-10 12:00:00 UTC"
+    }
+  ]
+}

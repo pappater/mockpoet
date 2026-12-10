@@ -1,0 +1,62 @@
+{
+  "novel_title": "The Silicon Ledger",
+  "genre": "Non-Fiction",
+  "subgenre": "Tech Essays",
+  "difficulty": "mixed",
+  "update_frequency": "Updated daily",
+  "last_updated": "2026-12-10 11:00:00 UTC",
+  "gist_id": "",
+  "completed": false,
+  "chapters": [
+    {
+      "chapter": 1,
+      "filename": "essay_001.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "Why Local-First Software Feels Like Paper",
+      "difficulty": "medium",
+      "topic": "Why local-first software feels like paper",
+      "published_date": "2026-12-06 11:00:00 UTC"
+    },
+    {
+      "chapter": 2,
+      "filename": "essay_002.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "The Hidden Craft of Unicode & Agglutinative Tokenizers",
+      "difficulty": "high",
+      "topic": "Unicode shaping and agglutinative AI tokenizers",
+      "published_date": "2026-12-07 11:00:00 UTC"
+    },
+    {
+      "chapter": 3,
+      "filename": "essay_003.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "Boring Tables, Small Queries, and Systems That Outlive Their Authors",
+      "difficulty": "low",
+      "topic": "Why boring tables and simple queries outlast complex architectures",
+      "published_date": "2026-12-08 11:00:00 UTC"
+    },
+    {
+      "chapter": 4,
+      "filename": "essay_004.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "Verification Loops and the Difference Between Drafting and Knowing",
+      "difficulty": "medium",
+      "topic": "Verification loops and closed-loop reliability in AI engineering",
+      "published_date": "2026-12-09 11:00:00 UTC"
+    },
+    {
+      "chapter": 5,
+      "filename": "essay_005.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "Ordered Dithering, 1-Bit Constraints, and Why Limits Sharpen Visual Thought",
+      "difficulty": "medium",
+      "topic": "Ordered Bayer dithering and creative constraints",
+      "published_date": "2026-12-10 11:00:00 UTC"
+    }
+  ]
+}

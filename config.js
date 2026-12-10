@@ -128,6 +128,33 @@ const CONFIG = {
       localPath: 'docs/curious-ledger',
       type: 'essays'
     },
+    tech_ledger: {
+      title: "The Silicon Ledger",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/tech-essays',
+      type: 'tech_essays'
+    },
+    morning_editorial: {
+      title: "The Morning Editorial",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/morning-editorial',
+      type: 'editorial'
+    },
+    quiet_engines: {
+      title: "The Quiet Engines",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/quiet-engines',
+      type: 'non_fiction'
+    },
     clockmakers_alibi: {
       title: "The Clockmaker's Alibi",
       gist: {

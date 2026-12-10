@@ -31,7 +31,7 @@ export default function ChapterList({
   const filteredChapters = useMemo(() => {
     const q = filterText.trim().toLowerCase();
     return (chapters || []).filter((ch) => {
-      if (bookType === 'essays' && difficultyFilter !== 'all') {
+      if ((bookType === 'essays' || bookType === 'tech_essays') && difficultyFilter !== 'all') {
         if ((ch.difficulty || 'medium') !== difficultyFilter) return false;
       }
       if (!q) return true;
@@ -49,13 +49,13 @@ export default function ChapterList({
 
   const getIndexPrefix = (chapterNum) => {
     if (bookType === 'drama') return `${chapterNum}`;
-    if (bookType === 'novel') return `Ch. ${chapterNum}`;
+    if (bookType === 'novel' || bookType === 'non_fiction') return `Ch. ${chapterNum}`;
     return `#${chapterNum}`;
   };
 
   const getDefaultName = (chapterNum) => {
     if (bookType === 'drama') return `Scene ${chapterNum}`;
-    if (bookType === 'novel') return `Chapter ${chapterNum}`;
+    if (bookType === 'novel' || bookType === 'non_fiction') return `Chapter ${chapterNum}`;
     return `Entry ${chapterNum}`;
   };
 
@@ -128,7 +128,7 @@ export default function ChapterList({
             )}
           </div>
 
-          {bookType === 'essays' && (
+          {(bookType === 'essays' || bookType === 'tech_essays') && (
             <div className="sidebar-difficulty-tabs" role="group" aria-label="Essay difficulty filter">
               {['all', 'low', 'medium', 'high'].map((lvl) => (
                 <button
@@ -156,7 +156,7 @@ export default function ChapterList({
               >
                 <div className="chapter-item-top">
                   <span className="chapter-number">{getIndexPrefix(chapter.chapter)}</span>
-                  {bookType === 'essays' && chapter.difficulty && (
+                  {(bookType === 'essays' || bookType === 'tech_essays') && chapter.difficulty && (
                     <span className={`chapter-diff-tag diff-${chapter.difficulty}`}>
                       {chapter.difficulty}
                     </span>
