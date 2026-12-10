@@ -5,9 +5,9 @@
   "language": "Tamil",
   "difficulty": "medium",
   "update_frequency": "Updated daily",
-  "last_updated": "2026-12-09 01:07:43 UTC",
+  "last_updated": "2026-12-10 05:25:38 UTC",
   "completed": false,
-  "total_chapters": 10,
+  "total_chapters": 11,
   "gist_id": "010a1b677a803e4b158eedee887102b0",
   "chapters": [
     {
@@ -99,6 +99,15 @@
       "chapter_name": "காலத்தின் கரையில்",
       "published_date": "2026-12-09 01:07:43 UTC",
       "poetry_type": "கண்ணதாசன் நடை (Kannadasan Lyrical Style)"
+    },
+    {
+      "chapter": 11,
+      "filename": "poem_011.md",
+      "url": "https://gist.githubusercontent.com/pappater/010a1b677a803e4b158eedee887102b0/raw/4fdd56d9201dce0ffc905fe1b0a74483f63e67cb/poem_011.md",
+      "gist_url": "https://gist.github.com/010a1b677a803e4b158eedee887102b0#poem_011.md",
+      "chapter_name": "நெய்தல் துகிர்",
+      "published_date": "2026-12-10 05:25:38 UTC",
+      "poetry_type": "சங்க இலக்கியம் - நெய்தல் திணை (Sangam Neythal Akam)"
     }
   ]
 }
