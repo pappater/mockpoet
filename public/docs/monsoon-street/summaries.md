@@ -24,3 +24,11 @@ In Act 2, Scene 1, the siblings (Kavya, Arjun, and Raghav) and their aunt Meenak
 ## Act 2, Scene 2: The Neighbor's Mango Tree
 
 While Raghav panics over an impending buyer deadline at the leaking ancestral house, Kavya, Arjun, and a firmly authoritative Meenakshi uncover an altered survey map and a textbook belonging to their reclusive neighbor Sundaram’s late wife, prompting the squabbling siblings to follow Meenakshi across the street. In Sundaram’s study, painful secrets surface: their late father built the boundary wall out of wounded pride over a drainage dispute and bribed an inspector to falsify the title on a public easement, while a cornered Raghav confesses he has already spent the buyer’s ten-lakh advance. Softening under Meenakshi’s steady warmth, Sundaram shifts from cold hostility to quiet vulnerability—admitting the decades-long feud was what kept him and Appa going—and produces a duplicate 1974 easement waiver that instantly clears the title. Despair and family friction give way to relief and reconciliation as Sundaram conditions the waiver on dismantling the southern wall brick-by-brick and having Arjun deliver Kamala’s remaining attic books every Tuesday, while Meenakshi stays behind for coffee.
+
+## Act 2, Scene 3: Unreturned Letters
+
+Here is a concise summary of Act 2, Scene 3:
+
+* **Secrets Revealed:** Sorting through their late father's belongings, Arjun and Kavya discover a hidden tin box containing decades of unopened, affectionate-yet-combative letters exchanged between their father and their estranged neighbor, Sundaram. 
+* **Family Dynamics & Emotional Shifts:** Raghav’s initial stress over real-estate debt and title deeds shifts into profound vulnerability as he realizes their family has been trapped in the shadow of their father's stubborn feud. 
+* **Resolution:** Rejecting cold pragmatism, the siblings and Meenakshi decide to set aside financial panic and property litigation to hand-deliver the historic letters across the street, finally closing a decades-old emotional divide.

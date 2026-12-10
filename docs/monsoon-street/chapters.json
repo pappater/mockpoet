@@ -3,11 +3,11 @@
   "genre": "Drama",
   "subgenre": "Tragicomedy",
   "difficulty": "medium",
-  "update_frequency": "Updated daily (6 of 12 scenes)",
+  "update_frequency": "Updated daily (7 of 12 scenes)",
   "planned_chapters": 12,
-  "last_updated": "2026-12-09 02:59:19 UTC",
+  "last_updated": "2026-12-10 07:14:03 UTC",
   "completed": false,
-  "total_chapters": 6,
+  "total_chapters": 7,
   "gist_id": "c2e60a58858e2b82096478f58a57fe4d",
   "chapters": [
     {
@@ -69,6 +69,16 @@
       "gist_url": "https://gist.github.com/c2e60a58858e2b82096478f58a57fe4d#act_2_scene_02.md",
       "chapter_name": "Act 2, Scene 2: The Neighbor's Mango Tree",
       "published_date": "2026-12-09 02:59:19 UTC"
+    },
+    {
+      "chapter": 7,
+      "act": 2,
+      "scene": 3,
+      "filename": "act_2_scene_03.md",
+      "url": "https://gist.githubusercontent.com/pappater/c2e60a58858e2b82096478f58a57fe4d/raw/fb43d4ce10eed08a903b8cbddbd15d20abe211cd/act_2_scene_03.md",
+      "gist_url": "https://gist.github.com/c2e60a58858e2b82096478f58a57fe4d#act_2_scene_03.md",
+      "chapter_name": "Act 2, Scene 3: Unreturned Letters",
+      "published_date": "2026-12-10 07:14:03 UTC"
     }
   ]
 }
