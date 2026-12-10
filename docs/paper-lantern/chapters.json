@@ -4,9 +4,9 @@
   "subgenre": "Short Stories",
   "difficulty": "medium",
   "update_frequency": "Updated daily",
-  "last_updated": "2026-12-09 00:00:05 UTC",
+  "last_updated": "2026-12-10 04:01:07 UTC",
   "completed": false,
-  "total_chapters": 7,
+  "total_chapters": 8,
   "gist_id": "df89c0f6cab9fa9f899cfdfdce730c79",
   "chapters": [
     {
@@ -71,6 +71,15 @@
       "chapter_name": "A Goodly Heritage",
       "published_date": "2026-12-09 00:00:05 UTC",
       "author_style": "Flannery O'Connor"
+    },
+    {
+      "chapter": 8,
+      "filename": "story_008.md",
+      "url": "https://gist.githubusercontent.com/pappater/df89c0f6cab9fa9f899cfdfdce730c79/raw/463a962878635865edbb1b4d0f07f149e3d09e81/story_008.md",
+      "gist_url": "https://gist.github.com/df89c0f6cab9fa9f899cfdfdce730c79#story_008.md",
+      "chapter_name": "The Persistence of the Orange Peel",
+      "published_date": "2026-12-10 04:01:07 UTC",
+      "author_style": "Clarice Lispector"
     }
   ]
 }
