@@ -3,11 +3,11 @@
   "genre": "Drama",
   "subgenre": "Mystery Drama",
   "difficulty": "medium",
-  "update_frequency": "Updated daily (6 of 12 scenes)",
+  "update_frequency": "Updated daily (7 of 12 scenes)",
   "planned_chapters": 12,
-  "last_updated": "2026-12-09 02:17:56 UTC",
+  "last_updated": "2026-12-10 06:34:57 UTC",
   "completed": false,
-  "total_chapters": 6,
+  "total_chapters": 7,
   "gist_id": "c7708d673376868fb0306ae83cfc90fc",
   "chapters": [
     {
@@ -69,6 +69,16 @@
       "gist_url": "https://gist.github.com/c7708d673376868fb0306ae83cfc90fc#act_2_scene_02.md",
       "chapter_name": "Act 2, Scene 2: Tea at the Stationmaster's",
       "published_date": "2026-12-09 02:17:56 UTC"
+    },
+    {
+      "chapter": 7,
+      "act": 2,
+      "scene": 3,
+      "filename": "act_2_scene_03.md",
+      "url": "https://gist.githubusercontent.com/pappater/c7708d673376868fb0306ae83cfc90fc/raw/08180a158fafb63f307bcd46b0c77ec4602ff012/act_2_scene_03.md",
+      "gist_url": "https://gist.github.com/c7708d673376868fb0306ae83cfc90fc#act_2_scene_03.md",
+      "chapter_name": "Act 2, Scene 3: The Missing Mainspring",
+      "published_date": "2026-12-10 06:34:57 UTC"
     }
   ]
 }

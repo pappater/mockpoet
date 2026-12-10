@@ -36,3 +36,13 @@ Inspector Hargreaves and stenographer Clara Henderson discuss the ongoing invest
 * **Key Reveals:** Mercer's body has not been found, implying he may be held captive; Vance's workshop clock is inexplicably ticking in sync with Mercer's recovered pocket watch; and a suspicious telegram suggests a smuggling operation tied to Vance.
 * **Props:** Clara's stenographer's pad (with notes torn and pocketed), a chipped teapot, chicory tea mugs, Inspector Hargreaves' grease-stained Grantham telegram, a coal stove, and Mercer's gold pocket watch.
 * **Character State:** Hargreaves is energized by a predatory triumph to close the case, Clara is increasingly alarmed and defensive of the locals yet determined, and Mills is visibly shaken by the supernatural-seeming events at the platform.
+
+## Act 2, Scene 3: The Missing Mainspring
+
+**Summary:**
+
+Inspector Hargreaves and stenographer Clara Henderson interrogate clockmaker Arthur Vance over the murder and disappearance of financier Julian Mercer, whose gutted gold watch contains a railway clearing-house wax fleck and an incriminating route schedule. Clara and Arthur deduce that Mercer's watch functioned as a decoy and telegraph-linked mechanism rather than a standard timepiece, pointing to a covert railway conspiracy. The tension breaks when Clara realizes the massive wall regulator clock has self-wound, leading Arthur to unlock its hidden compartment. Inside, they discover Mercer’s stolen, greased mainspring alongside a secret railway dispatch case, proving Vance's workshop is the central hub of the conspiracy as a distant train whistle sounds. 
+
+* **Key Reveals:** The missing mainspring and a stolen railway dispatch case are hidden inside the wall regulator's secret secondary compartment; Mercer's watch was a decoy tied to railway dispatch codes, and Arthur's workshop is the nexus of a forgery and contraband ring.
+* **Props:** Julian Mercer’s gold watch (unscrewed), an iron handcuff, a stenographer's notebook, a red Railway Clearing House wax fleck, an onion-skin route schedule, Inspector Hargreaves' service revolver, and the black leather railway dispatch case.
+* **Character State:** Hargreaves is frustrated, suspicious, and aggressive before being stunned by the physical evidence; Clara is analytical, sharp-eyed, and pivotal in solving the mechanical clues; Arthur is calm, detached, and intellectually superior, viewing people like clockwork components.
