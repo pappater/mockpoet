@@ -5,9 +5,9 @@
   "language": "English & Tamil",
   "difficulty": "low",
   "update_frequency": "Updated daily",
-  "last_updated": "2026-12-09 00:57:41 UTC",
+  "last_updated": "2026-12-10 05:14:55 UTC",
   "completed": false,
-  "total_chapters": 10,
+  "total_chapters": 11,
   "gist_id": "84a9de0a64311bbf4801818391fcb3d2",
   "chapters": [
     {
@@ -109,6 +109,16 @@
       "quote": "சலனங்கள் அடங்கும் கணத்தில்தான், நீர்ப்பரப்பு வானத்தைத் தன் நெஞ்சில் ஏந்துகிறது.",
       "published_date": "2026-12-09 00:57:41 UTC",
       "language": "Tamil"
+    },
+    {
+      "chapter": 11,
+      "filename": "quote_011.md",
+      "url": "https://gist.githubusercontent.com/pappater/84a9de0a64311bbf4801818391fcb3d2/raw/0e9b796afc8ea090a148e7ecc06cd9962c3b6c62/quote_011.md",
+      "gist_url": "https://gist.github.com/84a9de0a64311bbf4801818391fcb3d2#quote_011.md",
+      "chapter_name": "What the Water Keeps",
+      "quote": "The river keeps none of the stones it smooths, yet its song is made entirely of their resistance.",
+      "published_date": "2026-12-10 05:14:55 UTC",
+      "language": "English"
     }
   ]
 }
