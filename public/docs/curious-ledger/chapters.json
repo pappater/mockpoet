@@ -4,9 +4,9 @@
   "subgenre": "Essays",
   "difficulty": "mixed",
   "update_frequency": "Updated daily (Low / Medium / High)",
-  "last_updated": "2026-12-09 01:38:17 UTC",
+  "last_updated": "2026-12-11 07:54:31 UTC",
   "completed": false,
-  "total_chapters": 10,
+  "total_chapters": 11,
   "gist_id": "432d971dd0ae285eb95d6a3617a33b23",
   "chapters": [
     {
@@ -108,6 +108,16 @@
       "difficulty": "medium",
       "published_date": "2026-12-09 01:38:17 UTC",
       "topic": "Why unfinished rooms feel more alive than museums"
+    },
+    {
+      "chapter": 11,
+      "filename": "essay_011.md",
+      "url": "https://gist.githubusercontent.com/pappater/432d971dd0ae285eb95d6a3617a33b23/raw/4ed1c298f0a88517fa310a5d6d5b0bdf774514ab/essay_011.md",
+      "gist_url": "https://gist.github.com/432d971dd0ae285eb95d6a3617a33b23#essay_011.md",
+      "chapter_name": "The Room of One's Own: Rethinking Solitude and Loneliness",
+      "difficulty": "low",
+      "published_date": "2026-12-11 07:54:31 UTC",
+      "topic": "The difference between solitude and loneliness"
     }
   ]
 }
