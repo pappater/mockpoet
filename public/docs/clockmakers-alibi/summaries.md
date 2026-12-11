@@ -46,3 +46,12 @@ Inspector Hargreaves and stenographer Clara Henderson interrogate clockmaker Art
 * **Key Reveals:** The missing mainspring and a stolen railway dispatch case are hidden inside the wall regulator's secret secondary compartment; Mercer's watch was a decoy tied to railway dispatch codes, and Arthur's workshop is the nexus of a forgery and contraband ring.
 * **Props:** Julian Mercer’s gold watch (unscrewed), an iron handcuff, a stenographer's notebook, a red Railway Clearing House wax fleck, an onion-skin route schedule, Inspector Hargreaves' service revolver, and the black leather railway dispatch case.
 * **Character State:** Hargreaves is frustrated, suspicious, and aggressive before being stunned by the physical evidence; Clara is analytical, sharp-eyed, and pivotal in solving the mechanical clues; Arthur is calm, detached, and intellectually superior, viewing people like clockwork components.
+
+## Act 2, Scene 4: Voices Behind the Shutter
+
+In the fog-shrouded clockmaker's workshop, Arthur Vance, Inspector Hargreaves, and stenographer Clara Henderson interrogate a mysterious noise from the back storage alcove. Hargreaves draws his service revolver and discovers Miller, the night express conductor, bound and gagged inside, who reveals that financial speculator Julian Mercer faked his own disappearance from the 9:14 train. The trio deduce that Mercer's locked compartment was merely an elaborate diversion, meaning Mercer never actually left Ravenscar. As Hargreaves moves to arrest Vance, an unexpected express whistle sounds and the workshop's wall clock violently strikes a single, deafening note, plunging the scene into sudden darkness. 
+
+**Key Elements:**
+*   **Props:** Stolen railway dispatch case (empty), stenographer's pad and pencil, steel handcuffs, Hargreaves' service revolver, Miller's grease-stained wool cap, and the mahogany wall regulator with its striking brass chimes.
+*   **Key Reveals:** Julian Mercer didn't vanish on the train; he faked his disappearance using a locked compartment as an airlock and smuggled his assets through the freight tunnel via Miller.
+*   **Character State:** Hargreaves is frustrated, aggressive, and triumphant in his realization; Clara is observant, quick-thinking, and hesitant to arrest Vance; Arthur Vance remains eerily calm, impassive, and subtly amused by the investigation.
