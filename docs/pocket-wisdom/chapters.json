@@ -5,9 +5,9 @@
   "language": "English & Tamil",
   "difficulty": "low",
   "update_frequency": "Updated daily",
-  "last_updated": "2026-12-10 05:14:55 UTC",
+  "last_updated": "2026-12-11 07:15:15 UTC",
   "completed": false,
-  "total_chapters": 11,
+  "total_chapters": 12,
   "gist_id": "84a9de0a64311bbf4801818391fcb3d2",
   "chapters": [
     {
@@ -119,6 +119,16 @@
       "quote": "The river keeps none of the stones it smooths, yet its song is made entirely of their resistance.",
       "published_date": "2026-12-10 05:14:55 UTC",
       "language": "English"
+    },
+    {
+      "chapter": 12,
+      "filename": "quote_012.md",
+      "url": "https://gist.githubusercontent.com/pappater/84a9de0a64311bbf4801818391fcb3d2/raw/d38841f51a78959348b237e3d55b0df8bbfdb563/quote_012.md",
+      "gist_url": "https://gist.github.com/84a9de0a64311bbf4801818391fcb3d2#quote_012.md",
+      "chapter_name": "தனிமைத் தீபம் (The Solitary Lamp)",
+      "quote": "துயரத்தின் ஆழத்தில் நீந்திய கனவுகள் தாம், விடியலின் கரையில் வைரங்களாகக் கழுவப்படுகின்றன.",
+      "published_date": "2026-12-11 07:15:15 UTC",
+      "language": "Tamil"
     }
   ]
 }
