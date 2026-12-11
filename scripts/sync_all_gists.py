@@ -10,6 +10,7 @@ Does not make any Gemini API calls.
 
 import json
 import os
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -31,6 +32,94 @@ from gist_sync_helper import (  # noqa: E402
 )
 
 COLLECTIONS = [
+    {
+        "slug": "novel-gist",
+        "config_key": "weight_of_promises",
+        "env_var": "NOVEL_GIST_ID",
+        "file_prefix": "chapter_",
+        "ensure_ascii": True,
+        "extra_files": ["series_bible.md", "outline.md", "summaries.md"],
+    },
+    {
+        "slug": "stranger-novel",
+        "config_key": "indifferent_shore",
+        "env_var": "STRANGER_NOVEL_GIST_ID",
+        "file_prefix": "chapter_",
+        "ensure_ascii": True,
+        "extra_files": ["series_bible.md", "outline.md", "summaries.md"],
+    },
+    {
+        "slug": "werewolf-novel",
+        "config_key": "moonbound_devotion",
+        "env_var": "WEREWOLF_NOVEL_GIST_ID",
+        "file_prefix": "chapter_",
+        "ensure_ascii": True,
+        "extra_files": ["series_bible.md", "outline.md", "summaries.md"],
+    },
+    {
+        "slug": "hemingway-novel",
+        "config_key": "sun_also_rises_again",
+        "env_var": "HEMINGWAY_NOVEL_GIST_ID",
+        "file_prefix": "chapter_",
+        "ensure_ascii": True,
+        "extra_files": ["series_bible.md", "outline.md", "summaries.md"],
+    },
+    {
+        "slug": "clueless-mind",
+        "config_key": "clueless_mind",
+        "env_var": "CLUELESS_MIND_GIST_ID",
+        "file_prefix": "chapter_",
+        "ensure_ascii": True,
+        "extra_files": ["series_bible.md", "outline.md", "summaries.md"],
+    },
+    {
+        "slug": "satire-novel",
+        "config_key": "bureaucratic_odyssey",
+        "env_var": "SATIRE_NOVEL_GIST_ID",
+        "file_prefix": "chapter_",
+        "ensure_ascii": True,
+        "extra_files": ["series_bible.md", "outline.md", "summaries.md"],
+    },
+    {
+        "slug": "flying-banana",
+        "config_key": "flying_banana",
+        "env_var": "FLYING_BANANA_GIST_ID",
+        "file_prefix": "story_",
+        "ensure_ascii": True,
+        "extra_files": [],
+    },
+    {
+        "slug": "hydrogen-jukebox",
+        "config_key": "hydrogen_jukebox",
+        "env_var": "HYDROGEN_JUKEBOX_GIST_ID",
+        "file_prefix": "poem_",
+        "ensure_ascii": True,
+        "extra_files": [],
+    },
+    {
+        "slug": "of-old-man",
+        "config_key": "of_old_man",
+        "env_var": "OF_OLD_MAN_GIST_ID",
+        "file_prefix": "poem_",
+        "ensure_ascii": True,
+        "extra_files": [],
+    },
+    {
+        "slug": "wandering-minstrel",
+        "config_key": "wandering_minstrel",
+        "env_var": "WANDERING_MINSTREL_GIST_ID",
+        "file_prefix": "poem_",
+        "ensure_ascii": True,
+        "extra_files": [],
+    },
+    {
+        "slug": "farce-drama",
+        "config_key": "absurd_ascent",
+        "env_var": "FARCE_DRAMA_GIST_ID",
+        "file_prefix": "act_",
+        "ensure_ascii": True,
+        "extra_files": ["series_bible.md", "outline.md", "summaries.md"],
+    },
     {
         "slug": "tamil-poetry",
         "config_key": "tamil_poetry",
@@ -82,6 +171,24 @@ COLLECTIONS = [
         "description": "The Morning Editorial - Daily Newspaper Context",
     },
     {
+        "slug": "everyday-manual",
+        "config_key": "everyday_manual",
+        "env_var": "EVERYDAY_MANUAL_GIST_ID",
+        "file_prefix": "guide_",
+        "ensure_ascii": True,
+        "extra_files": [],
+        "description": "The Everyday Manual - Daily Practical How-To Guides",
+    },
+    {
+        "slug": "unedited-hour",
+        "config_key": "unedited_hour",
+        "env_var": "UNEDITED_HOUR_GIST_ID",
+        "file_prefix": "entry_",
+        "ensure_ascii": True,
+        "extra_files": [],
+        "description": "The Unedited Hour - Daily Stream of Consciousness",
+    },
+    {
         "slug": "quiet-engines",
         "config_key": "quiet_engines",
         "env_var": "QUIET_ENGINES_GIST_ID",
@@ -124,6 +231,20 @@ COLLECTIONS = [
         "extra_files": [],
     },
 ]
+
+
+def _parse_gist_json_safely(raw_text: str) -> dict:
+    try:
+        parsed = json.loads(raw_text or "{}")
+        return parsed if isinstance(parsed, dict) else {}
+    except Exception:
+        repaired = re.sub(r'("|\d|true|false|null)\s*\n(\s*)"', r'\1,\n\2"', raw_text or "{}")
+        repaired = re.sub(r",\s*([}\]])", r"\1", repaired)
+        try:
+            parsed = json.loads(repaired)
+            return parsed if isinstance(parsed, dict) else {}
+        except Exception:
+            return {}
 
 
 def sync_collection(gh: Github, cfg: dict) -> bool:
@@ -198,17 +319,13 @@ def sync_collection(gh: Github, cfg: dict) -> bool:
 
     # Also merge any newer metadata already recorded in Gist's chapters.json
     if "chapters.json" in refreshed.files:
-        try:
-            gist_meta = json.loads(refreshed.files["chapters.json"].content or "{}")
-            if isinstance(gist_meta, dict):
-                for item in gist_meta.get("chapters") or []:
-                    if isinstance(item, dict) and isinstance(item.get("chapter"), int):
-                        num = item["chapter"]
-                        merged_by_num[num] = {**merged_by_num.get(num, {}), **item}
-                        if item.get("filename"):
-                            filename_to_num[item["filename"]] = num
-        except Exception:
-            pass
+        gist_meta = _parse_gist_json_safely(refreshed.files["chapters.json"].content or "{}")
+        for item in gist_meta.get("chapters") or []:
+            if isinstance(item, dict) and isinstance(item.get("chapter"), int):
+                num = item["chapter"]
+                merged_by_num[num] = {**merged_by_num.get(num, {}), **item}
+                if item.get("filename"):
+                    filename_to_num[item["filename"]] = num
 
     for fname, gfile in refreshed.files.items():
         num = filename_to_num.get(fname) or _extract_num_from_filename(fname, file_prefix)

@@ -65,16 +65,20 @@ describe('Home', () => {
     expect(screen.getAllByRole('button', { name: 'Subscribe' })).toHaveLength(1);
   });
 
-  it('renders Non-Fiction, Tech Essays, and Editorials genre sections and category filters', async () => {
+  it('groups essays, tech essays, editorials, and everyday manual under Essays while rendering Non-Fiction and Unedited Hour', async () => {
     api.getAvailableNovels.mockReturnValue([
-      { key: 'quiet_engines', title: 'The Quiet Engines', description: 'History of quiet infrastructure', type: 'non_fiction', language: 'English' },
-      { key: 'tech_ledger', title: 'The Silicon Ledger', description: 'Systems & software essays', type: 'tech_essays', language: 'English' },
-      { key: 'morning_editorial', title: 'The Morning Editorial', description: 'Civic background editorials', type: 'editorial', language: 'English' },
+      { key: 'quiet_engines', title: 'The Quiet Engines', description: 'History of quiet infrastructure', type: 'non_fiction', subgenre: 'Non-Fiction', language: 'English' },
+      { key: 'tech_ledger', title: 'The Silicon Ledger', description: 'Systems & software essays', type: 'essays', subgenre: 'Tech Essays', language: 'English' },
+      { key: 'morning_editorial', title: 'The Morning Editorial', description: 'Civic background editorials', type: 'essays', subgenre: 'Editorial', language: 'English' },
+      { key: 'everyday_manual', title: 'The Everyday Manual', description: 'Practical daily how-to notes', type: 'essays', subgenre: 'How-To Guide', language: 'English' },
+      { key: 'unedited_hour', title: 'The Unedited Hour', description: 'Stream of consciousness notes', type: 'short_stories', subgenre: 'Stream of Consciousness', language: 'English' },
     ]);
     const titles = {
       quiet_engines: 'The Quiet Engines',
       tech_ledger: 'The Silicon Ledger',
       morning_editorial: 'The Morning Editorial',
+      everyday_manual: 'The Everyday Manual',
+      unedited_hour: 'The Unedited Hour',
     };
     api.fetchChaptersData.mockImplementation(async (key) => ({
       novel_title: titles[key] || key,
@@ -97,8 +101,43 @@ describe('Home', () => {
 
     expect(screen.getByRole('heading', { level: 3, name: 'The Silicon Ledger' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'The Morning Editorial' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'The Everyday Manual' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'The Unedited Hour' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Essays' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Non-Fiction' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Tech Essays' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Editorials' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Short Stories' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Tech Essays' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Editorials' })).not.toBeInTheDocument();
+  });
+
+  it('syncs card counts to chapters.length even when catalog omits or reports 0 total_chapters', async () => {
+    api.getAvailableNovels.mockReturnValue([
+      { key: 'tech_ledger', title: 'The Silicon Ledger', description: 'Software essays', type: 'essays', subgenre: 'Tech Essays', language: 'English' },
+      { key: 'quiet_engines', title: 'The Quiet Engines', description: 'Non-fiction history', type: 'non_fiction', subgenre: 'Non-Fiction', language: 'English' },
+    ]);
+    api.fetchChaptersData.mockImplementation(async (key) => ({
+      novel_title: key === 'tech_ledger' ? 'The Silicon Ledger' : 'The Quiet Engines',
+      total_chapters: 0,
+      completed: false,
+      chapters: [
+        { chapter: 1, chapter_name: 'First', url: '01.md', filename: '01.md' },
+        { chapter: 2, chapter_name: 'Second', url: '02.md', filename: '02.md' },
+        { chapter: 3, chapter_name: 'Third', url: '03.md', filename: '03.md' },
+      ],
+    }));
+
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 3, name: 'The Silicon Ledger' })).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('3 Tech Essays Available')).toBeInTheDocument();
+    expect(screen.getByText('3 Chapters Available')).toBeInTheDocument();
+    expect(screen.queryByText(/0 .*Available/i)).not.toBeInTheDocument();
   });
 });

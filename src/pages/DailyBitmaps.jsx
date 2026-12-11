@@ -56,10 +56,10 @@ export default function DailyBitmaps() {
 
   useEffect(() => {
     if (activeDate) {
-      document.title = `Daily Bitmap #${activePlate.plateNumber} (${activeDate}) — mockpoet`;
+      document.title = `Daily Illustration #${activePlate.plateNumber} (${activeDate}) — mockpoet`;
       setPrintMode(defaultMode);
     } else {
-      document.title = 'Daily Bitmaps — mockpoet';
+      document.title = 'Daily Illustrations — mockpoet';
     }
   }, [activeDate, defaultMode, activePlate?.plateNumber]);
 
@@ -106,20 +106,20 @@ export default function DailyBitmaps() {
         <header className="bitmaps-page-header">
           <div className="bitmaps-header-copy">
             <div className="checkerboard-header">
-              <span className="checker-tile checker-tile--ink">BAYER 4×4 BITMAP STUDIO</span>
+              <span className="checker-tile checker-tile--ink">DAILY ARTWORK STUDIO</span>
               <span className="checker-tile">{plates.length} DAILY PLATES</span>
               <span className="checker-tile">NEW EDITION DAILY</span>
             </div>
-            <h1 className="bitmaps-page-title">Daily Animated Bitmaps</h1>
+            <h1 className="bitmaps-page-title">Daily Animated Illustrations</h1>
             <p className="bitmaps-page-subtitle">
-              Real-time 1-bit Bayer ordered-dither animations synchronized with mockpoet&apos;s daily calendar.
-              Move your cursor over any study for wave ripples, or click the canvas to emit a pulse.
+              Animated monochrome ink studies paired with every day&apos;s edition.
+              Move your cursor over any artwork for gentle ripples, or click the canvas to send a pulse.
             </p>
           </div>
         </header>
 
         {activePlate && (
-          <section className="bitmap-stage-grid" aria-label="Featured daily bitmap study">
+          <section className="bitmap-stage-grid" aria-label="Featured daily illustration">
             <div className="bitmap-stage-canvas-box">
               <div className="bitmap-stage-topbar">
                 <span>
@@ -137,12 +137,12 @@ export default function DailyBitmaps() {
                   width={560}
                   height={340}
                   className="bitmap-stage-canvas"
-                  ariaLabel={`${activePlate.title} — Bayer bitmap animation`}
+                  ariaLabel={`${activePlate.title} — animated ink illustration`}
                 />
               </div>
 
-              <div className="bitmap-mode-bar" role="group" aria-label="Bitmap dithering print mode">
-                <span className="bitmap-mode-label">PRINT MODE</span>
+              <div className="bitmap-mode-bar" role="group" aria-label="Ink style">
+                <span className="bitmap-mode-label">INK STYLE</span>
                 <div className="bitmap-mode-tabs">
                   {PRINT_MODES.map((m) => (
                     <button
@@ -160,7 +160,7 @@ export default function DailyBitmaps() {
                   className="bitmap-pulse-btn"
                   onClick={() => setPulseCount((c) => c + 1)}
                 >
-                  Pulse Matrix
+                  Send Pulse
                 </button>
               </div>
             </div>
@@ -176,8 +176,8 @@ export default function DailyBitmaps() {
                   <strong>{activePlate.category}</strong>
                 </div>
                 <div className="bitmap-spec-row">
-                  <span className="bitmap-spec-k">DITHER MATRIX</span>
-                  <strong>Bayer 4×4 Ordered · 92×76 Buffer</strong>
+                  <span className="bitmap-spec-k">MEDIUM</span>
+                  <strong>Animated Monochrome Ink</strong>
                 </div>
                 <div className="bitmap-spec-row">
                   <span className="bitmap-spec-k">PAIRED COLLECTION</span>
@@ -198,7 +198,7 @@ export default function DailyBitmaps() {
                 </Link>
               </div>
 
-              <div className="bitmap-date-stepper" aria-label="Step between daily bitmaps">
+              <div className="bitmap-date-stepper" aria-label="Step between daily illustrations">
                 <button
                   type="button"
                   className="bitmap-step-btn"
@@ -209,7 +209,7 @@ export default function DailyBitmaps() {
                 </button>
                 <select
                   className="bitmap-date-select"
-                  aria-label="Choose bitmap edition date"
+                  aria-label="Choose illustration edition date"
                   value={activePlate.date}
                   onChange={(e) => selectPlate(e.target.value)}
                 >
@@ -232,7 +232,7 @@ export default function DailyBitmaps() {
           </section>
         )}
 
-        <section className="bitmaps-archive-section" aria-label="30-day animated bitmap archive">
+        <section className="bitmaps-archive-section" aria-label="30-day animated illustration archive">
           <div className="bitmaps-archive-header">
             <div>
               <h2 className="bitmaps-archive-heading">Daily Plate Index ({plates.length} Editions)</h2>
@@ -242,7 +242,7 @@ export default function DailyBitmaps() {
             </div>
 
             <div className="bitmaps-archive-controls">
-              <div className="bitmaps-filter-tabs" role="tablist" aria-label="Filter bitmaps by category">
+              <div className="bitmaps-filter-tabs" role="tablist" aria-label="Filter illustrations by category">
                 {categories.map((cat) => (
                   <button
                     key={cat}
@@ -261,7 +261,7 @@ export default function DailyBitmaps() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search plate, motif, date…"
-                aria-label="Search daily bitmaps"
+                aria-label="Search daily illustrations"
                 className="bitmaps-archive-search"
               />
             </div>

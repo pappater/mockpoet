@@ -16,7 +16,7 @@ export const BITMAP_MOTIFS = [
     ],
     captions: [
       'Two curved signatures settling open while a woven bookmark keeps the reader’s place.',
-      'Bayer-dithered leaf study paired with serialized fiction and bilingual notebooks.',
+      'Animated ink leaf study paired with serialized fiction and bilingual notebooks.',
     ],
     collectionKey: 'paper_lantern',
     collectionTitle: 'The Paper Lantern',
@@ -32,8 +32,8 @@ export const BITMAP_MOTIFS = [
       'Nocturne Lens & Blink',
     ],
     captions: [
-      'Tracking iris that follows cursor movement and radiates concentric acoustic rings.',
-      'Monochrome optical study drawn on a 92×76 offscreen buffer with ordered dithering.',
+      'Tracking iris that follows cursor movement and radiates concentric sound rings.',
+      'Monochrome optical study drawn in crisp ink squares and gentle motion.',
     ],
     collectionKey: 'clockmakers_alibi',
     collectionTitle: "The Clockmaker's Alibi",
@@ -74,17 +74,17 @@ export const BITMAP_MOTIFS = [
   },
   {
     sceneKey: 'bayer_telemetry',
-    sceneLabel: 'Acoustic CRT Monitor',
+    sceneLabel: 'Acoustic Sound Meter',
     category: 'Field Notes',
     titles: [
       'Six-Band Rain Spectrum',
-      'Quiet Room Oscilloscope',
+      'Quiet Room Sound Study',
       'Late-Night Ink Meter',
-      'Cadence Terminal No. 04',
+      'Cadence Study No. 04',
     ],
     captions: [
-      'Animated vertical harmonic bars sampling rhythm and sentence cadence in real time.',
-      'Ordered into Bayer crosshairs, halftone dots, and solid ink blocks.',
+      'Animated vertical bars sampling rain rhythm and sentence cadence in gentle motion.',
+      'Drawn with fine crosshairs, stippled dots, and solid ink blocks.',
     ],
     collectionKey: 'curious_ledger',
     collectionTitle: 'The Curious Ledger',
@@ -135,7 +135,7 @@ export const BITMAP_MOTIFS = [
     ],
     captions: [
       'Framed within four typographic crop brackets while orbital index markers circle steadily.',
-      'Honors brutalist concrete proportions rendered in crisp 1-bit monochrome ink.',
+      'Honors architectural concrete proportions rendered in crisp monochrome ink.',
     ],
     collectionKey: 'monsoon_street',
     collectionTitle: 'Glass Houses on Monsoon Street',

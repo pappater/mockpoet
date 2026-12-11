@@ -107,12 +107,12 @@ export default function Header({
           <Link
             to="/bitmaps"
             className={`digest-nav-trigger ${isBitmapsPage ? 'is-active' : ''}`}
-            aria-label="Daily Bitmaps"
+            aria-label="Daily Illustrations"
             aria-current={isBitmapsPage ? 'page' : undefined}
-            title="Daily animated Bayer bitmap studies"
+            title="Daily animated ink illustrations"
             onClick={() => setMobileMenuOpen(false)}
           >
-            Bitmaps
+            Illustrations
           </Link>
           <Link
             to="/stray-ink"

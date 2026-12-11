@@ -20,8 +20,6 @@ const SECTION_ORDER = [
   'short_stories',
   'poems',
   'essays',
-  'tech_essays',
-  'editorial',
   'drama',
   'quotes',
 ];
@@ -40,7 +38,7 @@ const SECTION_META = {
   short_stories: {
     index: '03',
     title: 'Short Stories',
-    note: 'Daily single-sitting tales and complete story archives.',
+    note: 'Daily tales, stream-of-consciousness voices, and complete story archives.',
   },
   poems: {
     index: '04',
@@ -50,25 +48,15 @@ const SECTION_META = {
   essays: {
     index: '05',
     title: 'Essays',
-    note: 'Reflective essays composed across shifting reading depths.',
-  },
-  tech_essays: {
-    index: '06',
-    title: 'Tech Essays',
-    note: 'Systems craft, software history, typography, and engineering essays.',
-  },
-  editorial: {
-    index: '07',
-    title: 'Editorials',
-    note: 'Newspaper-style background context behind current public questions.',
+    note: 'Reflective essays, technology essays, newspaper editorials, and everyday practical guides.',
   },
   drama: {
-    index: '08',
+    index: '06',
     title: 'Drama',
     note: 'Three-act chamber mysteries, comedies, and farce.',
   },
   quotes: {
-    index: '09',
+    index: '07',
     title: 'Quotes',
     note: 'Daily bilingual aphorisms, Kurals, and contemplative notes.',
   },
@@ -81,8 +69,6 @@ const CATEGORY_TABS = [
   { key: 'short_stories', label: 'Short Stories' },
   { key: 'poems', label: 'Poetry' },
   { key: 'essays', label: 'Essays' },
-  { key: 'tech_essays', label: 'Tech Essays' },
-  { key: 'editorial', label: 'Editorials' },
   { key: 'drama', label: 'Drama' },
   { key: 'quotes', label: 'Quotes' },
 ];
@@ -117,11 +103,13 @@ export default function Home({ user = null, onOpenSettings = null }) {
           novels.map(async (novel) => {
             try {
               const data = await fetchChaptersData(novel.key);
+              const rawChapters = Array.isArray(data.chapters) ? data.chapters : [];
+              const syncedCount = rawChapters.length || Number(data.total_chapters || 0);
               return {
                 key: novel.key,
                 title: data.novel_title || novel.title,
                 description: novel.description || '',
-                chapters: data.total_chapters || 0,
+                chapters: syncedCount,
                 plannedChapters: data.planned_chapters || null,
                 lastUpdated: data.last_updated,
                 type: novel.type || 'novel',
@@ -129,15 +117,13 @@ export default function Home({ user = null, onOpenSettings = null }) {
                 isShortStories: novel.type === 'short_stories',
                 isPoems: novel.type === 'poems',
                 isEssays: novel.type === 'essays',
-                isTechEssays: novel.type === 'tech_essays',
-                isEditorial: novel.type === 'editorial',
                 isDrama: novel.type === 'drama',
                 isQuotes: novel.type === 'quotes',
                 genre: data.genre,
-                subgenre: data.subgenre,
+                subgenre: data.subgenre || novel.subgenre || '',
                 language: data.language || novel.language || 'English',
                 completed: Boolean(data.completed),
-                rawChapters: Array.isArray(data.chapters) ? data.chapters : [],
+                rawChapters,
               };
             } catch (err) {
               console.error(`Failed to load data for ${novel.title}:`, err);
@@ -156,11 +142,13 @@ export default function Home({ user = null, onOpenSettings = null }) {
           (b) =>
             [
               'paper_lantern',
+              'unedited_hour',
               'salt_and_amber',
               'tamil_poetry',
               'curious_ledger',
               'tech_ledger',
               'morning_editorial',
+              'everyday_manual',
               'quiet_engines',
               'clockmakers_alibi',
               'monsoon_street',
@@ -176,7 +164,8 @@ export default function Home({ user = null, onOpenSettings = null }) {
             const md = await fetchChapterContent(
               pickedChapter.url,
               pickedChapter.filename,
-              pickedBook.key
+              pickedBook.key,
+              pickedChapter.bundle || null
             );
             const cleaned = md
               .replace(/<!--[\s\S]*?-->/g, '')
@@ -243,8 +232,6 @@ export default function Home({ user = null, onOpenSettings = null }) {
       short_stories: 0,
       poems: 0,
       essays: 0,
-      tech_essays: 0,
-      editorial: 0,
       drama: 0,
       quotes: 0,
       completed: 0,
@@ -409,7 +396,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
             <div className="specimen-top-bar">
               <div>
                 <span className="polymer-kicker">
-                  DAILY BITMAP · PLATE #{String(todayBitmap.plateNumber).padStart(2, '0')} · {todayBitmap.date}
+                  DAILY ILLUSTRATION · PLATE #{String(todayBitmap.plateNumber).padStart(2, '0')} · {todayBitmap.date}
                 </span>
                 <Link to={`/bitmaps/${todayBitmap.date}`} className="specimen-subtitle specimen-link">
                   {todayBitmap.title} ↗
@@ -418,8 +405,8 @@ export default function Home({ user = null, onOpenSettings = null }) {
               <Link
                 to="/bitmaps"
                 className="specimen-all-link"
-                title="Browse all 30+ daily Bayer bitmap animations"
-                aria-label="Open all 30+ daily bitmap animations"
+                title="Browse all 30+ daily animated illustrations"
+                aria-label="Open all 30+ daily animated illustrations"
               >
                 <svg
                   className="polymer-crosshair"
@@ -443,7 +430,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
               <Link
                 to={`/bitmaps/${todayBitmap.date}`}
                 className="specimen-canvas-link"
-                aria-label={`Open ${todayBitmap.title} in Daily Bitmaps Studio`}
+                aria-label={`Open ${todayBitmap.title} in Daily Artwork Studio`}
               >
                 <BitmapHalftone
                   scene={todayBitmap.sceneKey}
@@ -452,7 +439,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
                   width={420}
                   height={220}
                   className="specimen-bitmap-canvas"
-                  ariaLabel={`${todayBitmap.title} — daily Bayer halftone animation`}
+                  ariaLabel={`${todayBitmap.title} — daily animated ink illustration`}
                 />
               </Link>
             </div>
@@ -461,7 +448,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
               <div className="specimen-specs-col">
                 <span className="polymer-kicker">KNOWLEDGE BASE · {books.length || 18} WORKS</span>
                 <span>
-                  {kbStats.novel + kbStats.non_fiction} BOOKS · {kbStats.short_stories} STORIES · {kbStats.poems} POETRY · {kbStats.drama + kbStats.essays + kbStats.tech_essays + kbStats.editorial + kbStats.quotes} ESSAYS &amp; STAGE
+                  {kbStats.novel + kbStats.non_fiction} BOOKS · {kbStats.short_stories} STORIES · {kbStats.poems} POETRY · {kbStats.drama + kbStats.essays + kbStats.quotes} ESSAYS &amp; STAGE
                 </span>
                 <span>
                   {kbStats.completed} COMPLETED · {kbStats.ongoing} ONGOING · {kbStats.tamil} TAMIL EDITIONS
@@ -554,7 +541,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
               height={96}
               cellSize={5}
               className="wing-tile-canvas"
-              ariaLabel="Halftone broadsheet bitmap"
+              ariaLabel="Animated broadsheet ink illustration"
             />
           </Link>
 
@@ -574,7 +561,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
               cellSize={5}
               inverted={true}
               className="wing-tile-canvas"
-              ariaLabel="Inverted halftone crossword grid"
+              ariaLabel="Animated puzzle ink grid"
             />
           </Link>
 
@@ -593,7 +580,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
               height={96}
               cellSize={5}
               className="wing-tile-canvas"
-              ariaLabel="Halftone ink wave pattern"
+              ariaLabel="Animated ink wave illustration"
             />
           </Link>
         </section>
@@ -704,10 +691,9 @@ export default function Home({ user = null, onOpenSettings = null }) {
                           isShortStories={book.isShortStories}
                           isPoems={book.isPoems}
                           isEssays={book.isEssays}
-                          isTechEssays={book.isTechEssays}
-                          isEditorial={book.isEditorial}
                           isDrama={book.isDrama}
                           isQuotes={book.isQuotes}
+                          subgenre={book.subgenre}
                           language={book.language}
                           completed={book.completed}
                           progressCount={visited}

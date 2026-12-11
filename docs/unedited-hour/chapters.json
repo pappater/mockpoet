@@ -1,0 +1,58 @@
+{
+  "novel_title": "The Unedited Hour",
+  "total_chapters": 5,
+  "genre": "Fiction",
+  "subgenre": "Stream of Consciousness",
+  "difficulty": "medium",
+  "update_frequency": "Updated daily",
+  "last_updated": "2026-12-11 06:00:00 UTC",
+  "gist_id": "",
+  "completed": false,
+  "chapters": [
+    {
+      "chapter": 1,
+      "filename": "entry_001.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "3:14 AM, Ceiling Fan Clicking",
+      "author_style": "Arjun Nair · 44 · Man",
+      "published_date": "2026-12-07 06:00:00 UTC"
+    },
+    {
+      "chapter": 2,
+      "filename": "entry_002.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "Platform Four, Second Bench",
+      "author_style": "Meera Sundaram · 21 · Woman",
+      "published_date": "2026-12-08 06:00:00 UTC"
+    },
+    {
+      "chapter": 3,
+      "filename": "entry_003.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "While the Kettle Takes Too Long",
+      "author_style": "Raghavan Iyer · 71 · Man",
+      "published_date": "2026-12-09 06:00:00 UTC"
+    },
+    {
+      "chapter": 4,
+      "filename": "entry_004.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "Waiting for the X-Ray Envelope",
+      "author_style": "Nadia Fernandes · 33 · Woman",
+      "published_date": "2026-12-10 06:00:00 UTC"
+    },
+    {
+      "chapter": 5,
+      "filename": "entry_005.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "Between Shifts Behind the Bakery Counter",
+      "author_style": "Samira Patel · 27 · Non-binary",
+      "published_date": "2026-12-11 06:00:00 UTC"
+    }
+  ]
+}

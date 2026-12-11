@@ -109,7 +109,7 @@ describe('BookCard', () => {
     expect(screen.getByText('6 Reflections Available')).toBeInTheDocument();
   });
 
-  it('displays non-fiction, tech essays, and editorial badges and counts', () => {
+  it('displays non-fiction, tech essays, editorial, how-to guide, and stream of consciousness badges and counts', () => {
     const { rerender } = render(
       <BrowserRouter>
         <BookCard {...defaultProps} chapters={3} isNonFiction={true} plannedChapters={16} />
@@ -134,5 +134,21 @@ describe('BookCard', () => {
     );
     expect(screen.getByText('Editorial')).toBeInTheDocument();
     expect(screen.getByText('5 Editorials Available')).toBeInTheDocument();
+
+    rerender(
+      <BrowserRouter>
+        <BookCard {...defaultProps} chapters={4} isEssays={true} subgenre="How-To Guide" />
+      </BrowserRouter>
+    );
+    expect(screen.getByText('How-To Guide')).toBeInTheDocument();
+    expect(screen.getByText('4 Guides Available')).toBeInTheDocument();
+
+    rerender(
+      <BrowserRouter>
+        <BookCard {...defaultProps} chapters={5} isShortStories={true} subgenre="Stream of Consciousness" />
+      </BrowserRouter>
+    );
+    expect(screen.getByText('Stream of Consciousness')).toBeInTheDocument();
+    expect(screen.getByText('5 Entries Available')).toBeInTheDocument();
   });
 });

@@ -3,10 +3,11 @@
 Renders the MOCKPOET Daily Digest issue as both:
   1. Table-based responsive HTML email faithful to the attached 3-page PDF layout.
   2. Clean plain-text fallback.
-Includes MOCKPOET masthead, Daily Bayer Bitmap, Words of the Day, 6 Dispatches
-(Essay, Tech Essay, Editorial, English Poetry, Tamil Poetry, and sequential Serial chapter),
-Thirukkural, Website of the Day, 2x2 Grid, and a concise non-clipped Almanac
-(Article of the Day, History / On This Day, Curiosity / Fun Facts, Daily Word Search).
+Includes MOCKPOET masthead, Daily Bayer Bitmap, Words of the Day, Dispatches
+(Essay, How-To Guide, Stream of Consciousness, English Poetry, Tamil Poetry,
+Field Note, and sequential Serial chapter), Thirukkural, Website of the Day,
+2x2 Grid, and a concise non-clipped Almanac (Current Affairs with source links,
+Article of the Day, History / On This Day, Curiosity / Fun Facts, Daily Word Search).
 """
 
 import html
@@ -40,18 +41,91 @@ def _u(value, fallback="#"):
 
 
 EMAIL_ALMANAC_LABELS = [
+    ("tamilNadu", "Current Affairs · Tamil Nadu"),
+    ("india", "Current Affairs · India"),
+    ("international", "Current Affairs · International"),
+    ("tech", "Current Affairs · Tech"),
+    ("ai", "Current Affairs · AI"),
     ("articleOfTheDay", "Article of the Day"),
     ("onThisDay", "History · On This Day"),
     ("funFacts", "Fun Facts"),
+]
+
+NEWS_BEATS_EMAIL = [
+    ("tamilNadu", "Tamil Nadu"),
+    ("india", "India"),
+    ("international", "International"),
+    ("tech", "Tech"),
+    ("ai", "AI"),
 ]
 
 # Gmail clips HTML messages strictly at 102,400 bytes (~102 KB).
 MAX_GMAIL_SAFE_BYTES = 75000
 
 
-def _build_email_almanac_html(issue, base_url, issue_date, max_article_paras=3):
+def _trim_chars(text, max_chars=185):
+    s = " ".join(str(text or "").split()).strip()
+    if len(s) <= max_chars:
+        return s
+    cut = s[: max_chars - 1]
+    sp = cut.rfind(" ")
+    if sp > max_chars // 2:
+        cut = cut[:sp]
+    return cut.rstrip(" ,;:-") + "…"
+
+
+def _build_email_almanac_html(
+    issue, base_url, issue_date, max_article_paras=3, max_news_chars=185
+):
     news_briefs = issue.get("newsBriefs") or {}
     beat_blocks = []
+
+    # Compact Current Affairs (1 concise item per beat with verified source link)
+    affairs_rows = []
+    for beat_key, beat_label in NEWS_BEATS_EMAIL:
+        val = news_briefs.get(beat_key)
+        if not val:
+            continue
+        headline = ""
+        detail = ""
+        source_name = ""
+        source_url = ""
+        if isinstance(val, str):
+            detail = val
+        elif isinstance(val, list) and val:
+            first = val[0]
+            if isinstance(first, str):
+                detail = first
+            elif isinstance(first, dict):
+                headline = first.get("headline") or ""
+                detail = first.get("detail") or ""
+                source_name = first.get("sourceName") or ""
+                source_url = first.get("sourceUrl") or ""
+        if not headline and not detail:
+            continue
+        short_detail = _trim_chars(detail, max_chars=max_news_chars) if detail else ""
+        src_html = ""
+        if source_url and str(source_url).startswith(("http://", "https://")):
+            lbl = _e(source_name or "Source")
+            src_html = (
+                f' <a href="{_u(source_url, base_url)}" '
+                'style="font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:10.5px;font-weight:600;color:#0E0E0E;text-decoration:underline;white-space:nowrap;">'
+                f"{lbl} &rarr;</a>"
+            )
+        hl_html = f'<strong style="color:#0E0E0E;">{_e(headline)}:</strong> ' if headline else ""
+        affairs_rows.append(
+            f'<p style="margin:0 0 8px;font-size:12.5px;line-height:1.54;color:#181818;">'
+            f'<span style="display:inline-block;font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:9.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;background:#0E0E0E;color:#F4F4F0;padding:1px 5px;margin-right:6px;">{_e(beat_label)}</span>'
+            f"{hl_html}{_e(short_detail)}{src_html}</p>"
+        )
+
+    if affairs_rows:
+        beat_blocks.append(
+            '<tr><td style="padding:12px 0 6px;border-bottom:1px solid #D2D2CA;">'
+            '<p style="margin:0 0 8px;font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:10.5px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#0E0E0E;">CURRENT AFFAIRS &middot; BRIEF &amp; SOURCES</p>'
+            + "".join(affairs_rows)
+            + "</td></tr>"
+        )
 
     aotd_val = news_briefs.get("articleOfTheDay")
     if aotd_val:
@@ -260,7 +334,7 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
 
     dispatches = issue.get("dispatches") or []
     dispatch_rows = []
-    shown_dispatches = dispatches[:6]
+    shown_dispatches = dispatches[:8]
     for idx, item in enumerate(shown_dispatches):
         num = _e(item.get("number") or (idx + 1))
         cat = _e(item.get("category") or "")
@@ -601,10 +675,14 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
             if line.strip() and not line.lstrip().startswith("<!--")
         )
 
-    almanac_html = _build_email_almanac_html(issue, base_url, issue_date, max_article_paras=3)
+    almanac_html = _build_email_almanac_html(
+        issue, base_url, issue_date, max_article_paras=3, max_news_chars=185
+    )
     html_out = render_document(almanac_html)
     if len(html_out.encode("utf-8")) > MAX_GMAIL_SAFE_BYTES:
-        almanac_html = _build_email_almanac_html(issue, base_url, issue_date, max_article_paras=1)
+        almanac_html = _build_email_almanac_html(
+            issue, base_url, issue_date, max_article_paras=1, max_news_chars=130
+        )
         html_out = render_document(almanac_html)
     return html_out
 
@@ -633,14 +711,14 @@ def build_digest_email_plain(issue, site_url="https://pappater.github.io/mockpoe
         f"{issue.get('dateLabel', issue.get('date', ''))} — ISSUE {issue.get('issueNumber', 1)}",
         "MOCKPOET",
         "",
-        f"DAILY BAYER BITMAP: Plate #{bitmap_spec.get('plateNumber')} · {bitmap_spec.get('title')} ({bitmap_url})",
+        f"DAILY ILLUSTRATION: Plate #{bitmap_spec.get('plateNumber')} · {bitmap_spec.get('title')} ({bitmap_url})",
         "",
         f"ENGLISH WORD: {eng.get('word', '')} {eng.get('ipa', '')}",
         f"{eng.get('definition', '')}",
         f"TAMIL WORD: {tam.get('word', '')} ({tam.get('transliteration', '')}) — {tam.get('meaning', '')}",
         "",
     ]
-    for item in (issue.get("dispatches") or [])[:6]:
+    for item in (issue.get("dispatches") or [])[:8]:
         cat_label = f"[{item['category']}] " if item.get("category") else ""
         lines.append(f"{item.get('number')}. {cat_label}{item.get('collection', '')} — {item.get('title')} — {item.get('summary')} ({item.get('url')})")
     lines.extend(
@@ -678,7 +756,7 @@ def build_digest_email_plain(issue, site_url="https://pappater.github.io/mockpoe
                 if val.get("keyTakeaway"):
                     lines.append(f"Key Takeaway: {val['keyTakeaway']}")
             elif isinstance(val, list):
-                limit = 3 if key == "onThisDay" else 2
+                limit = 3 if key == "onThisDay" else (1 if key in ("tamilNadu", "india", "international", "tech", "ai") else 2)
                 for entry in val[:limit]:
                     if isinstance(entry, dict):
                         if "year" in entry:
@@ -691,8 +769,13 @@ def build_digest_email_plain(issue, site_url="https://pappater.github.io/mockpoe
                             lines.append(f"* {prefix}{entry.get('detail', '')}")
                         else:
                             hl = entry.get("headline", "")
-                            dt = entry.get("detail", "")
-                            lines.append(f"* {hl}: {dt}" if hl and dt else f"* {hl or dt}")
+                            dt = _trim_chars(entry.get("detail", ""), 185)
+                            src_u = entry.get("sourceUrl", "")
+                            src_n = entry.get("sourceName", "Source")
+                            src_suffix = f" ({src_n}: {src_u})" if src_u else ""
+                            lines.append(
+                                (f"* {hl}: {dt}{src_suffix}" if hl and dt else f"* {hl or dt}{src_suffix}")
+                            )
                     elif isinstance(entry, str):
                         lines.append(f"* {entry}")
 

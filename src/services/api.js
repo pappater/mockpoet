@@ -13,6 +13,71 @@ function isHtmlFallback(text) {
   return trimmed.startsWith('<!doctype html') || trimmed.startsWith('<html');
 }
 
+function parseJsonSafely(text) {
+  const raw = String(text || '').trim();
+  if (!raw) throw new Error('Empty JSON payload');
+  try {
+    return JSON.parse(raw);
+  } catch {
+    const repaired = raw
+      .replace(/("|\d|true|false|null)\s*\n(\s*)"/g, '$1,\n$2"')
+      .replace(/,\s*([}\]])/g, '$1');
+    return JSON.parse(repaired);
+  }
+}
+
+async function readJsonResponseSafely(res) {
+  if (typeof res.text === 'function') {
+    const text = await res.text();
+    if (isHtmlFallback(text)) {
+      throw new Error('Unexpected HTML fallback');
+    }
+    return parseJsonSafely(text);
+  }
+  if (typeof res.json === 'function') {
+    return await res.json();
+  }
+  throw new Error('Unsupported response payload');
+}
+
+export function normalizeChaptersData(data) {
+  if (!data || typeof data !== 'object') return data;
+  const chapters = Array.isArray(data.chapters) ? data.chapters : [];
+  const totalChapters = chapters.length || Number(data.total_chapters || 0);
+  return {
+    ...data,
+    chapters,
+    total_chapters: totalChapters,
+  };
+}
+
+const DEFAULT_TIMEOUT_MS = 6500;
+
+const chaptersCache = new Map();
+const inFlightChapters = new Map();
+const contentCache = new Map();
+const bundleCache = new Map();
+
+export function clearApiCaches() {
+  chaptersCache.clear();
+  inFlightChapters.clear();
+  contentCache.clear();
+  bundleCache.clear();
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
+  if (typeof AbortController === 'undefined') {
+    return fetch(url, options);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Get novel configuration by key
  * @param {string} novelKey - The novel key
@@ -33,7 +98,7 @@ export function getNovelConfig(novelKey) {
 /**
  * Get book type by key
  * @param {string} novelKey - The novel key
- * @returns {string} Book type (novel, poems, short_stories, essays, drama)
+ * @returns {string} Book type (novel, poems, short_stories, essays, non_fiction, drama, quotes)
  */
 export function getBookType(novelKey) {
   const novel = getNovelConfig(novelKey);
@@ -50,6 +115,7 @@ export function getAvailableNovels() {
       key: 'weight_of_promises',
       title: 'The Weight of Promises',
       type: 'novel',
+      subgenre: '',
     }];
   }
   return Object.keys(CONFIG.novels)
@@ -59,85 +125,192 @@ export function getAvailableNovels() {
       title: CONFIG.novels[key].title,
       description: CONFIG.novels[key].description || '',
       type: CONFIG.novels[key].type || 'novel',
+      subgenre: CONFIG.novels[key].subgenre || '',
       language: CONFIG.novels[key].language || 'English',
     }));
 }
 
+function buildEntriesFromGistFiles(filesObj, gistId) {
+  const entries = [];
+  const entryPattern = /^(chapter|story|poem|essay|editorial|guide|entry|act|quote)_(\d+)(?:_scene_(\d+))?\.md$/i;
+  for (const [fname, fmeta] of Object.entries(filesObj || {})) {
+    const match = fname.match(entryPattern);
+    if (!match) continue;
+    const chapterNum = Number.parseInt(match[2], 10);
+    if (!Number.isFinite(chapterNum)) continue;
+    const rawContent = fmeta?.content || '';
+    const headingMatch = rawContent.match(/^#\s+(.+)$/m);
+    const title = headingMatch
+      ? headingMatch[1].trim()
+      : fname.replace(/\.md$/i, '').replace(/[_-]+/g, ' ');
+    entries.push({
+      chapter: chapterNum,
+      filename: fname,
+      url: fmeta?.raw_url || '',
+      gist_url: `https://gist.github.com/${gistId}#${fname}`,
+      chapter_name: title,
+    });
+  }
+  entries.sort((a, b) => a.chapter - b.chapter);
+  return entries;
+}
+
+async function fetchGistCatalogFallback(gistId, fallbackTitle = '') {
+  if (!gistId) return null;
+  try {
+    const apiRes = await fetchWithTimeout(`https://api.github.com/gists/${gistId}`, {}, 5000);
+    if (!apiRes.ok) return null;
+    const meta = await readJsonResponseSafely(apiRes);
+    let parsedCatalog = null;
+    const rawFile = meta?.files?.['chapters.json'];
+    if (rawFile?.content) {
+      try {
+        parsedCatalog = parseJsonSafely(rawFile.content);
+      } catch {
+        parsedCatalog = null;
+      }
+    } else if (rawFile?.raw_url) {
+      try {
+        const fRes = await fetchWithTimeout(rawFile.raw_url, {}, 5000);
+        if (fRes.ok) parsedCatalog = await readJsonResponseSafely(fRes);
+      } catch {
+        parsedCatalog = null;
+      }
+    }
+
+    const fileEntries = buildEntriesFromGistFiles(meta?.files, gistId);
+    if (parsedCatalog && typeof parsedCatalog === 'object') {
+      const existing = Array.isArray(parsedCatalog.chapters) ? parsedCatalog.chapters : [];
+      const mergedByNum = new Map();
+      for (const ch of existing) {
+        if (ch && typeof ch.chapter === 'number') mergedByNum.set(ch.chapter, ch);
+      }
+      for (const fe of fileEntries) {
+        if (!mergedByNum.has(fe.chapter)) {
+          mergedByNum.set(fe.chapter, fe);
+        }
+      }
+      const mergedChapters = Array.from(mergedByNum.values()).sort((a, b) => (a.chapter || 0) - (b.chapter || 0));
+      return {
+        ...parsedCatalog,
+        chapters: mergedChapters,
+        total_chapters: mergedChapters.length,
+      };
+    }
+
+    if (fileEntries.length > 0) {
+      return {
+        novel_title: fallbackTitle || meta?.description || 'Collection',
+        gist_id: gistId,
+        total_chapters: fileEntries.length,
+        chapters: fileEntries,
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 /**
- * Fetch chapters metadata (local-first for reliability, with live Gist sync for ongoing series)
+ * Fetch collection catalog using GitHub Gist as the single source of truth,
+ * falling back to local seed files only when Gist is not configured or unreachable.
  * @param {string} novelKey - Work key
  * @returns {Promise<Object>} The chapters data
  */
 export async function fetchChaptersData(novelKey) {
-  const novel = getNovelConfig(novelKey);
-  const hasLocalPath = Boolean(
-    !novel.gistOnly && novel.localPath && novel.localPath.trim().length > 0
-  );
-  const localUrl = hasLocalPath ? joinBasePath(`${novel.localPath}/chapters.json`) : null;
-  const hasGistId = Boolean(novel.gist?.id && novel.gist.id.trim().length > 0);
-  const gistUrl = hasGistId
-    ? `https://gist.githubusercontent.com/${novel.gist.username}/${novel.gist.id}/raw/chapters.json`
-    : null;
+  const cached = chaptersCache.get(novelKey);
+  if (cached && Date.now() - cached.fetchedAt < 120000) {
+    return cached.data;
+  }
+  if (inFlightChapters.has(novelKey)) {
+    return inFlightChapters.get(novelKey);
+  }
 
-  let localData = null;
-  if (localUrl) {
-    try {
-      const localRes = await fetch(localUrl);
-      if (localRes.ok) {
-        const text = await localRes.text();
-        if (!isHtmlFallback(text)) {
-          localData = JSON.parse(text);
+  const promise = (async () => {
+    const novel = getNovelConfig(novelKey);
+    const hasLocalPath = Boolean(
+      !novel.gistOnly && novel.localPath && novel.localPath.trim().length > 0
+    );
+    const localUrl = hasLocalPath ? joinBasePath(`${novel.localPath}/chapters.json`) : null;
+    const hasGistId = Boolean(novel.gist?.id && novel.gist.id.trim().length > 0);
+    const gistUrl = hasGistId
+      ? `https://gist.githubusercontent.com/${novel.gist.username}/${novel.gist.id}/raw/chapters.json`
+      : null;
+
+    if (hasGistId && gistUrl) {
+      try {
+        const response = await fetchWithTimeout(gistUrl, {}, DEFAULT_TIMEOUT_MS);
+        if (response.ok) {
+          const rawData = await readJsonResponseSafely(response);
+          const data = normalizeChaptersData(rawData);
+          if (data && Array.isArray(data.chapters)) {
+            chaptersCache.set(novelKey, { data, fetchedAt: Date.now() });
+            return data;
+          }
         }
+      } catch {
+        // Fall back to GitHub Gist REST endpoint
       }
-    } catch (err) {
-      console.warn(`Local chapters.json load failed for ${novelKey}:`, err);
-    }
-  }
 
-  // If ongoing and has a Gist ID, check Gist for newer published entries
-  if (localData && !localData.completed && gistUrl) {
-    try {
-      const gistRes = await fetch(gistUrl);
-      if (gistRes.ok) {
-        const gistData = await gistRes.json();
-        if ((gistData.total_chapters || 0) > (localData.total_chapters || 0)) {
-          return {
-            ...localData,
-            ...gistData,
-            genre: localData.genre || gistData.genre,
-            subgenre: localData.subgenre || gistData.subgenre,
-            difficulty: localData.difficulty || gistData.difficulty,
-            update_frequency: gistData.update_frequency || localData.update_frequency,
-            cadence: gistData.cadence || localData.cadence,
-          };
+      const apiFallback = await fetchGistCatalogFallback(novel.gist.id, novel.title);
+      if (apiFallback) {
+        const normalized = normalizeChaptersData(apiFallback);
+        chaptersCache.set(novelKey, { data: normalized, fetchedAt: Date.now() });
+        return normalized;
+      }
+    }
+
+    if (localUrl) {
+      try {
+        const localRes = await fetchWithTimeout(localUrl, {}, 4500);
+        if (localRes.ok) {
+          const rawLocal = await readJsonResponseSafely(localRes);
+          const localData = normalizeChaptersData(rawLocal);
+          if (localData) {
+            chaptersCache.set(novelKey, { data: localData, fetchedAt: Date.now() });
+            return localData;
+          }
         }
+      } catch (err) {
+        console.warn(`Local catalog load failed for ${novelKey}:`, err);
       }
-    } catch {
-      // Keep localData cleanly
     }
-  }
 
-  if (localData) {
-    return localData;
-  }
+    throw new Error(`Unable to load "${novel.title || 'this collection'}" right now.`);
+  })();
 
-  if (gistUrl) {
-    const response = await fetch(gistUrl);
-    if (response.ok) {
-      return await response.json();
-    }
+  inFlightChapters.set(novelKey, promise);
+  try {
+    return await promise;
+  } finally {
+    inFlightChapters.delete(novelKey);
   }
-
-  throw new Error(`Failed to load metadata for ${novelKey}`);
 }
-
-const bundleCache = new Map();
 
 async function fetchBundleEntry(novel, novelKey, bundle, filename) {
   const cacheKey = `${novelKey}:${bundle}`;
   const cached = bundleCache.get(cacheKey);
   if (cached && typeof cached[filename] === 'string') {
     return cached[filename];
+  }
+
+  if (novel.gist?.id && novel.gist?.username) {
+    const remoteBundleUrl = `https://gist.githubusercontent.com/${novel.gist.username}/${novel.gist.id}/raw/${bundle}`;
+    try {
+      const remoteRes = await fetchWithTimeout(remoteBundleUrl, {}, DEFAULT_TIMEOUT_MS);
+      if (remoteRes.ok) {
+        const parsed = await readJsonResponseSafely(remoteRes);
+        if (parsed && typeof parsed === 'object') {
+          bundleCache.set(cacheKey, parsed);
+          if (typeof parsed[filename] === 'string') {
+            return parsed[filename];
+          }
+        }
+      }
+    } catch {
+      // Fall through to offline fallback or single-file lookup
+    }
   }
 
   const hasLocalPath = Boolean(
@@ -147,30 +320,9 @@ async function fetchBundleEntry(novel, novelKey, bundle, filename) {
   if (!cached && hasLocalPath) {
     const localBundleUrl = joinBasePath(`${novel.localPath}/${bundle}`);
     try {
-      const localRes = await fetch(localBundleUrl);
+      const localRes = await fetchWithTimeout(localBundleUrl, {}, 4500);
       if (localRes.ok) {
-        const text = await localRes.text();
-        if (!isHtmlFallback(text)) {
-          const parsed = JSON.parse(text);
-          if (parsed && typeof parsed === 'object') {
-            bundleCache.set(cacheKey, parsed);
-            if (typeof parsed[filename] === 'string') {
-              return parsed[filename];
-            }
-          }
-        }
-      }
-    } catch {
-      // Fall through to remote bundle
-    }
-  }
-
-  if (novel.gist?.id && novel.gist?.username) {
-    const remoteBundleUrl = `https://gist.githubusercontent.com/${novel.gist.username}/${novel.gist.id}/raw/${bundle}`;
-    try {
-      const remoteRes = await fetch(remoteBundleUrl);
-      if (remoteRes.ok) {
-        const parsed = await remoteRes.json();
+        const parsed = await readJsonResponseSafely(localRes);
         if (parsed && typeof parsed === 'object') {
           bundleCache.set(cacheKey, parsed);
           if (typeof parsed[filename] === 'string') {
@@ -187,53 +339,113 @@ async function fetchBundleEntry(novel, novelKey, bundle, filename) {
 }
 
 /**
- * Fetch chapter content (checks local static docs/bundles when configured, otherwise remote Gist raw URL)
+ * Fetch chapter content using GitHub Gist as primary source of truth,
+ * falling back to local static copy only if unconfigured or offline.
  * @param {string} url - Remote Gist raw URL
- * @param {string} filename - Local filename
+ * @param {string} filename - Entry filename
  * @param {string} novelKey - Work key
- * @param {string|null} bundle - Optional JSON bundle filename containing entries
+ * @param {string|null} bundle - Optional bundle filename containing entries
  * @returns {Promise<string>} Markdown content
  */
 export async function fetchChapterContent(url, filename, novelKey, bundle = null) {
+  const contentKey = `${novelKey}:${filename || url || ''}`;
+  if (contentCache.has(contentKey)) {
+    return contentCache.get(contentKey);
+  }
+
   const novel = getNovelConfig(novelKey);
 
   if (bundle) {
     const bundledText = await fetchBundleEntry(novel, novelKey, bundle, filename);
     if (typeof bundledText === 'string' && bundledText.trim().length > 0) {
+      contentCache.set(contentKey, bundledText);
       return bundledText;
+    }
+  }
+
+  const candidateUrls = [];
+  if (url && url.trim().length > 0) {
+    candidateUrls.push(url.trim());
+  }
+  if (novel.gist?.id && novel.gist?.username && filename) {
+    const canonicalRaw = `https://gist.githubusercontent.com/${novel.gist.username}/${novel.gist.id}/raw/${encodeURIComponent(filename)}`;
+    if (!candidateUrls.includes(canonicalRaw)) {
+      candidateUrls.push(canonicalRaw);
+    }
+  }
+
+  let lastStatus = null;
+  for (const remoteUrl of candidateUrls) {
+    try {
+      const remoteRes = await fetchWithTimeout(remoteUrl, {}, DEFAULT_TIMEOUT_MS);
+      if (remoteRes.ok) {
+        const text = await remoteRes.text();
+        if (!isHtmlFallback(text) && text.trim().length > 0) {
+          contentCache.set(contentKey, text);
+          return text;
+        }
+      } else {
+        lastStatus = remoteRes.status;
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+
+  // Fallback to GitHub Gist API when raw URL fails
+  if (novel.gist?.id && filename) {
+    try {
+      const apiRes = await fetchWithTimeout(
+        `https://api.github.com/gists/${novel.gist.id}`,
+        {},
+        DEFAULT_TIMEOUT_MS
+      );
+      if (apiRes.ok) {
+        const meta = await readJsonResponseSafely(apiRes);
+        const fileObj = meta?.files?.[filename];
+        if (fileObj?.content && !isHtmlFallback(fileObj.content)) {
+          contentCache.set(contentKey, fileObj.content);
+          return fileObj.content;
+        }
+        if (fileObj?.raw_url) {
+          const rawRes = await fetchWithTimeout(fileObj.raw_url, {}, DEFAULT_TIMEOUT_MS);
+          if (rawRes.ok) {
+            const text = await rawRes.text();
+            if (!isHtmlFallback(text) && text.trim().length > 0) {
+              contentCache.set(contentKey, text);
+              return text;
+            }
+          }
+        }
+      }
+    } catch {
+      // Fall through to local fallback if available
     }
   }
 
   const hasLocalPath = Boolean(
     !novel.gistOnly && novel.localPath && novel.localPath.trim().length > 0
   );
-
-  if (hasLocalPath) {
+  if (hasLocalPath && filename) {
     const localUrl = joinBasePath(`${novel.localPath}/${filename}`);
-
-    // Try local copy first when available (instant & avoids rate-limits)
     try {
-      const localRes = await fetch(localUrl);
+      const localRes = await fetchWithTimeout(localUrl, {}, 4500);
       if (localRes.ok) {
         const text = await localRes.text();
         if (!isHtmlFallback(text) && text.trim().length > 0) {
+          contentCache.set(contentKey, text);
           return text;
         }
       }
     } catch {
-      // Fall through to remote URL
+      // Fall through to error
     }
   }
 
-  if (url && url.trim().length > 0) {
-    const remoteRes = await fetch(url);
-    if (remoteRes.ok) {
-      return await remoteRes.text();
-    }
-    throw new Error(`Failed to fetch content (${remoteRes.status})`);
+  if (lastStatus) {
+    throw new Error('Unable to load this entry right now.');
   }
-
-  throw new Error(`Content unavailable for ${filename}`);
+  throw new Error('This entry is temporarily unavailable.');
 }
 
 /**

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { Component, useState, useEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -21,6 +21,71 @@ function getRouterBasename() {
   const base = import.meta.env.BASE_URL || '/';
   if (base === '/') return '/';
   return base.endsWith('/') ? base.slice(0, -1) : base;
+}
+
+class AppErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, message: error?.message || 'Something unexpected happened while loading this page.' };
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
+      this.setState({ hasError: false, message: '' });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main style={{ padding: '48px 20px', maxWidth: 640, margin: '0 auto', textAlign: 'center' }}>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', marginBottom: 10 }}>
+            Page interrupted
+          </h1>
+          <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.82rem', marginBottom: 20 }}>
+            {this.state.message}
+          </p>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => this.setState({ hasError: false, message: '' })}
+              style={{
+                padding: '9px 16px',
+                border: '1px solid var(--primary-color)',
+                background: 'var(--primary-color)',
+                color: 'var(--bg-color)',
+                fontFamily: 'var(--font-mono)',
+                fontSize: '0.78rem',
+                textTransform: 'uppercase',
+              }}
+            >
+              Try again
+            </button>
+            <button
+              type="button"
+              onClick={() => this.props.onGoHome?.()}
+              style={{
+                padding: '9px 16px',
+                border: '1px solid var(--grid-ink)',
+                background: 'transparent',
+                color: 'var(--primary-color)',
+                fontFamily: 'var(--font-mono)',
+                fontSize: '0.78rem',
+                textTransform: 'uppercase',
+              }}
+            >
+              ← Return to Library
+            </button>
+          </div>
+        </main>
+      );
+    }
+    return this.props.children;
+  }
 }
 
 function AppContent() {
@@ -95,53 +160,59 @@ function AppContent() {
           window.dispatchEvent(event);
         }}
       />
-      <Routes>
-        <Route
-          path="/"
-          element={<Home user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
-        />
-        <Route
-          path="/stray-ink"
-          element={<StrayInk user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
-        />
-        <Route path="/hourly" element={<Navigate to="/stray-ink" replace />} />
-        <Route
-          path="/digest"
-          element={<Digest user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
-        />
-        <Route
-          path="/digest/:issueDate"
-          element={<Digest user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
-        />
-        <Route
-          path="/word-search"
-          element={<WordSearch user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
-        />
-        <Route
-          path="/word-search/:puzzleDate"
-          element={<WordSearch user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
-        />
-        <Route
-          path="/bitmaps"
-          element={<DailyBitmaps />}
-        />
-        <Route
-          path="/bitmaps/:bitmapDate"
-          element={<DailyBitmaps />}
-        />
-        <Route
-          path="/reader/:novelKey/:chapterSlug"
-          element={<Reader user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
-        />
-        <Route
-          path="/reader/:novelKey"
-          element={<Reader user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
-        />
-        <Route
-          path="/reader"
-          element={<Reader user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
-        />
-      </Routes>
+      <AppErrorBoundary
+        resetKey={location.pathname}
+        onGoHome={() => navigate('/')}
+      >
+        <Routes>
+          <Route
+            path="/"
+            element={<Home user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+          />
+          <Route
+            path="/stray-ink"
+            element={<StrayInk user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+          />
+          <Route path="/hourly" element={<Navigate to="/stray-ink" replace />} />
+          <Route
+            path="/digest"
+            element={<Digest user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+          />
+          <Route
+            path="/digest/:issueDate"
+            element={<Digest user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+          />
+          <Route
+            path="/word-search"
+            element={<WordSearch user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+          />
+          <Route
+            path="/word-search/:puzzleDate"
+            element={<WordSearch user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+          />
+          <Route
+            path="/bitmaps"
+            element={<DailyBitmaps />}
+          />
+          <Route
+            path="/bitmaps/:bitmapDate"
+            element={<DailyBitmaps />}
+          />
+          <Route
+            path="/reader/:novelKey/:chapterSlug"
+            element={<Reader user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+          />
+          <Route
+            path="/reader/:novelKey"
+            element={<Reader user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+          />
+          <Route
+            path="/reader"
+            element={<Reader user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AppErrorBoundary>
       <Footer
         isReaderPage={isReaderPage || isStrayInkPage}
         theme={theme}

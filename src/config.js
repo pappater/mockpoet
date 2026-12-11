@@ -72,6 +72,17 @@ export const CONFIG = {
       localPath: 'docs/paper-lantern',
       type: 'short_stories'
     },
+    unedited_hour: {
+      title: "The Unedited Hour",
+      description: "Daily stream-of-consciousness monologues written in the raw, unedited voices of ordinary people across ages and walks of life.",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/unedited-hour',
+      type: 'short_stories',
+      subgenre: 'Stream of Consciousness'
+    },
     flying_banana: {
       title: "Flying Banana",
       description: "Complete archive of 297 short stories inspired by modern classic storytellers.",
@@ -141,17 +152,19 @@ export const CONFIG = {
         id: '432d971dd0ae285eb95d6a3617a33b23'
       },
       localPath: 'docs/curious-ledger',
-      type: 'essays'
+      type: 'essays',
+      subgenre: 'Essays'
     },
     tech_ledger: {
       title: "The Silicon Ledger",
-      description: "Daily technology essays exploring local-first software, systems craft, typography, and AI engineering.",
+      description: "Daily essays on thoughtful software, everyday tools, design, and modern computing.",
       gist: {
         username: 'pappater',
         id: ''
       },
       localPath: 'docs/tech-essays',
-      type: 'tech_essays'
+      type: 'essays',
+      subgenre: 'Tech Essays'
     },
     morning_editorial: {
       title: "The Morning Editorial",
@@ -161,7 +174,19 @@ export const CONFIG = {
         id: ''
       },
       localPath: 'docs/morning-editorial',
-      type: 'editorial'
+      type: 'essays',
+      subgenre: 'Editorial'
+    },
+    everyday_manual: {
+      title: "The Everyday Manual",
+      description: "Daily practical how-to guides on household craft, repair, kitchen technique, and everyday skills.",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/everyday-manual',
+      type: 'essays',
+      subgenre: 'How-To Guide'
     },
     quiet_engines: {
       title: "The Quiet Engines",

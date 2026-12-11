@@ -1,0 +1,64 @@
+name: Daily Unedited Hour Stream to Gist
+
+on:
+  schedule:
+    - cron: '45 17 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: mockpoet-repo-write
+  cancel-in-progress: false
+
+jobs:
+  generate-stream:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r scripts/unedited-hour/requirements.txt
+
+      - name: Generate and publish daily stream entry
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-4-hydrogen
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          UNEDITED_HOUR_GIST_ID: ${{ secrets.UNEDITED_HOUR_GIST_ID }}
+        run: |
+          python scripts/unedited-hour/stream_daily_to_gist.py
+
+      - name: Sync Unedited Hour catalog to public folder
+        run: |
+          mkdir -p public/docs/unedited-hour
+          cp docs/unedited-hour/chapters.json public/docs/unedited-hour/chapters.json
+
+      - name: Commit and push updated files
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add docs/unedited-hour/ public/docs/unedited-hour/ src/config.js config.js
+          if ! git diff --staged --quiet; then
+            git commit -m "Update Unedited Hour catalog & Gist sync"
+            for attempt in 1 2 3; do
+              git push && break
+              git pull --rebase -X theirs origin main || {
+                git rebase --abort || true
+                git fetch origin main
+                git reset --soft origin/main
+                git add docs/unedited-hour/ public/docs/unedited-hour/ src/config.js config.js
+                git diff --staged --quiet || git commit -m "Update Unedited Hour catalog & Gist sync"
+              }
+            done
+          fi

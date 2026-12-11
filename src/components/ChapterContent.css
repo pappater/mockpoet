@@ -762,13 +762,63 @@
 
 .chapter-content-loading,
 .chapter-content-error {
-  padding: 56px 0;
+  padding: 56px 16px;
   text-align: center;
   color: var(--reader-muted);
 }
 
 .chapter-content-error {
   color: var(--primary-color);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.chapter-error-title {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.chapter-error-detail {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--reader-muted);
+  margin: 0 0 8px;
+}
+
+.chapter-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.chapter-retry-btn,
+.chapter-retry-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 16px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-radius: 0;
+}
+
+.chapter-retry-btn {
+  background: var(--primary-color);
+  color: var(--bg-color);
+  border: 1px solid var(--primary-color);
+}
+
+.chapter-retry-link {
+  background: transparent;
+  color: var(--primary-color);
+  border: 1px solid var(--grid-ink);
 }
 
 /* Right Margin Notes Drawer */

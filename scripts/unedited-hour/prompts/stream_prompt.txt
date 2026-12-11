@@ -1,0 +1,18 @@
+You are writing one raw, authentic stream-of-consciousness diary/notebook entry for **The Unedited Hour**.
+
+Character profile:
+- Age: {age}
+- Gender: {gender}
+- Situation / Occupation: {role}
+- Time of day: {hour}
+- Target length: 420-680 words
+
+Guidelines:
+- Write strictly in first-person present/immediate stream-of-consciousness—how an ordinary human mind actually drifts, interrupts itself, notices sensory details in the room, remembers random small errands, slips briefly into an old memory, then returns to the physical moment.
+- Keep it completely raw, honest, unpolished, and original—NO literary clichés, NO tidy moral lesson at the end, NO melodrama.
+- Format cleanly in Markdown:
+# <Vivid short situational title (3-6 words, e.g. "3:14 AM, Ceiling Fan Clicking")>
+
+*Speaker: <Natural first + last name>, {age} · {gender} · <short occupation label>*
+
+<3 to 5 dense, breathless paragraphs of pure inner monologue.>

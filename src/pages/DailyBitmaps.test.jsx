@@ -30,7 +30,7 @@ describe('DailyBitmaps catalog and page', () => {
     expect(nextDayCatalog[0].date).toBe('2026-12-08');
   });
 
-  it('renders featured interactive Bayer bitmap stage, zero images, and switches modes/plates cleanly', async () => {
+  it('renders featured interactive daily illustration stage, zero images, and switches modes/plates cleanly', async () => {
     const { container } = render(
       <MemoryRouter initialEntries={['/bitmaps']}>
         <Routes>
@@ -40,8 +40,9 @@ describe('DailyBitmaps catalog and page', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('heading', { name: 'Daily Animated Bitmaps' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Daily Animated Illustrations' })).toBeInTheDocument();
     expect(container.querySelectorAll('img')).toHaveLength(0);
+    expect(screen.queryByText(/Bayer|Dither Matrix|92×76 Buffer|Pulse Matrix|1-bit/i)).not.toBeInTheDocument();
 
     const cardButtons = container.querySelectorAll('.bitmap-card');
     expect(cardButtons.length).toBeGreaterThanOrEqual(MIN_INITIAL_BITMAPS);
@@ -50,7 +51,7 @@ describe('DailyBitmaps catalog and page', () => {
     fireEvent.click(reverieBtn);
     expect(reverieBtn).toHaveClass('active');
 
-    const pulseBtn = screen.getByRole('button', { name: 'Pulse Matrix' });
+    const pulseBtn = screen.getByRole('button', { name: 'Send Pulse' });
     fireEvent.click(pulseBtn);
 
     // Filter by category and switch active plate

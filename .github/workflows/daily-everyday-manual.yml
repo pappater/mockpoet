@@ -1,0 +1,64 @@
+name: Daily Everyday Manual How-To to Gist
+
+on:
+  schedule:
+    - cron: '15 17 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: mockpoet-repo-write
+  cancel-in-progress: false
+
+jobs:
+  generate-guide:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r scripts/everyday-manual/requirements.txt
+
+      - name: Generate and publish daily how-to guide
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-4-hydrogen
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          EVERYDAY_MANUAL_GIST_ID: ${{ secrets.EVERYDAY_MANUAL_GIST_ID }}
+        run: |
+          python scripts/everyday-manual/everyday_daily_to_gist.py
+
+      - name: Sync Everyday Manual catalog to public folder
+        run: |
+          mkdir -p public/docs/everyday-manual
+          cp docs/everyday-manual/chapters.json public/docs/everyday-manual/chapters.json
+
+      - name: Commit and push updated files
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add docs/everyday-manual/ public/docs/everyday-manual/ src/config.js config.js
+          if ! git diff --staged --quiet; then
+            git commit -m "Update Everyday Manual catalog & Gist sync"
+            for attempt in 1 2 3; do
+              git push && break
+              git pull --rebase -X theirs origin main || {
+                git rebase --abort || true
+                git fetch origin main
+                git reset --soft origin/main
+                git add docs/everyday-manual/ public/docs/everyday-manual/ src/config.js config.js
+                git diff --staged --quiet || git commit -m "Update Everyday Manual catalog & Gist sync"
+              }
+            done
+          fi

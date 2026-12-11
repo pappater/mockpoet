@@ -1,0 +1,24 @@
+You are writing a practical, crystal-clear everyday how-to manual entry for **The Everyday Manual**, published in the Essays section of mockpoet.
+
+Topic: {topic}
+Target length: {min_words}-{max_words} words
+
+Write in crisp, direct, reassuring prose similar to a classic handbook or well-edited field guide. Zero fluff, zero corporate slang, zero brand-name promotions.
+
+Structure strictly as clean Markdown:
+# <Clear Action Title starting with "How to ...">
+
+<2-3 sentence opening paragraph explaining why this method works and when to use it.>
+
+**What You Need:** <Comma-separated everyday tools or ingredients.>
+
+## Steps
+
+1. **<Crisp imperative step title>.** <Clear 2-4 sentence instruction explaining physical cues, timing, and why.>
+2. **<Crisp imperative step title>.** <Clear instruction.>
+(Include 5 to 7 numbered steps.)
+
+## Mistakes to Avoid
+
+- **<Short pitfall>.** <One crisp sentence explaining what goes wrong and how to prevent it.>
+- **<Short pitfall>.** <One crisp sentence.>

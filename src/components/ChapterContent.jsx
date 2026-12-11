@@ -1,4 +1,5 @@
 import { useRef, useEffect, useState, useMemo, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import TextToSpeech from './TextToSpeech';
 import DownloadButtons from './DownloadButtons';
 import DigestSubscribeBar from './DigestSubscribeBar';
@@ -121,6 +122,7 @@ export default function ChapterContent({
   content,
   loading,
   error,
+  onRetry = null,
   isLastChapter,
   isBookComplete,
   publishedDate,
@@ -811,7 +813,7 @@ export default function ChapterContent({
                   height={78}
                   cellSize={4}
                   className="chapter-specimen-canvas"
-                  ariaLabel="Monochrome halftone wave plate"
+                  ariaLabel="Animated monochrome wave illustration"
                 />
               </div>
             )}
@@ -848,9 +850,19 @@ export default function ChapterContent({
           )}
 
           {error && (
-            <div className="chapter-content-error">
-              <p>Error loading chapter content: {error}</p>
-              <p>Please try again later.</p>
+            <div className="chapter-content-error" role="alert">
+              <p className="chapter-error-title">Could not load this entry cleanly</p>
+              <p className="chapter-error-detail">{error}</p>
+              <div className="chapter-error-actions">
+                {onRetry && (
+                  <button type="button" className="swiss-btn-solid chapter-retry-btn" onClick={onRetry}>
+                    Retry loading
+                  </button>
+                )}
+                <Link to="/" className="swiss-btn-wire chapter-retry-link">
+                  ← Return to Library
+                </Link>
+              </div>
             </div>
           )}
 

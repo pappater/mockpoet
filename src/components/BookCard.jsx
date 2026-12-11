@@ -16,6 +16,7 @@ export default function BookCard({
   isEditorial = false,
   isDrama = false,
   isQuotes = false,
+  subgenre = '',
   language = 'English',
   completed = false,
   progressCount = 0,
@@ -36,14 +37,22 @@ export default function BookCard({
     contentLabel = `${chapters} Chapter${chapters !== 1 ? 's' : ''} Available`;
     genreLabel = 'Non-Fiction';
   } else if (isShortStories) {
-    contentLabel = `${chapters} Short Stor${chapters !== 1 ? 'ies' : 'y'} Available`;
-    genreLabel = 'Short Stories';
-  } else if (isTechEssays) {
+    if (subgenre === 'Stream of Consciousness') {
+      contentLabel = `${chapters} Entr${chapters !== 1 ? 'ies' : 'y'} Available`;
+      genreLabel = 'Stream of Consciousness';
+    } else {
+      contentLabel = `${chapters} Short Stor${chapters !== 1 ? 'ies' : 'y'} Available`;
+      genreLabel = subgenre || 'Short Stories';
+    }
+  } else if (isTechEssays || subgenre === 'Tech Essays') {
     contentLabel = `${chapters} Tech Essay${chapters !== 1 ? 's' : ''} Available`;
     genreLabel = 'Tech Essays';
-  } else if (isEditorial) {
+  } else if (isEditorial || subgenre === 'Editorial') {
     contentLabel = `${chapters} Editorial${chapters !== 1 ? 's' : ''} Available`;
     genreLabel = 'Editorial';
+  } else if (subgenre === 'How-To Guide') {
+    contentLabel = `${chapters} Guide${chapters !== 1 ? 's' : ''} Available`;
+    genreLabel = 'How-To Guide';
   } else if (isEssays) {
     contentLabel = `${chapters} Essay${chapters !== 1 ? 's' : ''} Available`;
     genreLabel = 'Essays';

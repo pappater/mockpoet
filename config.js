@@ -65,6 +65,16 @@ const CONFIG = {
       localPath: 'docs/paper-lantern',
       type: 'short_stories'
     },
+    unedited_hour: {
+      title: "The Unedited Hour",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/unedited-hour',
+      type: 'short_stories',
+      subgenre: 'Stream of Consciousness'
+    },
     flying_banana: {
       title: "Flying Banana",
       gist: {
@@ -126,7 +136,8 @@ const CONFIG = {
         id: '432d971dd0ae285eb95d6a3617a33b23'
       },
       localPath: 'docs/curious-ledger',
-      type: 'essays'
+      type: 'essays',
+      subgenre: 'Essays'
     },
     tech_ledger: {
       title: "The Silicon Ledger",
@@ -135,7 +146,8 @@ const CONFIG = {
         id: ''
       },
       localPath: 'docs/tech-essays',
-      type: 'tech_essays'
+      type: 'essays',
+      subgenre: 'Tech Essays'
     },
     morning_editorial: {
       title: "The Morning Editorial",
@@ -144,7 +156,18 @@ const CONFIG = {
         id: ''
       },
       localPath: 'docs/morning-editorial',
-      type: 'editorial'
+      type: 'essays',
+      subgenre: 'Editorial'
+    },
+    everyday_manual: {
+      title: "The Everyday Manual",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/everyday-manual',
+      type: 'essays',
+      subgenre: 'How-To Guide'
     },
     quiet_engines: {
       title: "The Quiet Engines",

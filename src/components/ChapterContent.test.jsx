@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import ChapterContent from './ChapterContent';
 
 describe('ChapterContent', () => {
@@ -36,14 +37,16 @@ describe('ChapterContent', () => {
 
   it('shows error message', () => {
     render(
-      <ChapterContent 
-        title="Chapter 1"
-        content=""
-        loading={false}
-        error="Failed to load"
-        isLastChapter={false}
-        isBookComplete={false}
-      />
+      <MemoryRouter>
+        <ChapterContent 
+          title="Chapter 1"
+          content=""
+          loading={false}
+          error="Failed to load"
+          isLastChapter={false}
+          isBookComplete={false}
+        />
+      </MemoryRouter>
     );
     expect(screen.getByText(/Failed to load/)).toBeInTheDocument();
   });

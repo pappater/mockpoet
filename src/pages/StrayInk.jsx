@@ -295,7 +295,7 @@ export default function StrayInk({ user = null, onOpenSettings = null }) {
             height={64}
             cellSize={4}
             className="stray-masthead-canvas"
-            ariaLabel="Halftone ink wave pattern"
+            ariaLabel="Animated monochrome wave illustration"
           />
         </div>
       </div>

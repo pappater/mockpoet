@@ -18,7 +18,7 @@ const CURATED_THEMED_BANKS = [
   { theme: 'Handloom Silk & Natural Dyes', category: 'Craft', words: ['WEAVER', 'KORVAI', 'COTTON', 'SILK', 'SPINDLE', 'BORDER', 'LOOM', 'OCHRE'] },
   { theme: 'Clockwork & Observatory Instruments', category: 'Science', words: ['PENDULUM', 'PRISM', 'LENS', 'CHRONICLE', 'OPTICS', 'STARLIGHT', 'TRANSIT', 'ORBIT'] },
   { theme: 'South Indian Culinary & Spice Lore', category: 'Culture', words: ['CARDAMOM', 'TAMARIND', 'GINGER', 'JAGGERY', 'ROAST', 'AROMA', 'VESSEL', 'SPICE'] },
-  { theme: 'Open Source & Local-First Web', category: 'Technology', words: ['SQLITE', 'RISCV', 'PASSKEY', 'BROWSER', 'LOCAL', 'STATIC', 'KERNEL', 'TOKEN'] },
+  { theme: 'Open Tools & Calm Computing', category: 'Technology', words: ['SQLITE', 'RISCV', 'PASSKEY', 'BROWSER', 'LOCAL', 'STATIC', 'KERNEL', 'TOKEN'] },
   { theme: 'Sabha Music & Acoustic Resonance', category: 'Arts', words: ['TANPURA', 'MRIDANGAM', 'RAGA', 'TALA', 'CADENCE', 'MELODY', 'FLUTE', 'RESONANT'] },
   { theme: 'Mountain Passes & Western Ghats', category: 'Places', words: ['NILGIRIS', 'VALLEY', 'SHOLA', 'TRAIL', 'MIST', 'RIDGE', 'SUMMIT', 'DAWN'] },
   { theme: 'Ancient Manuscripts & Palm Leaves', category: 'Tamil Heritage', words: ['OLAI', 'STYLUS', 'PALIMPSEST', 'SCRIBE', 'CODEX', 'SCROLL', 'GLOSS', 'COPPER'] },

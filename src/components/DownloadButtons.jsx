@@ -60,10 +60,10 @@ export default function DownloadButtons({ bookTitle, chapters }) {
           onClick={() => handleDownload('html')}
           disabled={isGenerating}
           className="download-button download-epub"
-          aria-label="Download as HTML"
-          title="Download standalone UTF-8 HTML"
+          aria-label="Download Web Page"
+          title="Download offline reading copy"
         >
-          {isGenerating ? '…' : 'HTML'}
+          {isGenerating ? '…' : 'Web Page'}
         </button>
       </div>
       {errorMessage && (

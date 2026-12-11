@@ -117,6 +117,7 @@ def _collect_recent_used(existing_issues):
     used_websites = set()
     used_lines = set()
     used_titles = set()
+    used_urls = set()
     used_quotes = set()
     used_places = set()
 
@@ -158,6 +159,8 @@ def _collect_recent_used(existing_issues):
         for d in iss.get("dispatches") or []:
             if d.get("title"):
                 used_titles.add(d["title"])
+            if d.get("url"):
+                used_urls.add(d["url"])
 
         qt = (iss.get("quote") or {}).get("text")
         if qt:
@@ -174,6 +177,7 @@ def _collect_recent_used(existing_issues):
         "websites": used_websites,
         "lines": used_lines,
         "titles": used_titles,
+        "urls": used_urls,
         "quotes": used_quotes,
         "places": used_places,
     }
@@ -217,6 +221,7 @@ def build_issue_for_date(dt, issue_number, existing_issues, use_gemini=True):
         rng,
         used_titles=used["titles"],
         previous_cursor=previous_cursor,
+        used_urls=used["urls"],
     )
     kural = select_kural_of_the_day(rng, used_numbers=used["kurals"])
     website = fetch_website_of_the_day(rng, used_urls=used["websites"])
@@ -256,6 +261,7 @@ def build_issue_for_date(dt, issue_number, existing_issues, use_gemini=True):
             "kuralNumber": kural.get("number"),
             "websiteSource": website.get("source", "curated-fallback"),
             "quoteSource": quote.get("source", "niche"),
+            "notesIncluded": any(d.get("category") == "Field Note" for d in dispatches),
             "wordsGeneratedByGemini": bool(words.get("generatedByGemini")),
         },
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),

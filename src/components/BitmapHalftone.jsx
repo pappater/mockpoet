@@ -506,7 +506,7 @@ export default function BitmapHalftone({
   animate = true,
   interactive = true,
   className = '',
-  ariaLabel = 'Bayer 4x4 halftone bitmap animation',
+  ariaLabel = 'Animated monochrome ink illustration',
   onPulse = null,
 }) {
   const canvasRef = useRef(null);

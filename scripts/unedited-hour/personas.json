@@ -1,0 +1,29 @@
+{
+  "voices": [
+    {"age": 19, "gender": "Woman", "role": "First-year nursing student waiting at a humid bus stop after lab"},
+    {"age": 24, "gender": "Man", "role": "Junior electrician eating lunch on an apartment terrace"},
+    {"age": 29, "gender": "Non-binary", "role": "Night-shift bookstore archivist counting stock before closing"},
+    {"age": 35, "gender": "Woman", "role": "Tailor Altering wedding blouses beside a humming sewing machine"},
+    {"age": 39, "gender": "Man", "role": "Long-distance overnight coach driver parked at a highway tea stall"},
+    {"age": 46, "gender": "Woman", "role": "Municipal school mathematics teacher riding home in an auto-rickshaw"},
+    {"age": 52, "gender": "Man", "role": "Accountant cleaning spectacles inside an echoing rain-bound railway waiting room"},
+    {"age": 58, "gender": "Woman", "role": "Botanical garden caretaker watering ferns at dusk"},
+    {"age": 66, "gender": "Man", "role": "Widowed clock-repairer sorting tiny brass screws in quiet lamplight"},
+    {"age": 75, "gender": "Woman", "role": "Retired choir pianist watching neighborhood children play cricket from a balcony"},
+    {"age": 31, "gender": "Man", "role": "Street tea-vendor prepping cardamom and ginger before 5 AM rush"},
+    {"age": 42, "gender": "Non-binary", "role": "Sign-painter mixing enamel tins on a quiet Sunday morning"},
+    {"age": 22, "gender": "Man", "role": "Apprentice carpenter sanding a mango-wood doorframe"},
+    {"age": 61, "gender": "Woman", "role": "Veterinarian sitting in her parked scooter waiting for a rainstorm to ease"}
+  ],
+  "hours": [
+    "2:40 AM",
+    "5:15 AM",
+    "7:50 AM",
+    "11:20 AM",
+    "2:05 PM",
+    "4:45 PM",
+    "6:30 PM",
+    "9:15 PM",
+    "11:55 PM"
+  ]
+}

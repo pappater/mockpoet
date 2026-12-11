@@ -32,7 +32,7 @@ describe('Header', () => {
     fireEvent.scroll(window);
   });
 
-  it('keeps clean primary nav links including Bitmaps on home page without Tumblr, Settings, or Theme clutter', () => {
+  it('keeps clean primary nav links including Illustrations on home page without Tumblr, Settings, or Theme clutter', () => {
     render(
       <BrowserRouter>
         <Header showBack={false} isStrayInkPage={false} isWordSearchPage={false} isBitmapsPage={false} />
@@ -47,7 +47,7 @@ describe('Header', () => {
     expect(wordSearchLink).toBeInTheDocument();
     expect(wordSearchLink).toHaveAttribute('href', '/word-search');
 
-    const bitmapsLink = screen.getByLabelText('Daily Bitmaps');
+    const bitmapsLink = screen.getByLabelText('Daily Illustrations');
     expect(bitmapsLink).toBeInTheDocument();
     expect(bitmapsLink).toHaveAttribute('href', '/bitmaps');
 
@@ -70,7 +70,7 @@ describe('Header', () => {
     expect(backLink).toBeInTheDocument();
     expect(backLink).toHaveClass('back-link');
     expect(screen.getByLabelText('Word Search')).toBeInTheDocument();
-    expect(screen.getByLabelText('Daily Bitmaps')).toBeInTheDocument();
+    expect(screen.getByLabelText('Daily Illustrations')).toBeInTheDocument();
     expect(screen.getByLabelText('Stray Ink')).toBeInTheDocument();
     expect(screen.getByLabelText('Email Digest')).toHaveAttribute('aria-current', 'page');
   });
@@ -83,7 +83,7 @@ describe('Header', () => {
     );
     expect(screen.getByLabelText('Word Search')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByLabelText('Email Digest')).toBeInTheDocument();
-    expect(screen.getByLabelText('Daily Bitmaps')).toBeInTheDocument();
+    expect(screen.getByLabelText('Daily Illustrations')).toBeInTheDocument();
   });
 
   it('shows menu button when showMenu is true', () => {
@@ -124,7 +124,7 @@ describe('Header', () => {
     expect(screen.getByRole('button', { name: 'Close navigation menu' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByLabelText('Email Digest')).toBeInTheDocument();
     expect(screen.getByLabelText('Word Search')).toBeInTheDocument();
-    expect(screen.getByLabelText('Daily Bitmaps')).toBeInTheDocument();
+    expect(screen.getByLabelText('Daily Illustrations')).toBeInTheDocument();
     expect(screen.getByLabelText('Stray Ink')).toBeInTheDocument();
   });
 });

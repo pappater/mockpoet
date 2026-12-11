@@ -920,6 +920,21 @@
   margin: 0;
 }
 
+.broadsheet-news-source {
+  display: inline-block;
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--primary-color);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.broadsheet-news-source:hover {
+  color: var(--secondary-color);
+}
+
 .broadsheet-timeline-item {
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr);

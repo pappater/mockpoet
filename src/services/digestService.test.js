@@ -88,10 +88,17 @@ describe('digestService', () => {
     expect(data.issues[1].newsBriefs.articleOfTheDay.paragraphs.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('composes varied non-repeating websites, niche quotes, and structured single+serial dispatches when archive gist is absent', async () => {
+  it('composes varied non-repeating websites, niche quotes, source-linked news, unified essays, how-to, stream, and anonymous field note when archive gist is absent', async () => {
     mockDigestCfg.digestArchiveGistId = '';
     globalThis.fetch = vi.fn().mockImplementation(async (url) => {
-      if (String(url).includes('curious-ledger') || String(url).includes('tech-essays') || String(url).includes('morning-editorial')) {
+      const target = String(url);
+      if (
+        target.includes('curious-ledger') ||
+        target.includes('tech-essays') ||
+        target.includes('morning-editorial') ||
+        target.includes('everyday-manual') ||
+        target.includes('unedited-hour')
+      ) {
         return {
           ok: true,
           json: async () => ({
@@ -110,8 +117,20 @@ describe('digestService', () => {
     const uniqueSites = new Set(data.issues.map((iss) => iss.websiteOfTheDay?.url));
     expect(uniqueSites.size).toBeGreaterThanOrEqual(25);
     expect(data.issues[0].quote?.source).toBe('niche');
-    expect(data.issues[0].dispatches.length).toBeGreaterThanOrEqual(5);
-    expect(data.issues[0].dispatches.map((d) => d.category)).toContain('Tech Essay');
-    expect(data.issues[0].dispatches.map((d) => d.category)).toContain('Editorial');
+    const categories = data.issues[0].dispatches.map((d) => d.category);
+    expect(categories).toContain('Essay');
+    expect(categories).toContain('How-To Guide');
+    expect(categories).toContain('Stream of Consciousness');
+    expect(categories).toContain('Field Note');
+    expect(categories).not.toContain('Tech Essay');
+    expect(categories).not.toContain('Editorial');
+
+    const fieldNote = data.issues[0].dispatches.find((d) => d.category === 'Field Note');
+    expect(fieldNote).toBeDefined();
+    expect(fieldNote.collection).toBe('Selected Note');
+    expect(fieldNote.url).toMatch(/^https:\/\/pappater\.github\.io\/notes\//);
+    expect(`${fieldNote.title} ${fieldNote.collection} ${fieldNote.summary}`.toLowerCase()).not.toContain('pappater');
+
+    expect(data.issues[0].newsBriefs.tamilNadu[0].sourceUrl).toMatch(/^https?:\/\//);
   });
 });

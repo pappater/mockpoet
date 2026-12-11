@@ -77,6 +77,30 @@ const SAMPLE_ARCHIVE = {
         },
         {
           number: 2,
+          category: 'How-To Guide',
+          collection: 'The Everyday Manual',
+          title: 'How to Fix a Dripping Tap',
+          summary: 'Calm household washer replacement steps.',
+          path: '/reader/everyday_manual/how_to_fix_a_dripping_tap',
+        },
+        {
+          number: 3,
+          category: 'Stream of Consciousness',
+          collection: 'The Unedited Hour',
+          title: 'Platform 4 Before the 6:15 Local',
+          summary: 'Raw first-person morning train monologue.',
+          path: '/reader/unedited_hour/platform_4_before_the_6_15_local',
+        },
+        {
+          number: 4,
+          category: 'Field Note',
+          collection: 'Selected Note',
+          title: 'Panruti',
+          summary: 'Early morning waiting at a provincial bus stand.',
+          url: 'https://pappater.github.io/notes/3mk8',
+        },
+        {
+          number: 5,
           category: 'Non-Fiction · Chapter 1 of 3',
           collection: 'The Quiet Engines',
           title: 'The Meridian & the Milestone',
@@ -123,10 +147,14 @@ const SAMPLE_ARCHIVE = {
           {
             headline: 'Chennai & Delta Manuscript Libraries Expand Open Tamil Digitisation',
             detail: 'Public libraries across Chennai and Thanjavur are converting twentieth-century Tamil periodicals into searchable Unicode archives.',
+            sourceName: 'The Hindu',
+            sourceUrl: 'https://www.thehindu.com/news/cities/chennai/',
           },
           {
             headline: 'Northeast Monsoon Bird Surveys Track Recovery at Pulicat',
             detail: 'Wetland monitors recorded rising painted stork and flamingo arrivals along coastal lagoons.',
+            sourceName: 'The Hindu Tamil Nadu',
+            sourceUrl: 'https://www.thehindu.com/news/national/tamil-nadu/',
           },
           {
             headline: 'Kanchipuram Natural-Dye Silk Clusters',
@@ -137,6 +165,8 @@ const SAMPLE_ARCHIVE = {
           {
             headline: 'ISRO Advances Reusable Stage Recovery',
             detail: 'Engineers qualify winged landing guidance and modular SSLV hardware.',
+            sourceName: 'ISRO Updates',
+            sourceUrl: 'https://www.isro.gov.in/',
           },
           {
             headline: 'Voice Navigation Across Regional Portals',
@@ -147,18 +177,24 @@ const SAMPLE_ARCHIVE = {
           {
             headline: 'Cross-Border Rail Passes Trialled',
             detail: 'Regional operators unify contactless clearing across national borders.',
+            sourceName: 'BBC World',
+            sourceUrl: 'https://www.bbc.com/news/world',
           },
         ],
         tech: [
           {
             headline: 'Local-First SQLite Architectures Gain Adoption',
             detail: 'Offline-first sync gives desktop and mobile web users fast local ownership.',
+            sourceName: 'Hacker News',
+            sourceUrl: 'https://news.ycombinator.com/',
           },
         ],
         ai: [
           {
             headline: 'Indic & Tamil Tokenizer Benchmarks Cut Cost',
             detail: 'New multilingual vocabularies halve latency for agglutinative Tamil text.',
+            sourceName: 'AI4Bharat',
+            sourceUrl: 'https://ai4bharat.iitm.ac.in/',
           },
         ],
         onThisDay: [
@@ -227,7 +263,7 @@ describe('Digest page', () => {
     digestService.fetchDigestArchive.mockResolvedValue(SAMPLE_ARCHIVE);
   });
 
-  it('renders MOCKPOET masthead, link-free daily briefing, Word Search puzzle, and 30-day archive', async () => {
+  it('renders MOCKPOET masthead, source-linked daily briefing, Word Search puzzle, and 30-day archive', async () => {
     render(
       <MemoryRouter initialEntries={['/digest']}>
         <Routes>
@@ -250,16 +286,26 @@ describe('Digest page', () => {
 
     // Structured dispatch categories & footer plate rules (no Movie Poster / Album Cover headings, cleaned apt titles)
     expect(screen.getByText('Essay')).toBeInTheDocument();
+    expect(screen.getByText('How-To Guide')).toBeInTheDocument();
+    expect(screen.getByText('Stream of Consciousness')).toBeInTheDocument();
+    expect(screen.getByText('Field Note')).toBeInTheDocument();
+    expect(screen.getByText(/Selected Note/)).toBeInTheDocument();
     expect(screen.getByText('Non-Fiction · Chapter 1 of 3')).toBeInTheDocument();
+    expect(screen.queryByText(/pappater/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Movie Poster' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Album Cover' })).not.toBeInTheDocument();
     expect(screen.getByText('Harbor dusk train')).toBeInTheDocument();
     expect(screen.getByText('Night Print Geometry')).toBeInTheDocument();
 
-    // Link-free Daily Briefing & Almanac section (rich stories, dated events, multi-paragraph Article of the Day)
+    // Daily Briefing & Almanac section with verified Current Affairs source links
     const newsDesk = screen.getByRole('region', { name: /Daily Briefing and Almanac/i });
     expect(newsDesk).toBeInTheDocument();
-    expect(newsDesk.querySelectorAll('a')).toHaveLength(0);
+    const sourceLinks = newsDesk.querySelectorAll('a');
+    expect(sourceLinks.length).toBeGreaterThanOrEqual(4);
+    expect(screen.getByRole('link', { name: /The Hindu ↗/i })).toHaveAttribute(
+      'href',
+      'https://www.thehindu.com/news/cities/chennai/'
+    );
     expect(screen.getByText('Tamil Nadu')).toBeInTheDocument();
     expect(screen.getByText('Chennai & Delta Manuscript Libraries Expand Open Tamil Digitisation')).toBeInTheDocument();
     expect(screen.getByText('1972')).toBeInTheDocument();
@@ -269,10 +315,11 @@ describe('Digest page', () => {
     expect(screen.getByText('Fun Facts')).toBeInTheDocument();
     expect(screen.getByText('Earthenware Honey')).toBeInTheDocument();
 
-    // Daily Bayer Bitmap showcase & link
-    const bitmapBand = screen.getByRole('region', { name: /Daily Bayer bitmap edition/i });
+    // Daily Animated Illustration showcase & link
+    const bitmapBand = screen.getByRole('region', { name: /Daily animated illustration/i });
     expect(bitmapBand).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Explore 30\+ daily bitmaps/i })).toHaveAttribute(
+    expect(screen.queryByText(/Bayer 4×4|Bayer-dithered|1-bit/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Explore 30\+ daily illustrations/i })).toHaveAttribute(
       'href',
       '/bitmaps/2026-12-06'
     );

@@ -1,0 +1,63 @@
+{
+  "novel_title": "The Everyday Manual",
+  "total_chapters": 5,
+  "genre": "Non-Fiction",
+  "subgenre": "How-To Guide",
+  "difficulty": "low",
+  "update_frequency": "Updated daily",
+  "last_updated": "2026-12-11 09:00:00 UTC",
+  "gist_id": "",
+  "completed": false,
+  "chapters": [
+    {
+      "chapter": 1,
+      "filename": "guide_001.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "How to Sharpen a Dull Kitchen Knife Using Only a Ceramic Mug",
+      "difficulty": "low",
+      "topic": "Kitchen & Tool Maintenance",
+      "published_date": "2026-12-07 09:00:00 UTC"
+    },
+    {
+      "chapter": 2,
+      "filename": "guide_002.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "How to Fix a Squeaky Door Hinge Without Commercial Spray",
+      "difficulty": "low",
+      "topic": "Home Repair",
+      "published_date": "2026-12-08 09:00:00 UTC"
+    },
+    {
+      "chapter": 3,
+      "filename": "guide_003.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "How to Brew Strong Filter Coffee Without a Machine",
+      "difficulty": "low",
+      "topic": "Kitchen Craft",
+      "published_date": "2026-12-09 09:00:00 UTC"
+    },
+    {
+      "chapter": 4,
+      "filename": "guide_004.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "How to Fold a Shirt Flat in Five Seconds Without Wrinkles",
+      "difficulty": "low",
+      "topic": "Daily Organization",
+      "published_date": "2026-12-10 09:00:00 UTC"
+    },
+    {
+      "chapter": 5,
+      "filename": "guide_005.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "How to Rescue a Flooded Potted Plant Before Root Rot Sets In",
+      "difficulty": "low",
+      "topic": "Plants & Care",
+      "published_date": "2026-12-11 09:00:00 UTC"
+    }
+  ]
+}

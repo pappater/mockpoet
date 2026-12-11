@@ -356,13 +356,13 @@ export default function Digest({ user = null, onOpenSettings = null }) {
                 </h2>
               </header>
 
-              {/* 1B. Daily Bayer Bitmap Animation Study */}
+              {/* 1B. Daily Animated Illustration Study */}
               {bitmapSpec && (
-                <section className="broadsheet-bitmap-band" aria-label="Daily Bayer bitmap edition">
+                <section className="broadsheet-bitmap-band" aria-label="Daily animated illustration">
                   <div className="broadsheet-bitmap-viewport">
                     <div className="broadsheet-bitmap-bar">
                       <span>PLATE #{String(bitmapSpec.plateNumber).padStart(2, '0')} · {bitmapSpec.date}</span>
-                      <span>BAYER 4×4 · {bitmapSpec.sceneLabel}</span>
+                      <span>INK STUDY · {bitmapSpec.sceneLabel}</span>
                     </div>
                     <BitmapHalftone
                       scene={bitmapSpec.sceneKey}
@@ -375,13 +375,13 @@ export default function Digest({ user = null, onOpenSettings = null }) {
                   <div className="broadsheet-bitmap-info">
                     <div>
                       <p className="broadsheet-bitmap-kicker">
-                        Daily Animated Bitmap · {bitmapSpec.category}
+                        Daily Illustration · {bitmapSpec.category}
                       </p>
                       <h3 className="broadsheet-bitmap-title">{bitmapSpec.title}</h3>
                       <p className="broadsheet-bitmap-caption">{bitmapSpec.caption}</p>
                     </div>
                     <div className="broadsheet-bitmap-controls">
-                      <div className="broadsheet-bitmap-modes" role="group" aria-label="Bitmap print mode">
+                      <div className="broadsheet-bitmap-modes" role="group" aria-label="Ink print style">
                         {['crisp', 'reverie', 'boil'].map((mode) => (
                           <button
                             key={mode}
@@ -399,7 +399,7 @@ export default function Digest({ user = null, onOpenSettings = null }) {
                           to={`/bitmaps/${activeIssue.date}`}
                           className="broadsheet-inline-link"
                         >
-                          Explore 30+ daily bitmaps &rarr;
+                          Explore 30+ daily illustrations &rarr;
                         </Link>
                         {bitmapSpec.collectionKey && (
                           <Link
@@ -603,7 +603,7 @@ export default function Digest({ user = null, onOpenSettings = null }) {
                 </div>
               </section>
 
-              {/* 7B. Daily Briefing & Almanac (Informative, All-in-One-Place, Zero Links) */}
+              {/* 7B. Daily Briefing & Almanac */}
               {hasBriefingDesk && (
                 <section
                   className="broadsheet-news-desk"
@@ -612,7 +612,7 @@ export default function Digest({ user = null, onOpenSettings = null }) {
                   <div className="broadsheet-news-header">
                     <h3 className="broadsheet-news-heading">Daily Briefing &amp; Almanac</h3>
                     <span className="broadsheet-news-note">
-                      Full desk reports &amp; deep read &middot; no external links
+                      Briefs, verified sources &amp; deep read
                     </span>
                   </div>
 
@@ -632,6 +632,12 @@ export default function Digest({ user = null, onOpenSettings = null }) {
                                     typeof story === 'string' ? '' : story?.headline || '';
                                   const detail =
                                     typeof story === 'string' ? story : story?.detail || '';
+                                  const sourceUrl =
+                                    typeof story === 'string' ? '' : story?.sourceUrl || '';
+                                  const sourceName =
+                                    typeof story === 'string'
+                                      ? ''
+                                      : story?.sourceName || (sourceUrl ? 'Source' : '');
                                   if (!headline && !detail) return null;
                                   return (
                                     <li key={`${key}-${idx}`} className="broadsheet-story-item">
@@ -640,6 +646,16 @@ export default function Digest({ user = null, onOpenSettings = null }) {
                                       )}
                                       {detail && (
                                         <p className="broadsheet-news-text">{detail}</p>
+                                      )}
+                                      {sourceUrl && /^https?:\/\//i.test(sourceUrl) && (
+                                        <a
+                                          href={sourceUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="broadsheet-news-source"
+                                        >
+                                          {sourceName} &#8599;
+                                        </a>
                                       )}
                                     </li>
                                   );

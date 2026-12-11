@@ -41,7 +41,7 @@ const FALLBACK_WEBSITES = [
   { title: 'Fonts In Use', url: 'https://fontsinuse.com/', displayUrl: 'fontsinuse.com', note: 'A public index documenting real-world typography from paperbacks to civic signage.', tag: 'Type Index' },
   { title: 'The Marginalian', url: 'https://www.themarginalian.org/', displayUrl: 'themarginalian.org', note: 'Long-form reflections weaving science, literature, philosophy, and botanical notebooks.', tag: 'Literary Criticism' },
   { title: 'Craig Mod — Roden & Notebooks', url: 'https://craigmod.com/', displayUrl: 'craigmod.com', note: 'Field dispatches from long walks, photobooks, and durable independent publishing.', tag: 'Walk & Print' },
-  { title: 'Low-Tech Magazine', url: 'https://solar.lowtechmagazine.com/', displayUrl: 'solar.lowtechmagazine.com', note: 'Solar-powered web journal paired with dithered imagery and radical bandwidth restraint.', tag: '1-Bit Web' },
+  { title: 'Low-Tech Magazine', url: 'https://solar.lowtechmagazine.com/', displayUrl: 'solar.lowtechmagazine.com', note: 'Solar-powered web journal paired with textured ink imagery and quiet simplicity.', tag: 'Minimal Web' },
   { title: 'Present & Correct', url: 'https://www.presentandcorrect.com/blogs/journal', displayUrl: 'presentandcorrect.com', note: 'Stationery archaeology celebrating ruled graph paper, stamps, and European office order.', tag: 'Paper & Objects' },
   { title: 'The Brand Identity', url: 'https://the-brandidentity.com/', displayUrl: 'the-brandidentity.com', note: 'Tightly edited Swiss-inflected design writing focused on editorial systems and print craft.', tag: 'Design Press' },
   { title: 'Dense Discovery', url: 'https://www.densediscovery.com/', displayUrl: 'densediscovery.com', note: 'Thoughtful weekly curation of humane software, architecture books, and print zines.', tag: 'Indie Web' },
@@ -58,7 +58,7 @@ const FALLBACK_WEBSITES = [
   { title: "Lapham's Quarterly", url: 'https://www.laphamsquarterly.org/', displayUrl: 'laphamsquarterly.org', note: 'Primary historical voices gathered across centuries around a single enduring human theme.', tag: 'Historical Reader' },
   { title: 'Emergence Magazine', url: 'https://emergencemagazine.org/', displayUrl: 'emergencemagazine.org', note: 'Interactive audio-visual essays connecting ecology, language, and sacred geography.', tag: 'Place & Ecology' },
   { title: 'Poets.org — Poem-a-Day', url: 'https://poets.org/poem-a-day', displayUrl: 'poets.org', note: 'Daily contemporary and archival verse accompanied by poet notes and reading audio.', tag: 'Daily Verse' },
-  { title: 'Hundred Rabbits', url: 'https://100r.co/', displayUrl: '100r.co', note: 'Off-grid software engineering, 1-bit dithering tools, and maritime field notes from a sailboat.', tag: 'Frugal Computing' },
+  { title: 'Hundred Rabbits', url: 'https://100r.co/', displayUrl: '100r.co', note: 'Off-grid software craft, lightweight illustration tools, and maritime field notes from a sailboat.', tag: 'Frugal Computing' },
   { title: 'David Rumsey Map Collection', url: 'https://www.davidrumsey.com/', displayUrl: 'davidrumsey.com', note: 'More than a hundred thousand high-resolution historical globes, sea charts, and city plans.', tag: 'Cartography' },
   { title: 'Internet Archive Books', url: 'https://archive.org/details/texts', displayUrl: 'archive.org', note: 'An open digital library safeguarding out-of-print editions, pamphlets, and dictionaries.', tag: 'Open Library' },
   { title: 'Project Gutenberg', url: 'https://www.gutenberg.org/', displayUrl: 'gutenberg.org', note: 'Plain-text and cleanly typeset public-domain classics readable on every screen.', tag: 'Plain Text Classics' },
@@ -136,16 +136,22 @@ const RICH_FALLBACK_NEWS_BANK = {
         headline: 'Chennai & Delta Manuscript Libraries Expand Open Tamil Digitisation',
         detail:
           'Community archives across Chennai, Thanjavur, and Madurai are scanning out-of-print twentieth-century Tamil periodicals, music sabha souvenirs, and Sangam commentaries into searchable Unicode editions for students and researchers.',
+        sourceName: 'The Hindu',
+        sourceUrl: 'https://www.thehindu.com/news/cities/chennai/',
       },
       {
         headline: 'Northeast Monsoon Bird Surveys Track Recovery at Pulicat and Point Calimere',
         detail:
           'Coastal wetland monitors along Pulicat lagoon and the Gulf of Mannar report steady arrivals of painted storks, flamingos, and shorebirds following cooler northerly winds and restored mangrove tidal channels.',
+        sourceName: 'The Hindu Tamil Nadu',
+        sourceUrl: 'https://www.thehindu.com/news/national/tamil-nadu/',
       },
       {
         headline: 'Handloom Co-operatives in Kanchipuram & Arni Scale Natural-Dye Clusters',
         detail:
           'Regional weaving societies are pairing indigo, madder, and myrobalan natural dye baths with direct apprentice stipends so younger weavers sustain fine korvai silk-cotton border craft.',
+        sourceName: 'The New Indian Express',
+        sourceUrl: 'https://www.newindianexpress.com/states/tamil-nadu',
       },
     ],
     [
@@ -153,16 +159,22 @@ const RICH_FALLBACK_NEWS_BANK = {
         headline: 'Tamil Nadu Solar-Powered Cold Storage Expands Across Vegetable Belts',
         detail:
           'Farm-gate modular solar chillers deployed across Dindigul, Krishnagiri, and Erode help horticulture collectives cut post-harvest spoilage of tomatoes, greens, and jasmine harvests without diesel backup.',
+        sourceName: 'The Hindu Tamil Nadu',
+        sourceUrl: 'https://www.thehindu.com/news/national/tamil-nadu/',
       },
       {
         headline: 'Heritage Letterpress & Book-Binding Studios Host Youth Typography Walks',
         detail:
           'Historians in George Town and Mylapore are documenting surviving lead-type Tamil fonts and bilingual nineteenth-century printing presses before they disappear from commercial print alleys.',
+        sourceName: 'The Hindu',
+        sourceUrl: 'https://www.thehindu.com/news/cities/chennai/',
       },
       {
         headline: 'Cauvery Basin Tank Desilting Strengthens Groundwater Recharge Before Dry Months',
         detail:
           'Village water-user associations report higher post-rain storage retention in linked kulam tanks after clearing silt inlets and reinforcing earthen bunds along minor tributaries.',
+        sourceName: 'DT Next',
+        sourceUrl: 'https://www.dtnext.in/news/tamilnadu',
       },
     ],
   ],
@@ -172,16 +184,22 @@ const RICH_FALLBACK_NEWS_BANK = {
         headline: 'ISRO Advances Reusable Stage Recovery & Small-Satellite Commercial Manifest',
         detail:
           'Engineers in Bengaluru and Sriharikota continue qualifying winged landing guidance systems and modular SSLV upper-stage hardware designed to cut turnaround costs for academic and weather payloads.',
+        sourceName: 'ISRO Updates',
+        sourceUrl: 'https://www.isro.gov.in/',
       },
       {
         headline: 'Regional Language Digital Public Tools Add Voice Navigation Across Rural Portals',
         detail:
           'Public-sector engineering teams are integrating low-bandwidth speech recognition across twenty-two scheduled languages so farmers and senior citizens can query welfare, land, and weather records by voice.',
+        sourceName: 'The Hindu National',
+        sourceUrl: 'https://www.thehindu.com/news/national/',
       },
       {
         headline: 'District Solar Microgrids Lower Daytime Irrigation Expenses in Semi-Arid Belts',
         detail:
           'Decentralized feeder solarisation across Maharashtra, Rajasthan, and Tamil Nadu shifts agricultural pumping onto reliable midday solar supply, reducing diesel outlays and grid line losses.',
+        sourceName: 'Indian Express',
+        sourceUrl: 'https://indianexpress.com/section/india/',
       },
     ],
     [
@@ -189,16 +207,22 @@ const RICH_FALLBACK_NEWS_BANK = {
         headline: 'Bilingual Independent Book Imprints See Growing Readership Across Tier-2 Cities',
         detail:
           'Publishers across Kochi, Pune, Jaipur, and Chennai are commissioning parallel Tamil, Malayalam, Marathi, and Hindi literary translations with brisk sales at municipal book fairs.',
+        sourceName: 'Scroll.in',
+        sourceUrl: 'https://scroll.in/',
       },
       {
         headline: 'National Archaeological Survey Documents Restored Stepwells & Temple Water Systems',
         detail:
-          'Conservation architects completed structural mapping of centuries-old rain-harvesting stepped tanks across Gujarat, Karnataka, and Tamil Nadu, reviving local urban water buffers.',
+          'Conservation architects completed structural mapping of centuries-old rain-harvesting stepped tanks across Gujarat, Karnataka, and Tamil Nadu, reviving local urban water reserves.',
+        sourceName: 'The Hindu National',
+        sourceUrl: 'https://www.thehindu.com/news/national/',
       },
       {
         headline: 'Rail Freight Corridors Shift Heavy Industrial Cargo Onto Electrified Dedicated Tracks',
         detail:
           'Faster electric freight schedules between western ports and northern manufacturing hubs cut highway congestion while lowering per-tonne diesel emissions.',
+        sourceName: 'Indian Express',
+        sourceUrl: 'https://indianexpress.com/section/india/',
       },
     ],
   ],
@@ -208,16 +232,22 @@ const RICH_FALLBACK_NEWS_BANK = {
         headline: 'European & East Asian Rail Operators Trial Single Cross-Border Digital Passes',
         detail:
           'Regional rail networks are standardizing open contactless fare clearing so passengers can cross municipal and national borders without juggling separate ticketing apps.',
+        sourceName: 'BBC World',
+        sourceUrl: 'https://www.bbc.com/news/world',
       },
       {
         headline: 'Autonomous Deep-Ocean Arvor Floats Expand Southern Hemisphere Thermal Mapping',
         detail:
           'Marine climate institutes launched hundreds of battery-powered profiling floats diving two kilometers below the surface every ten days to measure heat storage across the Indian and Pacific oceans.',
+        sourceName: 'Reuters World',
+        sourceUrl: 'https://www.reuters.com/world/',
       },
       {
         headline: 'Global Museums Release High-Resolution Public Domain Architectural & Botanical Folios',
         detail:
           'Curatorial consortia opened tens of thousands of uncompressed archival plates—ranging from nineteenth-century botanical watercolors to theater stage drawings—for unrestricted scholarly and creative reuse.',
+        sourceName: 'Public Domain Review',
+        sourceUrl: 'https://publicdomainreview.org/',
       },
     ],
     [
@@ -225,16 +255,22 @@ const RICH_FALLBACK_NEWS_BANK = {
         headline: 'Joint Optical & Radio Observatories Track Newly Discovered Temperate Exoplanets',
         detail:
           'Telescopes in Chile, the Canary Islands, and Australia synchronized transit spectroscopy runs to measure atmospheric water vapor and carbon signatures on nearby rocky worlds.',
+        sourceName: 'Nature News',
+        sourceUrl: 'https://www.nature.com/news',
       },
       {
         headline: 'Mediterranean Cities Scale Shade Corridors & Pale Pavement Coatings for Heat Resilience',
         detail:
           'Municipal planners from Seville to Athens are combining native street trees with reflective mineral road coatings that lower afternoon neighborhood air temperatures by several degrees.',
+        sourceName: 'BBC World',
+        sourceUrl: 'https://www.bbc.com/news/world',
       },
       {
         headline: 'Cross-National Grid Interconnectors Balance Offshore Wind With Hydro Storage',
         detail:
           'Subsea high-voltage cables linking North Sea wind arrays to pumped mountain reservoirs help smooth evening demand peaks across multiple electrical grids.',
+        sourceName: 'Reuters World',
+        sourceUrl: 'https://www.reuters.com/world/',
       },
     ],
   ],
@@ -244,16 +280,22 @@ const RICH_FALLBACK_NEWS_BANK = {
         headline: 'Local-First Software & SQLite/CRDT Architectures Gain Everyday Production Adoption',
         detail:
           'Developers are shifting note-taking, design, and inbox tools toward offline-first sync engines stored in local SQLite or IndexedDB files, giving users zero-latency responsiveness and data ownership.',
+        sourceName: 'Hacker News',
+        sourceUrl: 'https://news.ycombinator.com/',
       },
       {
         headline: 'Browser Engines Standardize WebGPU Compute Shaders & CSS Anchor Positioning',
         detail:
           'New cross-browser web standards allow rich client-side graphics, local inference, and popover layouts natively without heavyweight third-party JavaScript bundles.',
+        sourceName: 'MDN Blog',
+        sourceUrl: 'https://developer.mozilla.org/en-US/blog/',
       },
       {
         headline: 'RISC-V Open Silicon Moves Into Quiet Home Servers & Embedded Lab Kits',
         detail:
           'Low-wattage fanless development boards built around the open RISC-V instruction set are making self-hosted storage and university architecture labs more affordable.',
+        sourceName: 'Ars Technica',
+        sourceUrl: 'https://arstechnica.com/',
       },
     ],
     [
@@ -261,16 +303,22 @@ const RICH_FALLBACK_NEWS_BANK = {
         headline: 'Closed-Loop Lithium & Graphite Recycling Scales Commercial Cell Recovery',
         detail:
           'Clean-tech refiners are adopting hydrometallurgical recovery that reclaims battery-grade nickel, cobalt, and lithium at lower furnace temperatures than conventional smelting.',
+        sourceName: 'IEEE Spectrum',
+        sourceUrl: 'https://spectrum.ieee.org/',
       },
       {
         headline: 'Independent Publishers Return to Plain-Text Feeds, Static Sites & RSS Readers',
         detail:
-          'Minimalist writers and engineers are pairing static site generators with chronological RSS and Gist-backed archives to avoid algorithmic feed churn and heavy ad trackers.',
+          'Minimalist writers and engineers are pairing clean static pages with chronological RSS and plain-text archives to avoid algorithmic feed churn and heavy ad trackers.',
+        sourceName: 'Hacker News',
+        sourceUrl: 'https://news.ycombinator.com/',
       },
       {
         headline: 'Passkey & Hardware-Bound Cryptography Replace SMS One-Time Codes Across Web Apps',
         detail:
           'Wider operating-system support for synced WebAuthn passkeys helps reduce phishing account takeovers while simplifying everyday cross-device login.',
+        sourceName: 'Ars Technica',
+        sourceUrl: 'https://arstechnica.com/',
       },
     ],
   ],
@@ -280,16 +328,22 @@ const RICH_FALLBACK_NEWS_BANK = {
         headline: 'Compact Open-Weight Reasoning Models Run Efficiently on Laptop-Class GPUs',
         detail:
           'Advances in quantization, speculative decoding, and curated synthetic training sets allow 7B-to-14B parameter models to handle coding, translation, and summarization locally with modest memory.',
+        sourceName: 'Hugging Face Blog',
+        sourceUrl: 'https://huggingface.co/blog',
       },
       {
         headline: 'Indic & Tamil Tokenizer Benchmarks Cut Character Fragmentation & Inference Cost',
         detail:
-          'New multilingual vocabulary designs pack Tamil agglutinative syllables into fewer tokens per sentence, improving comprehension accuracy while roughly halving latency for regional users.',
+          'New multilingual language designs read Tamil syllables cleanly, improving comprehension accuracy and response speed for regional readers.',
+        sourceName: 'AI4Bharat',
+        sourceUrl: 'https://ai4bharat.iitm.ac.in/',
       },
       {
         headline: 'Structured Tool-Use & Verifiable Grounding Replace Unchecked Free-Form Answers',
         detail:
           'Engineering teams increasingly wrap language models with strict schema validation, live retrieval grounding, and abstention checks when source evidence is missing.',
+        sourceName: 'MIT Technology Review',
+        sourceUrl: 'https://www.technologyreview.com/topic/artificial-intelligence/',
       },
     ],
     [
@@ -297,16 +351,22 @@ const RICH_FALLBACK_NEWS_BANK = {
         headline: 'Low-Latency On-Device Speech Synthesis Improves Screen Readers & Audio Editions',
         detail:
           'Lightweight neural voice models running offline generate natural prosody under 80 milliseconds, aiding visually impaired readers and multilingual document narration.',
+        sourceName: 'Hugging Face Blog',
+        sourceUrl: 'https://huggingface.co/blog',
       },
       {
         headline: 'Test-Time Verification Loops Catch Arithmetic & Code Bugs Before Output Delivery',
         detail:
           'Rather than scaling model weights alone, research labs pair fast draft generators with automated sandbox execution and rubric checkers to solve multi-step engineering tasks.',
+        sourceName: 'Quanta Magazine',
+        sourceUrl: 'https://www.quantamagazine.org/tag/artificial-intelligence/',
       },
       {
         headline: 'Synthetic Biology & Materials Models Accelerate Non-Toxic Battery Electrolyte Screening',
         detail:
           'Graph neural networks trained on crystal-structure simulations let chemists narrow thousands of solid-state electrolyte candidates down to a handful for lab synthesis.',
+        sourceName: 'MIT News AI',
+        sourceUrl: 'https://news.mit.edu/topic/artificial-intelligence2',
       },
     ],
   ],
@@ -364,7 +424,7 @@ const RICH_FALLBACK_NEWS_BANK = {
       paragraphs: [
         'Social timelines reward speed and novelty, yet human memory consolidates ideas through revisit and slow association. When everything you read washes past inside an endless vertical stream, sharp passages feel urgent for thirty seconds and vanish completely by Friday. Maintaining a private commonplace book or small dated archive breaks that amnesia by giving thoughts a permanent address.',
         'Historically, writers from Montaigne and Marcus Aurelius to Tamil palm-leaf commentators kept working notebooks not to perform wisdom for strangers, but to test arguments against their own changing judgment over years. Copying out a sharp line from a novel alongside a movie quote, a local latitude, or an unfamiliar word creates unexpected cross-links months later.',
-        'In software and web publishing too, small durable artifacts—plain-text markdown chapters, clean RSS feeds, readable broadsheets with zero clutter—preserve agency over time. Instead of chasing tomorrow’s noisy platform, you quietly accumulate a searchable trail of what genuinely taught you something.',
+        'In software and web publishing too, small durable artifacts—plain-text chapters, clean RSS feeds, readable broadsheets with zero clutter—preserve agency over time. Instead of chasing tomorrow’s noisy platform, you quietly accumulate a searchable trail of what genuinely taught you something.',
       ],
       keyTakeaway:
         'Collecting concise quotes, observations, and essays in a slow, chronological archive turns fleeting daily reading into durable long-term insight.',
@@ -385,14 +445,14 @@ const RICH_FALLBACK_NEWS_BANK = {
       {
         topic: 'Earthenware Honey',
         detail:
-          'Archaeologists have opened three-thousand-year-old sealed honey jars that remained unspoiled because honey is naturally hygroscopic (pulling water out of bacteria), mildly acidic, and produces trace hydrogen peroxide enzymes.',
+          'Archaeologists have opened three-thousand-year-old sealed honey jars that remained unspoiled because honey naturally draws away moisture, stays mildly acidic, and produces trace natural preservatives.',
       },
     ],
     [
       {
         topic: 'Unbroken Tamil Type Continuity',
         detail:
-          'Across two millennia, Tamil shifted smoothly from Brahmi rock inscriptions to Chola copper plates, wooden letterpress blocks, and modern OpenType shaping engines while keeping the core vowel-consonant syllabic structure readable across eras.',
+          'Across two millennia, Tamil shifted smoothly from Brahmi rock inscriptions to Chola copper plates, wooden letterpress blocks, and modern digital type while keeping the core vowel-consonant syllabic structure readable across eras.',
       },
       {
         topic: 'Botanical Berry Paradox',
@@ -517,6 +577,12 @@ function stripUrls(text) {
     .trim();
 }
 
+function sanitizeHttpUrl(url) {
+  const clean = String(url || '').trim();
+  if (/^https?:\/\//i.test(clean)) return clean;
+  return '';
+}
+
 function sanitizeNewsBriefs(rawNews, dateStr) {
   if (!rawNews || typeof rawNews !== 'object') {
     return buildNewsBriefsForDate(dateStr);
@@ -528,12 +594,16 @@ function sanitizeNewsBriefs(rawNews, dateStr) {
       clean[key] = val
         .map((item) => {
           if (typeof item === 'string') {
-            return { headline: '', detail: stripUrls(item) };
+            return { headline: '', detail: stripUrls(item), sourceName: '', sourceUrl: '' };
           }
           if (item && typeof item === 'object') {
+            const sourceUrl = sanitizeHttpUrl(item.sourceUrl || item.url || '');
+            const sourceName = stripUrls(item.sourceName || '');
             return {
               headline: stripUrls(item.headline || ''),
               detail: stripUrls(item.detail || ''),
+              sourceName: sourceName || (sourceUrl ? 'Source' : ''),
+              sourceUrl,
             };
           }
           return null;
@@ -600,6 +670,8 @@ function buildNewsBriefsForDate(dateStr, wikiFeed = null, liveTech = null) {
     (pickFrom(pool, rng) || pool[0]).map((it) => ({
       headline: stripUrls(it.headline),
       detail: stripUrls(it.detail),
+      sourceName: stripUrls(it.sourceName || '') || (it.sourceUrl ? 'Source' : ''),
+      sourceUrl: sanitizeHttpUrl(it.sourceUrl || ''),
     }));
 
   const tamilNadu = pickList(RICH_FALLBACK_NEWS_BANK.tamilNadu);
@@ -612,6 +684,8 @@ function buildNewsBriefsForDate(dateStr, wikiFeed = null, liveTech = null) {
     international = wikiFeed.news.slice(0, 3).map((x) => ({
       headline: stripUrls(x.headline),
       detail: stripUrls(x.detail),
+      sourceName: stripUrls(x.sourceName || 'Wikipedia Current Events'),
+      sourceUrl: sanitizeHttpUrl(x.sourceUrl || 'https://en.wikipedia.org/wiki/Portal:Current_events'),
     }));
   }
 
@@ -620,6 +694,8 @@ function buildNewsBriefsForDate(dateStr, wikiFeed = null, liveTech = null) {
       ...liveTech.slice(0, 2).map((x) => ({
         headline: stripUrls(x.headline),
         detail: stripUrls(x.detail),
+        sourceName: stripUrls(x.sourceName || 'Hacker News'),
+        sourceUrl: sanitizeHttpUrl(x.sourceUrl || 'https://news.ycombinator.com/'),
       })),
       ...tech.slice(0, 1),
     ];
@@ -794,6 +870,65 @@ const SERIAL_COLLECTION_SPECS = [
   ['absurd_ascent', 'The Absurd Ascent', 'Drama'],
 ];
 
+const FALLBACK_NOTES_BLOG_POSTS = [
+  {
+    category: 'Field Note',
+    collection: 'Selected Note',
+    title: "L'Eclisse",
+    summary: 'Notes on sparse frames, quiet afternoon streets, and how stillness between brief exchanges carries emotional weight.',
+    url: 'https://pappater.github.io/notes/d05t',
+  },
+  {
+    category: 'Field Note',
+    collection: 'Selected Note',
+    title: 'Panruti',
+    summary: 'Early morning waiting at a provincial bus stand, reading town nameboards and choosing a road out of curiosity.',
+    url: 'https://pappater.github.io/notes/3mk8',
+  },
+  {
+    category: 'Field Note',
+    collection: 'Selected Note',
+    title: 'Amma Vanthal',
+    summary: 'Reflections while listening to a classic Tamil novel about memory, household duty, and unvoiced regret.',
+    url: 'https://pappater.github.io/notes/kxev',
+  },
+  {
+    category: 'Field Note',
+    collection: 'Selected Note',
+    title: 'Archive of a Clueless Man',
+    summary: 'Watching a tea master draw long arcs into glass tumblers while small morning routines fold into memory.',
+    url: 'https://pappater.github.io/notes/cek1',
+  },
+  {
+    category: 'Field Note',
+    collection: 'Selected Note',
+    title: 'Like a Blind Fish',
+    summary: 'Short observational notes on drifting through crowded streets and noticing small gestures others walk past.',
+    url: 'https://pappater.github.io/notes/a2cy',
+  },
+  {
+    category: 'Field Note',
+    collection: 'Selected Note',
+    title: 'Rest in Peace, Snail',
+    summary: 'A brief field note along wet pavement after rain on slow movement, fragile shells, and urban attention.',
+    url: 'https://pappater.github.io/notes/nzjv',
+  },
+  {
+    category: 'Field Note',
+    collection: 'Selected Note',
+    title: "The Sub-Registrar's Verandah",
+    summary: 'A quiet scene outside an old public verandah of ceiling fans, stamped ledgers, and patient waiting.',
+    url: 'https://pappater.github.io/notes/rev1',
+  },
+  {
+    category: 'Field Note',
+    collection: 'Selected Note',
+    title: 'Frames & Street Logs',
+    summary: 'Single-frame street observations gathered across quiet walks, shopfronts, and passing evening light.',
+    url: 'https://pappater.github.io/notes/porh',
+  },
+];
+
 async function fetchStructuredDispatchesData() {
   const loadEntries = async (novelKey, label, category = null) => {
     try {
@@ -820,6 +955,8 @@ async function fetchStructuredDispatchesData() {
     essays,
     techEssays,
     editorials,
+    howToGuides,
+    streamEntries,
     saltAmber,
     hydrogenJukebox,
     ofOldMan,
@@ -828,8 +965,10 @@ async function fetchStructuredDispatchesData() {
     serialLists,
   ] = await Promise.all([
     loadEntries('curious_ledger', 'The Curious Ledger', 'Essay'),
-    loadEntries('tech_ledger', 'The Silicon Ledger', 'Tech Essay'),
-    loadEntries('morning_editorial', 'The Morning Editorial', 'Editorial'),
+    loadEntries('tech_ledger', 'The Silicon Ledger', 'Essay'),
+    loadEntries('morning_editorial', 'The Morning Editorial', 'Essay'),
+    loadEntries('everyday_manual', 'The Everyday Manual', 'How-To Guide'),
+    loadEntries('unedited_hour', 'The Unedited Hour', 'Stream of Consciousness'),
     loadEntries('salt_and_amber', 'Salt & Amber', 'English Poetry'),
     loadEntries('hydrogen_jukebox', 'Hydrogen Jukebox', 'English Poetry'),
     loadEntries('of_old_man', 'Of Old Man', 'English Poetry'),
@@ -847,9 +986,9 @@ async function fetchStructuredDispatchesData() {
 
   return {
     singlePools: {
-      essay: essays,
-      techEssay: techEssays,
-      editorial: editorials,
+      essay: [...essays, ...techEssays, ...editorials],
+      howTo: howToGuides,
+      stream: streamEntries,
       engPoetry: [...saltAmber, ...hydrogenJukebox, ...ofOldMan, ...wanderingMinstrel],
       tamilPoetry,
     },
@@ -918,9 +1057,12 @@ async function fetchLiveWikiFeaturedForDate(dateStr) {
         .map((nw) => {
           const story = stripUrls(nw?.story || '');
           const firstSentence = story.split('. ')[0].trim();
+          const firstLinkUrl = sanitizeHttpUrl(nw?.links?.[0]?.content_urls?.desktop?.page || '');
           return {
             headline: firstSentence.slice(0, 110),
             detail: story,
+            sourceName: 'Wikipedia Current Events',
+            sourceUrl: firstLinkUrl || 'https://en.wikipedia.org/wiki/Portal:Current_events',
           };
         })
         .filter((nw) => nw.detail)
@@ -957,7 +1099,22 @@ async function fetchLiveHackerNewsTechBriefs() {
     const detail = cleanText && cleanText.length >= 60
       ? cleanText.slice(0, 280)
       : `Widely discussed across developer communities today (${score} points and ${comments} reader comments) examining practical trade-offs around ${cleanTitle}.`;
-    out.push({ headline: cleanTitle, detail });
+    const articleUrl = sanitizeHttpUrl(item.url || '');
+    let host = 'Hacker News';
+    if (articleUrl) {
+      try {
+        host = new URL(articleUrl).hostname.replace(/^www\./i, '') || 'Hacker News';
+      } catch {
+        host = 'Hacker News';
+      }
+    }
+    const fallbackHn = `https://news.ycombinator.com/item?id=${item.id}`;
+    out.push({
+      headline: cleanTitle,
+      detail,
+      sourceName: host,
+      sourceUrl: articleUrl || fallbackHn,
+    });
     if (out.length >= 2) break;
   }
   return out;
@@ -1034,8 +1191,8 @@ async function composeLiveGistBackedArchive() {
 
   const fallbackSingleSlots = [
     { category: 'Essay', collection: 'The Curious Ledger', title: 'Notes on Attention', summary: 'An essay on unhurried observation and long-form craft.', path: '/reader/curious_ledger' },
-    { category: 'Tech Essay', collection: 'The Silicon Ledger', title: 'Local-First Archives and Durable Craft', summary: 'Why plain files, small sync engines, and low-footprint interfaces endure.', path: '/reader/tech_ledger' },
-    { category: 'Editorial', collection: 'The Morning Editorial', title: 'The Civic Architecture of Public Libraries', summary: 'How shared municipal reading rooms sustain quiet democratic memory.', path: '/reader/morning_editorial' },
+    { category: 'How-To Guide', collection: 'The Everyday Manual', title: 'How to Fix a Dripping Kitchen Tap Without Plumbers Tape', summary: 'Practical step-by-step repair notes for calm households.', path: '/reader/everyday_manual' },
+    { category: 'Stream of Consciousness', collection: 'The Unedited Hour', title: 'Platform 4 Before the 6:15 Local', summary: 'An unfiltered first-person morning monologue.', path: '/reader/unedited_hour' },
     { category: 'English Poetry', collection: 'Salt & Amber', title: 'Salt & Amber Verse', summary: 'Measured English poetry across twilight and memory.', path: '/reader/salt_and_amber' },
     { category: 'Tamil Poetry', collection: 'Tamil Poetry', title: 'காற்றில் கலந்த கவிதை', summary: 'Daily Tamil verse shaped by Sangam terrain and modern cadence.', path: '/reader/tamil_poetry' },
   ];
@@ -1091,10 +1248,11 @@ async function composeLiveGistBackedArchive() {
 
     const pickedDispatches = [
       pickRandomSlot(singlePools.essay, fallbackSingleSlots[0]),
-      pickRandomSlot(singlePools.techEssay, fallbackSingleSlots[1]),
-      pickRandomSlot(singlePools.editorial, fallbackSingleSlots[2]),
+      pickRandomSlot(singlePools.howTo, fallbackSingleSlots[1]),
+      pickRandomSlot(singlePools.stream, fallbackSingleSlots[2]),
       pickRandomSlot(singlePools.engPoetry, fallbackSingleSlots[3]),
       pickRandomSlot(singlePools.tamilPoetry, fallbackSingleSlots[4]),
+      pickRandomSlot(FALLBACK_NOTES_BLOG_POSTS, FALLBACK_NOTES_BLOG_POSTS[0]),
     ];
 
     let serialCursor = null;
