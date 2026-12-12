@@ -4,9 +4,9 @@
   "subgenre": "Short Stories",
   "difficulty": "medium",
   "update_frequency": "Updated daily",
-  "last_updated": "2026-12-11 06:36:28 UTC",
+  "last_updated": "2026-12-12 06:29:41 UTC",
   "completed": false,
-  "total_chapters": 9,
+  "total_chapters": 10,
   "gist_id": "df89c0f6cab9fa9f899cfdfdce730c79",
   "chapters": [
     {
@@ -89,6 +89,15 @@
       "chapter_name": "The Bureau of Sudden Arrivals",
       "published_date": "2026-12-11 06:36:28 UTC",
       "author_style": "Julio Cort\u00e1zar"
+    },
+    {
+      "chapter": 10,
+      "filename": "story_010.md",
+      "url": "https://gist.githubusercontent.com/pappater/df89c0f6cab9fa9f899cfdfdce730c79/raw/0bc19808dea66f3ed1ce5a62f57db2f1fcf61a3e/story_010.md",
+      "gist_url": "https://gist.github.com/df89c0f6cab9fa9f899cfdfdce730c79#story_010.md",
+      "chapter_name": "The Triumph",
+      "published_date": "2026-12-12 06:29:41 UTC",
+      "author_style": "Roald Dahl"
     }
   ]
 }
