@@ -160,7 +160,7 @@ export const CONFIG = {
       description: "Daily essays on thoughtful software, everyday tools, design, and modern computing.",
       gist: {
         username: 'pappater',
-        id: ''
+        id: '34a2bc4a063bf540142515051c9d5d7c'
       },
       localPath: 'docs/tech-essays',
       type: 'essays',

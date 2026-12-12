@@ -1,19 +1,19 @@
 {
   "novel_title": "The Silicon Ledger",
-  "total_chapters": 5,
   "genre": "Non-Fiction",
   "subgenre": "Tech Essays",
   "difficulty": "mixed",
   "update_frequency": "Updated daily",
-  "last_updated": "2026-12-10 11:00:00 UTC",
-  "gist_id": "",
+  "last_updated": "2026-12-12 08:19:54 UTC",
   "completed": false,
+  "total_chapters": 6,
+  "gist_id": "34a2bc4a063bf540142515051c9d5d7c",
   "chapters": [
     {
       "chapter": 1,
       "filename": "essay_001.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/34a2bc4a063bf540142515051c9d5d7c/raw/9273ea40f7303fb65fde7d5c82342635953a21d4/essay_001.md",
+      "gist_url": "https://gist.github.com/34a2bc4a063bf540142515051c9d5d7c#essay_001.md",
       "chapter_name": "Why Local-First Software Feels Like Paper",
       "difficulty": "medium",
       "topic": "Why local-first software feels like paper",
@@ -22,8 +22,8 @@
     {
       "chapter": 2,
       "filename": "essay_002.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/34a2bc4a063bf540142515051c9d5d7c/raw/b2fe0fdbd6ba82efd6972bf1ba44539d384b5b5a/essay_002.md",
+      "gist_url": "https://gist.github.com/34a2bc4a063bf540142515051c9d5d7c#essay_002.md",
       "chapter_name": "The Hidden Craft of Unicode & Agglutinative Tokenizers",
       "difficulty": "high",
       "topic": "Unicode shaping and agglutinative AI tokenizers",
@@ -32,8 +32,8 @@
     {
       "chapter": 3,
       "filename": "essay_003.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/34a2bc4a063bf540142515051c9d5d7c/raw/e64ae246460aa69420be49304e888c548321cce3/essay_003.md",
+      "gist_url": "https://gist.github.com/34a2bc4a063bf540142515051c9d5d7c#essay_003.md",
       "chapter_name": "Boring Tables, Small Queries, and Systems That Outlive Their Authors",
       "difficulty": "low",
       "topic": "Why boring tables and simple queries outlast complex architectures",
@@ -42,8 +42,8 @@
     {
       "chapter": 4,
       "filename": "essay_004.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/34a2bc4a063bf540142515051c9d5d7c/raw/f363db32c81c7e915f20902e6a7b974dd54b925c/essay_004.md",
+      "gist_url": "https://gist.github.com/34a2bc4a063bf540142515051c9d5d7c#essay_004.md",
       "chapter_name": "Verification Loops and the Difference Between Drafting and Knowing",
       "difficulty": "medium",
       "topic": "Verification loops and closed-loop reliability in AI engineering",
@@ -52,12 +52,22 @@
     {
       "chapter": 5,
       "filename": "essay_005.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/34a2bc4a063bf540142515051c9d5d7c/raw/25577aaadc780e9114840eb62313a45514c3558d/essay_005.md",
+      "gist_url": "https://gist.github.com/34a2bc4a063bf540142515051c9d5d7c#essay_005.md",
       "chapter_name": "Ordered Dithering, 1-Bit Constraints, and Why Limits Sharpen Visual Thought",
       "difficulty": "medium",
       "topic": "Ordered Bayer dithering and creative constraints",
       "published_date": "2026-12-10 11:00:00 UTC"
+    },
+    {
+      "chapter": 6,
+      "filename": "essay_006.md",
+      "url": "https://gist.githubusercontent.com/pappater/34a2bc4a063bf540142515051c9d5d7c/raw/a574978f5caa9a43c1a2ff03bf69d69f95f98674/essay_006.md",
+      "gist_url": "https://gist.github.com/34a2bc4a063bf540142515051c9d5d7c#essay_006.md",
+      "chapter_name": "Flat Files, Patient Feeds, and the Cost of Now",
+      "difficulty": "high",
+      "published_date": "2026-12-12 08:19:54 UTC",
+      "topic": "The forgotten elegance of static HTML, RSS, and plain-text syndication"
     }
   ]
 }

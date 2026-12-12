@@ -143,7 +143,7 @@ const CONFIG = {
       title: "The Silicon Ledger",
       gist: {
         username: 'pappater',
-        id: ''
+        id: '34a2bc4a063bf540142515051c9d5d7c'
       },
       localPath: 'docs/tech-essays',
       type: 'essays',
