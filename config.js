@@ -163,7 +163,7 @@ const CONFIG = {
       title: "The Everyday Manual",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'a62097508b183dd0dba825855c3c14be'
       },
       localPath: 'docs/everyday-manual',
       type: 'essays',

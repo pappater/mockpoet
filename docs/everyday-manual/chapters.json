@@ -1,19 +1,19 @@
 {
   "novel_title": "The Everyday Manual",
-  "total_chapters": 5,
   "genre": "Non-Fiction",
   "subgenre": "How-To Guide",
   "difficulty": "low",
   "update_frequency": "Updated daily",
-  "last_updated": "2026-12-11 09:00:00 UTC",
-  "gist_id": "",
+  "last_updated": "2026-12-12 08:48:56 UTC",
   "completed": false,
+  "total_chapters": 6,
+  "gist_id": "a62097508b183dd0dba825855c3c14be",
   "chapters": [
     {
       "chapter": 1,
       "filename": "guide_001.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/a62097508b183dd0dba825855c3c14be/raw/80d0c483fda8ef2146e29b38b3628503035117df/guide_001.md",
+      "gist_url": "https://gist.github.com/a62097508b183dd0dba825855c3c14be#guide_001.md",
       "chapter_name": "How to Sharpen a Dull Kitchen Knife Using Only a Ceramic Mug",
       "difficulty": "low",
       "topic": "Kitchen & Tool Maintenance",
@@ -22,8 +22,8 @@
     {
       "chapter": 2,
       "filename": "guide_002.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/a62097508b183dd0dba825855c3c14be/raw/ec51e0908f520a0369a42e0ff2ca35405caf9ed8/guide_002.md",
+      "gist_url": "https://gist.github.com/a62097508b183dd0dba825855c3c14be#guide_002.md",
       "chapter_name": "How to Fix a Squeaky Door Hinge Without Commercial Spray",
       "difficulty": "low",
       "topic": "Home Repair",
@@ -32,8 +32,8 @@
     {
       "chapter": 3,
       "filename": "guide_003.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/a62097508b183dd0dba825855c3c14be/raw/9c0f0624330f106c27a84da9a7ff72dc39bfef6c/guide_003.md",
+      "gist_url": "https://gist.github.com/a62097508b183dd0dba825855c3c14be#guide_003.md",
       "chapter_name": "How to Brew Strong Filter Coffee Without a Machine",
       "difficulty": "low",
       "topic": "Kitchen Craft",
@@ -42,8 +42,8 @@
     {
       "chapter": 4,
       "filename": "guide_004.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/a62097508b183dd0dba825855c3c14be/raw/35b4463cd5d2628228b4a27f7c8250db1127bca9/guide_004.md",
+      "gist_url": "https://gist.github.com/a62097508b183dd0dba825855c3c14be#guide_004.md",
       "chapter_name": "How to Fold a Shirt Flat in Five Seconds Without Wrinkles",
       "difficulty": "low",
       "topic": "Daily Organization",
@@ -52,12 +52,22 @@
     {
       "chapter": 5,
       "filename": "guide_005.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/a62097508b183dd0dba825855c3c14be/raw/8741d3bf115e6a4cbda49d32ae23603be23b5eb3/guide_005.md",
+      "gist_url": "https://gist.github.com/a62097508b183dd0dba825855c3c14be#guide_005.md",
       "chapter_name": "How to Rescue a Flooded Potted Plant Before Root Rot Sets In",
       "difficulty": "low",
       "topic": "Plants & Care",
       "published_date": "2026-12-11 09:00:00 UTC"
+    },
+    {
+      "chapter": 6,
+      "filename": "guide_006.md",
+      "url": "https://gist.githubusercontent.com/pappater/a62097508b183dd0dba825855c3c14be/raw/dfb84d18c4981659a216f024f37230962fa1b7f8/guide_006.md",
+      "gist_url": "https://gist.github.com/a62097508b183dd0dba825855c3c14be#guide_006.md",
+      "chapter_name": "How to Balance a Ceiling Fan Blade That Wobbles and Hums",
+      "difficulty": "low",
+      "published_date": "2026-12-12 08:48:56 UTC",
+      "topic": "How to balance a ceiling fan blade that wobbles and hums at high speed"
     }
   ]
 }

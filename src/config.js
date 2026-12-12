@@ -182,7 +182,7 @@ export const CONFIG = {
       description: "Daily practical how-to guides on household craft, repair, kitchen technique, and everyday skills.",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'a62097508b183dd0dba825855c3c14be'
       },
       localPath: 'docs/everyday-manual',
       type: 'essays',
