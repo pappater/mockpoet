@@ -5,9 +5,9 @@
   "language": "English & Tamil",
   "difficulty": "low",
   "update_frequency": "Updated daily",
-  "last_updated": "2026-12-11 07:15:15 UTC",
+  "last_updated": "2026-12-12 07:11:47 UTC",
   "completed": false,
-  "total_chapters": 12,
+  "total_chapters": 13,
   "gist_id": "84a9de0a64311bbf4801818391fcb3d2",
   "chapters": [
     {
@@ -129,6 +129,16 @@
       "quote": "துயரத்தின் ஆழத்தில் நீந்திய கனவுகள் தாம், விடியலின் கரையில் வைரங்களாகக் கழுவப்படுகின்றன.",
       "published_date": "2026-12-11 07:15:15 UTC",
       "language": "Tamil"
+    },
+    {
+      "chapter": 13,
+      "filename": "quote_013.md",
+      "url": "https://gist.githubusercontent.com/pappater/84a9de0a64311bbf4801818391fcb3d2/raw/40ecb9242696d614b0527d73a8f42dca4558082d/quote_013.md",
+      "gist_url": "https://gist.github.com/84a9de0a64311bbf4801818391fcb3d2#quote_013.md",
+      "chapter_name": "The Measure of Light",
+      "quote": "A lantern does not argue with the night; it simply carves an honest circle where the next step can be found.",
+      "published_date": "2026-12-12 07:11:47 UTC",
+      "language": "English"
     }
   ]
 }
