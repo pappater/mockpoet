@@ -3,11 +3,11 @@
   "genre": "Drama",
   "subgenre": "Tragicomedy",
   "difficulty": "medium",
-  "update_frequency": "Updated daily (8 of 12 scenes)",
+  "update_frequency": "Updated daily (9 of 12 scenes)",
   "planned_chapters": 12,
-  "last_updated": "2026-12-11 08:43:37 UTC",
+  "last_updated": "2026-12-12 09:00:04 UTC",
   "completed": false,
-  "total_chapters": 8,
+  "total_chapters": 9,
   "gist_id": "c2e60a58858e2b82096478f58a57fe4d",
   "chapters": [
     {
@@ -89,6 +89,16 @@
       "gist_url": "https://gist.github.com/c2e60a58858e2b82096478f58a57fe4d#act_2_scene_04.md",
       "chapter_name": "Act 2, Scene 4: Rain in the Courtyard",
       "published_date": "2026-12-11 08:43:37 UTC"
+    },
+    {
+      "chapter": 9,
+      "act": 3,
+      "scene": 1,
+      "filename": "act_3_scene_01.md",
+      "url": "https://gist.githubusercontent.com/pappater/c2e60a58858e2b82096478f58a57fe4d/raw/108af94e7ea17e55e7c28b47bb5c2052d01b9e01/act_3_scene_01.md",
+      "gist_url": "https://gist.github.com/c2e60a58858e2b82096478f58a57fe4d#act_3_scene_01.md",
+      "chapter_name": "Act 3, Scene 1: The Architect's Blueprint",
+      "published_date": "2026-12-12 09:00:04 UTC"
     }
   ]
 }
