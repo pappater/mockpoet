@@ -1,19 +1,19 @@
 {
   "novel_title": "The Morning Editorial",
-  "total_chapters": 5,
   "genre": "Editorial",
   "subgenre": "Newspaper Editorial & Context",
   "difficulty": "medium",
   "update_frequency": "Updated daily",
-  "last_updated": "2026-12-10 12:00:00 UTC",
-  "gist_id": "",
+  "last_updated": "2026-12-12 07:07:30 UTC",
   "completed": false,
+  "total_chapters": 6,
+  "gist_id": "bf0302f7e7ca0c281993f9b61fb74fb6",
   "chapters": [
     {
       "chapter": 1,
       "filename": "editorial_001.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/bf0302f7e7ca0c281993f9b61fb74fb6/raw/180fb77b6aa063293e73517705afa64d2a21d0bd/editorial_001.md",
+      "gist_url": "https://gist.github.com/bf0302f7e7ca0c281993f9b61fb74fb6#editorial_001.md",
       "chapter_name": "The Monsoon Ledger: Why Delta Water Tanks Still Decide Modern Cities",
       "topic": "Civic Infrastructure",
       "published_date": "2026-12-06 12:00:00 UTC"
@@ -21,8 +21,8 @@
     {
       "chapter": 2,
       "filename": "editorial_002.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/bf0302f7e7ca0c281993f9b61fb74fb6/raw/cee4bb34aedf10dec15a6520cd548dc19ed91876/editorial_002.md",
+      "gist_url": "https://gist.github.com/bf0302f7e7ca0c281993f9b61fb74fb6#editorial_002.md",
       "chapter_name": "Open Archives in an Era of Disappearing Links",
       "topic": "Public Knowledge & Media",
       "published_date": "2026-12-07 12:00:00 UTC"
@@ -30,8 +30,8 @@
     {
       "chapter": 3,
       "filename": "editorial_003.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/bf0302f7e7ca0c281993f9b61fb74fb6/raw/ef653128548b26f6bbd04565d67405d71b3d5349/editorial_003.md",
+      "gist_url": "https://gist.github.com/bf0302f7e7ca0c281993f9b61fb74fb6#editorial_003.md",
       "chapter_name": "Railways, Night Freight, and the Quiet Geometry of Electrification",
       "topic": "Energy & Transport",
       "published_date": "2026-12-08 12:00:00 UTC"
@@ -39,8 +39,8 @@
     {
       "chapter": 4,
       "filename": "editorial_004.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/bf0302f7e7ca0c281993f9b61fb74fb6/raw/a82caa3b9652c303a3742354487830fbb588378a/editorial_004.md",
+      "gist_url": "https://gist.github.com/bf0302f7e7ca0c281993f9b61fb74fb6#editorial_004.md",
       "chapter_name": "The Case for Slow Broadsheets Over Infinite Scrolls",
       "topic": "Media & Culture",
       "published_date": "2026-12-09 12:00:00 UTC"
@@ -48,11 +48,20 @@
     {
       "chapter": 5,
       "filename": "editorial_005.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/bf0302f7e7ca0c281993f9b61fb74fb6/raw/4b0861d2c99f55a1535a73faa644b1d7fddf3c7c/editorial_005.md",
+      "gist_url": "https://gist.github.com/bf0302f7e7ca0c281993f9b61fb74fb6#editorial_005.md",
       "chapter_name": "Vernacular Typography and the Right to Read in Your Mother Tongue",
       "topic": "Language & Society",
       "published_date": "2026-12-10 12:00:00 UTC"
+    },
+    {
+      "chapter": 6,
+      "filename": "editorial_006.md",
+      "url": "https://gist.githubusercontent.com/pappater/bf0302f7e7ca0c281993f9b61fb74fb6/raw/90923d87de9fcb3882110ef7a13dd424dbb34d50/editorial_006.md",
+      "gist_url": "https://gist.github.com/bf0302f7e7ca0c281993f9b61fb74fb6#editorial_006.md",
+      "chapter_name": "The Civic Discipline of Proportion",
+      "published_date": "2026-12-12 07:07:30 UTC",
+      "topic": "Media & Culture"
     }
   ]
 }

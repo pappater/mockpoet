@@ -153,7 +153,7 @@ const CONFIG = {
       title: "The Morning Editorial",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'bf0302f7e7ca0c281993f9b61fb74fb6'
       },
       localPath: 'docs/morning-editorial',
       type: 'essays',

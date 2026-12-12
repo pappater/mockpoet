@@ -171,7 +171,7 @@ export const CONFIG = {
       description: "Daily newspaper-style editorials providing deep civic, historical, and institutional context behind the news.",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'bf0302f7e7ca0c281993f9b61fb74fb6'
       },
       localPath: 'docs/morning-editorial',
       type: 'essays',
