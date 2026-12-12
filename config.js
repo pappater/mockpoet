@@ -173,7 +173,7 @@ const CONFIG = {
       title: "The Quiet Engines",
       gist: {
         username: 'pappater',
-        id: ''
+        id: '4499b3bc01aad0cb608b71c9e56af43f'
       },
       localPath: 'docs/quiet-engines',
       type: 'non_fiction'

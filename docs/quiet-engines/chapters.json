@@ -1,38 +1,46 @@
 {
   "novel_title": "The Quiet Engines",
-  "total_chapters": 3,
   "genre": "Non-Fiction",
   "subgenre": "Cultural History & Infrastructure",
   "difficulty": "medium",
-  "update_frequency": "Updated daily",
+  "update_frequency": "Updated daily (4 of 16 chapters)",
   "planned_chapters": 16,
-  "last_updated": "2026-12-10 10:00:00 UTC",
-  "gist_id": "",
+  "last_updated": "2026-12-12 06:57:19 UTC",
   "completed": false,
+  "total_chapters": 4,
+  "gist_id": "4499b3bc01aad0cb608b71c9e56af43f",
   "chapters": [
     {
       "chapter": 1,
       "filename": "chapter_001.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/4499b3bc01aad0cb608b71c9e56af43f/raw/7c74a284ea3c399247645986d9ac930beb5126fe/chapter_001.md",
+      "gist_url": "https://gist.github.com/4499b3bc01aad0cb608b71c9e56af43f#chapter_001.md",
       "chapter_name": "The Escapement Before the Watch",
       "published_date": "2026-12-08 10:00:00 UTC"
     },
     {
       "chapter": 2,
       "filename": "chapter_002.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/4499b3bc01aad0cb608b71c9e56af43f/raw/d511a5597041844e18dda16da4536c451d11aa84/chapter_002.md",
+      "gist_url": "https://gist.github.com/4499b3bc01aad0cb608b71c9e56af43f#chapter_002.md",
       "chapter_name": "Lead, Tin & Antimony",
       "published_date": "2026-12-09 10:00:00 UTC"
     },
     {
       "chapter": 3,
       "filename": "chapter_003.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/4499b3bc01aad0cb608b71c9e56af43f/raw/2f0d91526938c70c8a5c3cfd011968ce8c2cca8d/chapter_003.md",
+      "gist_url": "https://gist.github.com/4499b3bc01aad0cb608b71c9e56af43f#chapter_003.md",
       "chapter_name": "Milestones in Rain",
       "published_date": "2026-12-10 10:00:00 UTC"
+    },
+    {
+      "chapter": 4,
+      "filename": "chapter_004.md",
+      "url": "https://gist.githubusercontent.com/pappater/4499b3bc01aad0cb608b71c9e56af43f/raw/03c54777301cd70712bb95bc4c2c09167106979e/chapter_004.md",
+      "gist_url": "https://gist.github.com/4499b3bc01aad0cb608b71c9e56af43f#chapter_004.md",
+      "chapter_name": "A Compass That Remembers North",
+      "published_date": "2026-12-12 06:57:19 UTC"
     }
   ]
 }

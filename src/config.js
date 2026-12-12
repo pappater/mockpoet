@@ -193,7 +193,7 @@ export const CONFIG = {
       description: "A serialized non-fiction history of how everyday mechanisms—clocks, milestones, lead type, and water tanks—remade human habit.",
       gist: {
         username: 'pappater',
-        id: ''
+        id: '4499b3bc01aad0cb608b71c9e56af43f'
       },
       localPath: 'docs/quiet-engines',
       type: 'non_fiction'
