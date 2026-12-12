@@ -4,9 +4,9 @@
   "subgenre": "Modern Verse",
   "difficulty": "medium",
   "update_frequency": "Updated daily",
-  "last_updated": "2026-12-11 06:52:20 UTC",
+  "last_updated": "2026-12-12 06:50:40 UTC",
   "completed": false,
-  "total_chapters": 10,
+  "total_chapters": 11,
   "gist_id": "a6d1d75647e261d3c71ad9b3ef9defcb",
   "chapters": [
     {
@@ -98,6 +98,15 @@
       "chapter_name": "The Pasture Gate",
       "published_date": "2026-12-11 06:52:20 UTC",
       "poet_style": "Wendell Berry"
+    },
+    {
+      "chapter": 11,
+      "filename": "poem_011.md",
+      "url": "https://gist.githubusercontent.com/pappater/a6d1d75647e261d3c71ad9b3ef9defcb/raw/d7bb161923e66c00d09e7d1a8ad8fa98eb23dea4/poem_011.md",
+      "gist_url": "https://gist.github.com/a6d1d75647e261d3c71ad9b3ef9defcb#poem_011.md",
+      "chapter_name": "Romance of the Copper Moon",
+      "published_date": "2026-12-12 06:50:40 UTC",
+      "poet_style": "Federico Garc\u00eda Lorca"
     }
   ]
 }
