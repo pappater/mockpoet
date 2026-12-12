@@ -77,7 +77,7 @@ export const CONFIG = {
       description: "Daily stream-of-consciousness monologues written in the raw, unedited voices of ordinary people across ages and walks of life.",
       gist: {
         username: 'pappater',
-        id: ''
+        id: '3e2ef1fa4d979b753e653924ab37181e'
       },
       localPath: 'docs/unedited-hour',
       type: 'short_stories',

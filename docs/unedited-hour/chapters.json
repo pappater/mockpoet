@@ -1,58 +1,67 @@
 {
   "novel_title": "The Unedited Hour",
-  "total_chapters": 5,
   "genre": "Fiction",
   "subgenre": "Stream of Consciousness",
   "difficulty": "medium",
   "update_frequency": "Updated daily",
-  "last_updated": "2026-12-11 06:00:00 UTC",
-  "gist_id": "",
+  "last_updated": "2026-12-12 08:57:43 UTC",
   "completed": false,
+  "total_chapters": 6,
+  "gist_id": "3e2ef1fa4d979b753e653924ab37181e",
   "chapters": [
     {
       "chapter": 1,
       "filename": "entry_001.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/3e2ef1fa4d979b753e653924ab37181e/raw/785e2e329fb2f9ab1ecd1077dae45a4efbd6aa7c/entry_001.md",
+      "gist_url": "https://gist.github.com/3e2ef1fa4d979b753e653924ab37181e#entry_001.md",
       "chapter_name": "3:14 AM, Ceiling Fan Clicking",
-      "author_style": "Arjun Nair · 44 · Man",
+      "author_style": "Arjun Nair, 44 \u00b7 Man \u00b7 Civil Drafter",
       "published_date": "2026-12-07 06:00:00 UTC"
     },
     {
       "chapter": 2,
       "filename": "entry_002.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/3e2ef1fa4d979b753e653924ab37181e/raw/b9d1b55758cf9a5630e8159f3a2589cc076d9ab3/entry_002.md",
+      "gist_url": "https://gist.github.com/3e2ef1fa4d979b753e653924ab37181e#entry_002.md",
       "chapter_name": "Platform Four, Second Bench",
-      "author_style": "Meera Sundaram · 21 · Woman",
+      "author_style": "Meera Sundaram, 21 \u00b7 Woman \u00b7 Architecture Student",
       "published_date": "2026-12-08 06:00:00 UTC"
     },
     {
       "chapter": 3,
       "filename": "entry_003.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/3e2ef1fa4d979b753e653924ab37181e/raw/1c896922dea6b7816984b1d5455c0f2043b10e18/entry_003.md",
+      "gist_url": "https://gist.github.com/3e2ef1fa4d979b753e653924ab37181e#entry_003.md",
       "chapter_name": "While the Kettle Takes Too Long",
-      "author_style": "Raghavan Iyer · 71 · Man",
+      "author_style": "Raghavan Iyer, 71 \u00b7 Man \u00b7 Retired Postal Clerk",
       "published_date": "2026-12-09 06:00:00 UTC"
     },
     {
       "chapter": 4,
       "filename": "entry_004.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/3e2ef1fa4d979b753e653924ab37181e/raw/e7ca2a1358b1f60bb167851b36956f4fd23ea907/entry_004.md",
+      "gist_url": "https://gist.github.com/3e2ef1fa4d979b753e653924ab37181e#entry_004.md",
       "chapter_name": "Waiting for the X-Ray Envelope",
-      "author_style": "Nadia Fernandes · 33 · Woman",
+      "author_style": "Nadia Fernandes, 33 \u00b7 Woman \u00b7 Pediatric Nurse",
       "published_date": "2026-12-10 06:00:00 UTC"
     },
     {
       "chapter": 5,
       "filename": "entry_005.md",
-      "url": "",
-      "gist_url": "",
+      "url": "https://gist.githubusercontent.com/pappater/3e2ef1fa4d979b753e653924ab37181e/raw/08cf793fa6de6d465ce7fb585c9f69bc6aadddb2/entry_005.md",
+      "gist_url": "https://gist.github.com/3e2ef1fa4d979b753e653924ab37181e#entry_005.md",
       "chapter_name": "Between Shifts Behind the Bakery Counter",
-      "author_style": "Samira Patel · 27 · Non-binary",
+      "author_style": "Samira Patel, 27 \u00b7 Non-binary \u00b7 Night Baker",
       "published_date": "2026-12-11 06:00:00 UTC"
+    },
+    {
+      "chapter": 6,
+      "filename": "entry_006.md",
+      "url": "https://gist.githubusercontent.com/pappater/3e2ef1fa4d979b753e653924ab37181e/raw/5ff48bf7b2c0daba71a2a76f4f07c9b80bd62649/entry_006.md",
+      "gist_url": "https://gist.github.com/3e2ef1fa4d979b753e653924ab37181e#entry_006.md",
+      "chapter_name": "Diesel Fumes and Lukewarm Ginger Tea",
+      "author_style": "Arthur Pendelton, 39 \u00b7 Long-distance overnight coach driver",
+      "published_date": "2026-12-12 08:57:43 UTC"
     }
   ]
 }

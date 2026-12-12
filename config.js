@@ -69,7 +69,7 @@ const CONFIG = {
       title: "The Unedited Hour",
       gist: {
         username: 'pappater',
-        id: ''
+        id: '3e2ef1fa4d979b753e653924ab37181e'
       },
       localPath: 'docs/unedited-hour',
       type: 'short_stories',
