@@ -79,6 +79,7 @@
 }
 
 .bitmap-stage-viewport {
+  position: relative;
   flex: 1;
   padding: 18px;
   background: var(--surface-elevated);
@@ -96,6 +97,54 @@
   border: 1px solid var(--border-color);
 }
 
+.bitmap-zoom-hud {
+  position: absolute;
+  right: 26px;
+  bottom: 26px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--grid-ink);
+  background: var(--bg-color);
+  opacity: 0.92;
+  z-index: 2;
+}
+
+.bitmap-zoom-btn {
+  min-width: 34px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 0;
+  border-right: 1px solid var(--grid-ink);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--primary-color);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.bitmap-zoom-btn:last-child {
+  border-right: none;
+}
+
+.bitmap-zoom-btn:hover:not(:disabled) {
+  background: var(--primary-color);
+  color: var(--bg-color);
+}
+
+.bitmap-zoom-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.bitmap-zoom-readout {
+  min-width: 44px;
+  font-size: 0.7rem;
+}
+
 .bitmap-mode-bar {
   border-top: 1px solid var(--grid-ink);
   padding: 10px 16px;
@@ -105,6 +154,12 @@
   flex-wrap: wrap;
   gap: 10px;
   background: var(--bg-color);
+}
+
+.bitmap-stage-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .bitmap-mode-label {
@@ -152,6 +207,7 @@
   text-transform: uppercase;
   color: var(--primary-color);
   background: var(--surface-elevated);
+  white-space: nowrap;
 }
 
 .bitmap-pulse-btn:hover {

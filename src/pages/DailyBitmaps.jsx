@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import BitmapHalftone from '../components/BitmapHalftone';
 import {
   buildDailyBitmapCatalog,
+  createUniqueVisitSeed,
   loadEnrichedBitmapCatalog,
 } from '../services/bitmapCatalogService';
 import './DailyBitmaps.css';
@@ -23,6 +24,8 @@ export default function DailyBitmaps() {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [pulseCount, setPulseCount] = useState(0);
+  const [visitSeedOffset, setVisitSeedOffset] = useState(() => createUniqueVisitSeed(17));
+  const [zoom, setZoom] = useState(1);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,6 +45,10 @@ export default function DailyBitmaps() {
 
   const activeIndex = useMemo(() => {
     if (!plates.length) return -1;
+    if (bitmapDate === 'pond') {
+      const pondIdx = plates.findIndex((p) => p.sceneKey === 'bayer_pond');
+      if (pondIdx !== -1) return pondIdx;
+    }
     if (bitmapDate) {
       const idx = plates.findIndex((p) => p.date === bitmapDate);
       if (idx !== -1) return idx;
@@ -58,6 +65,7 @@ export default function DailyBitmaps() {
     if (activeDate) {
       document.title = `Daily Illustration #${activePlate.plateNumber} (${activeDate}) — mockpoet`;
       setPrintMode(defaultMode);
+      setZoom(1);
     } else {
       document.title = 'Daily Illustrations — mockpoet';
     }
@@ -100,6 +108,10 @@ export default function DailyBitmaps() {
     }
   };
 
+  const stepZoom = (delta) => {
+    setZoom((prev) => Math.max(1, Math.min(4, Math.round((prev + delta) * 10) / 10)));
+  };
+
   return (
     <main className="bitmaps-page">
       <div className="bitmaps-shell">
@@ -108,12 +120,12 @@ export default function DailyBitmaps() {
             <div className="checkerboard-header">
               <span className="checker-tile checker-tile--ink">DAILY ARTWORK STUDIO</span>
               <span className="checker-tile">{plates.length} DAILY PLATES</span>
-              <span className="checker-tile">NEW EDITION DAILY</span>
+              <span className="checker-tile">UNIQUE EVERY VISIT</span>
             </div>
             <h1 className="bitmaps-page-title">Daily Animated Illustrations</h1>
             <p className="bitmaps-page-subtitle">
-              Animated monochrome ink studies paired with every day&apos;s edition.
-              Move your cursor over any artwork for gentle ripples, or click the canvas to send a pulse.
+              Animated monochrome ink studies generated uniquely for each visit.
+              Click the canvas for water ripples, double-click or use +/− to zoom in, and drag when zoomed.
             </p>
           </div>
         </header>
@@ -132,13 +144,52 @@ export default function DailyBitmaps() {
                 <BitmapHalftone
                   key={`${activePlate.date}-${printMode}`}
                   scene={activePlate.sceneKey}
-                  seed={activePlate.seed + pulseCount}
+                  seed={activePlate.seed + visitSeedOffset}
                   printMode={printMode}
                   width={560}
                   height={340}
+                  bufferWidth={132}
+                  bufferHeight={82}
+                  zoomable={true}
+                  zoom={zoom}
+                  onZoomChange={setZoom}
+                  onPulse={() => setPulseCount((c) => c + 1)}
                   className="bitmap-stage-canvas"
-                  ariaLabel={`${activePlate.title} — animated ink illustration`}
+                  ariaLabel={`${activePlate.title} — animated ink illustration (${zoom.toFixed(1)}x zoom)`}
                 />
+
+                <div className="bitmap-zoom-hud" role="group" aria-label="Illustration zoom controls">
+                  <button
+                    type="button"
+                    className="bitmap-zoom-btn"
+                    onClick={() => stepZoom(-0.5)}
+                    disabled={zoom <= 1}
+                    aria-label="Zoom out"
+                    title="Zoom out"
+                  >
+                    −
+                  </button>
+                  <button
+                    type="button"
+                    className="bitmap-zoom-btn bitmap-zoom-readout"
+                    onClick={() => setZoom(1)}
+                    disabled={zoom <= 1}
+                    aria-label="Reset zoom to 1x"
+                    title="Reset zoom"
+                  >
+                    {zoom.toFixed(1)}×
+                  </button>
+                  <button
+                    type="button"
+                    className="bitmap-zoom-btn"
+                    onClick={() => stepZoom(0.5)}
+                    disabled={zoom >= 4}
+                    aria-label="Zoom in"
+                    title="Zoom in"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
 
               <div className="bitmap-mode-bar" role="group" aria-label="Ink style">
@@ -155,13 +206,22 @@ export default function DailyBitmaps() {
                     </button>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  className="bitmap-pulse-btn"
-                  onClick={() => setPulseCount((c) => c + 1)}
-                >
-                  Send Pulse
-                </button>
+                <div className="bitmap-stage-actions">
+                  <button
+                    type="button"
+                    className="bitmap-pulse-btn"
+                    onClick={() => setVisitSeedOffset(createUniqueVisitSeed(pulseCount + 1))}
+                  >
+                    New Variation
+                  </button>
+                  <button
+                    type="button"
+                    className="bitmap-pulse-btn"
+                    onClick={() => setPulseCount((c) => c + 1)}
+                  >
+                    Send Pulse
+                  </button>
+                </div>
               </div>
             </div>
 

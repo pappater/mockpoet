@@ -20,17 +20,23 @@ describe('DailyBitmaps catalog and page', () => {
     digestService.fetchDigestArchive.mockResolvedValue({ issues: [] });
   });
 
-  it('loads at least 30 initial daily bitmap editions and adds one plate per future day', () => {
-    const dayOneCatalog = buildDailyBitmapCatalog(new Date('2026-12-07T12:00:00Z'));
-    const nextDayCatalog = buildDailyBitmapCatalog(new Date('2026-12-08T12:00:00Z'));
+  it('loads at least 30 initial daily bitmap editions with unique titles/seeds and includes Pond motif', () => {
+    const dayOneCatalog = buildDailyBitmapCatalog(new Date('2026-12-13T12:00:00Z'));
+    const nextDayCatalog = buildDailyBitmapCatalog(new Date('2026-12-14T12:00:00Z'));
 
     expect(dayOneCatalog.length).toBeGreaterThanOrEqual(MIN_INITIAL_BITMAPS);
     expect(dayOneCatalog[0].isToday).toBe(true);
+    expect(dayOneCatalog.some((p) => p.sceneKey === 'bayer_pond')).toBe(true);
     expect(nextDayCatalog.length).toBe(dayOneCatalog.length + 1);
-    expect(nextDayCatalog[0].date).toBe('2026-12-08');
+    expect(nextDayCatalog[0].date).toBe('2026-12-14');
+
+    const uniqueSeeds = new Set(dayOneCatalog.map((p) => p.seed));
+    const uniqueTitles = new Set(dayOneCatalog.map((p) => p.title));
+    expect(uniqueSeeds.size).toBe(dayOneCatalog.length);
+    expect(uniqueTitles.size).toBe(dayOneCatalog.length);
   });
 
-  it('renders featured interactive daily illustration stage, zero images, and switches modes/plates cleanly', async () => {
+  it('renders featured interactive daily illustration stage, zoom controls, zero images, and switches modes/plates cleanly', async () => {
     const { container } = render(
       <MemoryRouter initialEntries={['/bitmaps']}>
         <Routes>
@@ -46,6 +52,18 @@ describe('DailyBitmaps catalog and page', () => {
 
     const cardButtons = container.querySelectorAll('.bitmap-card');
     expect(cardButtons.length).toBeGreaterThanOrEqual(MIN_INITIAL_BITMAPS);
+
+    const zoomInBtn = screen.getByRole('button', { name: 'Zoom in' });
+    const zoomOutBtn = screen.getByRole('button', { name: 'Zoom out' });
+    const resetZoomBtn = screen.getByRole('button', { name: 'Reset zoom to 1x' });
+    expect(resetZoomBtn).toHaveTextContent('1.0×');
+    fireEvent.click(zoomInBtn);
+    expect(resetZoomBtn).toHaveTextContent('1.5×');
+    fireEvent.click(zoomOutBtn);
+    expect(resetZoomBtn).toHaveTextContent('1.0×');
+
+    const newVarBtn = screen.getByRole('button', { name: 'New Variation' });
+    fireEvent.click(newVarBtn);
 
     const reverieBtn = screen.getByRole('button', { name: 'Reverie' });
     fireEvent.click(reverieBtn);

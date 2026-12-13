@@ -10,9 +10,13 @@ const ALL_SCENES = [
   'bayer_lighthouse',
   'bayer_lantern',
   'bayer_typewriter',
+  'bayer_pond',
   'bayer_astrolabe',
   'bayer_clockwork',
   'bayer_book',
+  'bayer_rain_window',
+  'bayer_flock',
+  'bayer_terraces',
 ];
 
 function createStrict2dContext(arcSpy) {
@@ -78,7 +82,7 @@ describe('BitmapHalftone canvas geometry safety', () => {
     });
   });
 
-  it('renders all 10 bayer scenes with negative seeds and zero dimensions without negative arc radius', () => {
+  it('renders all 14 scenes including Courtyard Pond with negative seeds and zero dimensions without negative arc radius', () => {
     for (const scene of ALL_SCENES) {
       const { container, unmount } = render(
         <BitmapHalftone
@@ -122,6 +126,66 @@ describe('BitmapHalftone canvas geometry safety', () => {
     fireEvent.pointerLeave(canvas);
 
     expect(onPulse).toHaveBeenCalledTimes(1);
+    for (const call of arcCalls) {
+      expect(call[2]).toBeGreaterThan(0);
+    }
+  });
+
+  it('supports pond zoom, double-click toggle, wheel zoom, and pan without breaking geometry', () => {
+    const onZoomChange = vi.fn();
+    const onPulse = vi.fn();
+    const { container } = render(
+      <BitmapHalftone
+        scene="bayer_pond"
+        seed={4242}
+        width={560}
+        height={340}
+        bufferWidth={132}
+        bufferHeight={82}
+        zoomable={true}
+        zoom={2.4}
+        onZoomChange={onZoomChange}
+        onPulse={onPulse}
+        animate={false}
+      />
+    );
+    const canvas = container.querySelector('canvas');
+    const makePointerEvt = (type, clientX, clientY) =>
+      Object.assign(new Event(type, { bubbles: true }), { clientX, clientY });
+
+    fireEvent(canvas, makePointerEvt('pointerdown', 120, 90));
+    fireEvent(canvas, makePointerEvt('pointermove', 150, 110));
+    fireEvent(canvas, makePointerEvt('pointerup', 150, 110));
+    expect(onPulse).not.toHaveBeenCalled();
+
+    // Quick tap without dragging still spawns a ripple
+    fireEvent(canvas, makePointerEvt('pointerdown', 120, 90));
+    fireEvent(canvas, makePointerEvt('pointerup', 120, 90));
+    expect(onPulse).toHaveBeenCalledTimes(1);
+
+    fireEvent.wheel(canvas, { deltaY: -120 });
+    expect(onZoomChange).toHaveBeenCalled();
+
+    fireEvent.doubleClick(canvas);
+    expect(onZoomChange).toHaveBeenCalledWith(1);
+  });
+
+  it('renders fullBleed wide bottom pond safely without negative radii', () => {
+    const { container } = render(
+      <BitmapHalftone
+        scene="bayer_pond"
+        seed={9876}
+        fullBleed={true}
+        zoomable={true}
+        zoom={1.5}
+        width={1280}
+        height={220}
+        animate={false}
+      />
+    );
+    const canvas = container.querySelector('canvas');
+    expect(canvas).toBeTruthy();
+    expect(canvas.width).toBeGreaterThanOrEqual(1280);
     for (const call of arcCalls) {
       expect(call[2]).toBeGreaterThan(0);
     }

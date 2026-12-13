@@ -4,7 +4,10 @@ import BookCard from '../components/BookCard';
 import DigestSubscribeBar from '../components/DigestSubscribeBar';
 import BitmapHalftone from '../components/BitmapHalftone';
 import { getAvailableNovels, fetchChaptersData, fetchChapterContent } from '../services/api';
-import { buildDailyBitmapForDate } from '../services/bitmapCatalogService';
+import {
+  buildDailyBitmapForDate,
+  createUniqueVisitSeed,
+} from '../services/bitmapCatalogService';
 import { getChapterSlug } from '../utils/slugify';
 import {
   getReadingProgress,
@@ -86,6 +89,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
   const [progressMap, setProgressMap] = useState({});
   const [recentRead, setRecentRead] = useState(null);
   const [bookmarks, setBookmarks] = useState([]);
+  const [specimenVisitSeed, setSpecimenVisitSeed] = useState(() => createUniqueVisitSeed(41));
   const catalogCount = useMemo(() => getAvailableNovels().length, []);
 
   useEffect(() => {
@@ -395,39 +399,53 @@ export default function Home({ user = null, onOpenSettings = null }) {
             )}
           </div>
 
-          {/* Right Knowledge Base & Daily Bayer Bitmap Column */}
+          {/* Right Knowledge Base & Daily Animated Illustration Column */}
           <div className="swiss-hero-specimen">
             <div className="specimen-top-bar">
               <div>
                 <span className="polymer-kicker">
                   DAILY ILLUSTRATION · PLATE #{String(todayBitmap.plateNumber).padStart(2, '0')} · {todayBitmap.date}
                 </span>
-                <Link to={`/bitmaps/${todayBitmap.date}`} className="specimen-subtitle specimen-link">
+                <Link
+                  to={`/bitmaps/${todayBitmap.date}`}
+                  className="specimen-subtitle specimen-link"
+                >
                   {todayBitmap.title} ↗
                 </Link>
               </div>
-              <Link
-                to="/bitmaps"
-                className="specimen-all-link"
-                title="Browse all 30+ daily animated illustrations"
-                aria-label="Open all 30+ daily animated illustrations"
-              >
-                <svg
-                  className="polymer-crosshair"
-                  viewBox="0 0 48 48"
-                  width="32"
-                  height="32"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  aria-hidden="true"
+              <div className="specimen-top-actions">
+                <button
+                  type="button"
+                  className="specimen-mini-btn"
+                  onClick={() => setSpecimenVisitSeed(createUniqueVisitSeed(specimenVisitSeed))}
+                  aria-label="Generate a unique illustration variation"
+                  title="New unique variation"
                 >
-                  <circle cx="24" cy="24" r="18" />
-                  <circle cx="19" cy="19" r="7" />
-                  <line x1="24" y1="2" x2="24" y2="46" />
-                  <line x1="2" y1="24" x2="46" y2="24" />
-                </svg>
-              </Link>
+                  New ↻
+                </button>
+                <Link
+                  to="/bitmaps"
+                  className="specimen-all-link"
+                  title="Browse all 30+ daily animated illustrations"
+                  aria-label="Open all 30+ daily animated illustrations"
+                >
+                  <svg
+                    className="polymer-crosshair"
+                    viewBox="0 0 48 48"
+                    width="30"
+                    height="30"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                    aria-hidden="true"
+                  >
+                    <circle cx="24" cy="24" r="18" />
+                    <circle cx="19" cy="19" r="7" />
+                    <line x1="24" y1="2" x2="24" y2="46" />
+                    <line x1="2" y1="24" x2="46" y2="24" />
+                  </svg>
+                </Link>
+              </div>
             </div>
 
             <div className="specimen-canvas-wrap">
@@ -438,10 +456,12 @@ export default function Home({ user = null, onOpenSettings = null }) {
               >
                 <BitmapHalftone
                   scene={todayBitmap.sceneKey}
-                  seed={todayBitmap.seed}
+                  seed={todayBitmap.seed + specimenVisitSeed}
                   printMode={todayBitmap.printModeDefault}
                   width={420}
                   height={220}
+                  bufferWidth={128}
+                  bufferHeight={80}
                   className="specimen-bitmap-canvas"
                   ariaLabel={`${todayBitmap.title} — daily animated ink illustration`}
                 />
@@ -541,9 +561,9 @@ export default function Home({ user = null, onOpenSettings = null }) {
             </div>
             <BitmapHalftone
               variant="broadsheet"
+              seed={specimenVisitSeed + 101}
               width={320}
               height={96}
-              cellSize={5}
               className="wing-tile-canvas"
               ariaLabel="Animated broadsheet ink illustration"
             />
@@ -560,9 +580,9 @@ export default function Home({ user = null, onOpenSettings = null }) {
             </div>
             <BitmapHalftone
               variant="grid"
+              seed={specimenVisitSeed + 202}
               width={320}
               height={96}
-              cellSize={5}
               inverted={true}
               className="wing-tile-canvas"
               ariaLabel="Animated puzzle ink grid"
@@ -580,9 +600,9 @@ export default function Home({ user = null, onOpenSettings = null }) {
             </div>
             <BitmapHalftone
               variant="waves"
+              seed={specimenVisitSeed + 303}
               width={320}
               height={96}
-              cellSize={5}
               className="wing-tile-canvas"
               ariaLabel="Animated ink wave illustration"
             />

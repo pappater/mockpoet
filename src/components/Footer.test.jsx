@@ -28,6 +28,20 @@ describe('Footer', () => {
 
     fireEvent.click(screen.getByLabelText('Open settings'));
     expect(mockSettings).toHaveBeenCalledTimes(1);
+
+    // Full-width bottom Courtyard Pond with zoom controls
+    const pondSection = screen.getByRole('region', { name: 'Courtyard pond illustration' });
+    expect(pondSection).toBeInTheDocument();
+    expect(pondSection.querySelector('canvas')).toBeTruthy();
+
+    const zoomIn = screen.getByRole('button', { name: 'Zoom in pond' });
+    const zoomOut = screen.getByRole('button', { name: 'Zoom out pond' });
+    const resetZoom = screen.getByRole('button', { name: 'Reset pond zoom' });
+    expect(resetZoom).toHaveTextContent('1.0×');
+    fireEvent.click(zoomIn);
+    expect(resetZoom).toHaveTextContent('1.5×');
+    fireEvent.click(zoomOut);
+    expect(resetZoom).toHaveTextContent('1.0×');
   });
 
   it('hides footer in reader or hourly mode', () => {

@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { Link, useInRouterContext } from 'react-router-dom';
+import BitmapHalftone from './BitmapHalftone';
+import { createUniqueVisitSeed } from '../services/bitmapCatalogService';
 import './Footer.css';
 
 export default function Footer({
@@ -10,10 +13,16 @@ export default function Footer({
   onEasterEggTrigger,
 }) {
   const hasRouter = useInRouterContext();
+  const [pondZoom, setPondZoom] = useState(1);
+  const [pondSeed] = useState(() => createUniqueVisitSeed(707));
 
   if (isReaderPage) {
     return null;
   }
+
+  const stepPondZoom = (delta) => {
+    setPondZoom((prev) => Math.max(1, Math.min(4, Math.round((prev + delta) * 10) / 10)));
+  };
 
   return (
     <footer className="app-footer">
@@ -116,6 +125,54 @@ export default function Footer({
           )}
         </div>
       </div>
+
+      <section className="footer-pond-band" aria-label="Courtyard pond illustration">
+        <BitmapHalftone
+          scene="bayer_pond"
+          seed={pondSeed}
+          fullBleed={true}
+          zoomable={true}
+          zoom={pondZoom}
+          onZoomChange={setPondZoom}
+          width={1280}
+          height={220}
+          className="footer-pond-canvas"
+          ariaLabel={`Minimalist pond with swimming fish and drifting turtles (${pondZoom.toFixed(1)}x zoom)`}
+        />
+
+        <div className="footer-pond-hud" role="group" aria-label="Pond zoom controls">
+          <button
+            type="button"
+            className="footer-pond-btn"
+            onClick={() => stepPondZoom(-0.5)}
+            disabled={pondZoom <= 1}
+            aria-label="Zoom out pond"
+            title="Zoom out"
+          >
+            −
+          </button>
+          <button
+            type="button"
+            className="footer-pond-btn footer-pond-readout"
+            onClick={() => setPondZoom(1)}
+            disabled={pondZoom <= 1}
+            aria-label="Reset pond zoom"
+            title="Reset zoom"
+          >
+            {pondZoom.toFixed(1)}×
+          </button>
+          <button
+            type="button"
+            className="footer-pond-btn"
+            onClick={() => stepPondZoom(0.5)}
+            disabled={pondZoom >= 4}
+            aria-label="Zoom in pond"
+            title="Zoom in"
+          >
+            +
+          </button>
+        </div>
+      </section>
     </footer>
   );
 }

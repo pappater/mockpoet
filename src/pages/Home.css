@@ -205,6 +205,31 @@
   text-underline-offset: 3px;
 }
 
+.specimen-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.specimen-mini-btn {
+  padding: 4px 8px;
+  border: 1px solid var(--grid-ink);
+  border-radius: 0;
+  background: var(--bg-color);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--primary-color);
+  white-space: nowrap;
+}
+
+.specimen-mini-btn:hover {
+  background: var(--primary-color);
+  color: var(--bg-color);
+}
+
 .specimen-all-link {
   display: inline-flex;
   align-items: center;
@@ -224,6 +249,7 @@
 }
 
 .specimen-canvas-wrap {
+  position: relative;
   padding: 18px 22px;
   border-bottom: 1px solid var(--grid-ink);
   display: flex;
@@ -241,7 +267,60 @@
   height: 210px;
   display: block;
   border: 1px solid var(--border-color);
-  cursor: pointer;
+  cursor: crosshair;
+}
+
+.specimen-zoom-hud {
+  position: absolute;
+  right: 30px;
+  bottom: 26px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--grid-ink);
+  background: var(--bg-color);
+  opacity: 0.88;
+  transition: opacity 0.16s ease;
+}
+
+.specimen-canvas-wrap:hover .specimen-zoom-hud,
+.specimen-zoom-hud:focus-within {
+  opacity: 1;
+}
+
+.specimen-zoom-btn {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 0;
+  border-right: 1px solid var(--grid-ink);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--primary-color);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.specimen-zoom-btn:last-child {
+  border-right: none;
+}
+
+.specimen-zoom-btn:hover:not(:disabled) {
+  background: var(--primary-color);
+  color: var(--bg-color);
+}
+
+.specimen-zoom-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.specimen-zoom-readout {
+  min-width: 38px;
+  font-size: 0.66rem;
 }
 
 .specimen-footer-numeral {

@@ -3,6 +3,21 @@ import { fetchDigestArchive } from './digestService';
 export const BITMAP_EPOCH_DATE = '2026-11-08';
 export const MIN_INITIAL_BITMAPS = 30;
 
+const ATMOSPHERIC_STUDIES = [
+  'Morning Light',
+  'Still Water',
+  'After Rain',
+  'Noon Shadow',
+  'Dusk Drift',
+  'Late Monsoon',
+  'First Breeze',
+  'Quiet Courtyard',
+  'Cool Stone',
+  'Silver Ripple',
+  'Open Meridian',
+  'Twilight Study',
+];
+
 export const BITMAP_MOTIFS = [
   {
     sceneKey: 'bayer_book',
@@ -124,6 +139,23 @@ export const BITMAP_MOTIFS = [
     collectionTitle: 'The Sun Also Rises Again',
   },
   {
+    sceneKey: 'bayer_terraces',
+    sceneLabel: 'Flooded Terraces',
+    category: 'Architecture',
+    titles: [
+      'Contour Water Steps',
+      'Monsoon Hill Terraces',
+      'Ridgeline Mist & Bunds',
+      'Dawn Over Stepped Fields',
+    ],
+    captions: [
+      'Layered contour embankments holding sky reflection and slow-moving mountain mist.',
+      'Explores ancient landscape geometry and unnamed systems of water craft.',
+    ],
+    collectionKey: 'before_it_had_a_name',
+    collectionTitle: 'Before It Had a Name',
+  },
+  {
     sceneKey: 'bayer_monolith',
     sceneLabel: 'Viewfinder Monolith',
     category: 'Architecture',
@@ -174,6 +206,57 @@ export const BITMAP_MOTIFS = [
     collectionKey: 'pocket_wisdom',
     collectionTitle: 'Pocket Wisdom & Kurals',
   },
+  {
+    sceneKey: 'bayer_rain_window',
+    sceneLabel: 'Monsoon Casement',
+    category: 'Field Notes',
+    titles: [
+      'Rain Streaks on Teak Frame',
+      'Casement in Late Squall',
+      'Glass Pane Condensation',
+      'Study by Wet Veranda',
+    ],
+    captions: [
+      'Steadily falling raindrops across divided glass panes lit from an overcast garden.',
+      'Minimalist weather study paired with quiet essays and rainy-day dispatches.',
+    ],
+    collectionKey: 'morning_editorial',
+    collectionTitle: 'The Morning Editorial',
+  },
+  {
+    sceneKey: 'bayer_flock',
+    sceneLabel: 'Estuary Flight',
+    category: 'Pond & Fauna',
+    titles: [
+      'Waders Over Pulicat Dusk',
+      'Shorebirds Against Tidal Flat',
+      'Migratory Line at Low Tide',
+      'Evening Wingbeat Across Lagoon',
+    ],
+    captions: [
+      'Migrating birds crossing an open coastal horizon in loose, shifting V-formations.',
+      'Companion plate to coastal verse and delta wetland field notes.',
+    ],
+    collectionKey: 'thinai_thuligal',
+    collectionTitle: 'திணைத் துளிகள் (Thinai Drops)',
+  },
+  {
+    sceneKey: 'bayer_pond',
+    sceneLabel: 'Sunlit Courtyard Pond',
+    category: 'Pond & Fauna',
+    titles: [
+      'Courtyard Pond · Fish & Turtles',
+      'Stone Tank · Drifting Turtles',
+      'Sunlit Shadow Over Schooling Minnows',
+      'Still Tank · Surface Ripples',
+    ],
+    captions: [
+      'Turtles drifting unhurriedly beneath diagonal afternoon shadows while small fish weave through quiet currents. Click the water to ripple, or zoom in closely.',
+      'A serene monochrome pond study inspired by temple-tank waters: zoom in to watch turtle shells and tiny fins, or drag gently across the surface.',
+    ],
+    collectionKey: 'thinai_thuligal',
+    collectionTitle: 'திணைத் துளிகள் (Thinai Drops)',
+  },
 ];
 
 function parseUtcDate(dateStr) {
@@ -195,18 +278,44 @@ function formatReadableDate(dateStr) {
   });
 }
 
-function hashSeed(str) {
+export function hashSeed(str) {
   let h = 2166136261 >>> 0;
   for (let i = 0; i < str.length; i += 1) {
     h ^= str.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
-  return (h >>> 0) % 10000;
+  return (h >>> 0) % 100000;
+}
+
+export function createUniqueVisitSeed(baseSeed = 0) {
+  const jitter = Math.floor(Math.random() * 900000) + 1000;
+  return (Math.abs(Number(baseSeed) || 0) + jitter + (Date.now() % 9973)) % 1000000;
 }
 
 export function getTodayUtcDateStr(now = new Date()) {
   const dt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   return formatIsoDateUtc(dt);
+}
+
+export function buildPondStudyPlate(now = new Date()) {
+  const cleanDate = getTodayUtcDateStr(now);
+  const motif = BITMAP_MOTIFS.find((m) => m.sceneKey === 'bayer_pond') || BITMAP_MOTIFS[0];
+  return {
+    plateNumber: 0,
+    date: cleanDate,
+    dateLabel: formatReadableDate(cleanDate),
+    title: motif.titles[0],
+    category: motif.category,
+    sceneKey: motif.sceneKey,
+    sceneLabel: motif.sceneLabel,
+    caption: motif.captions[0],
+    seed: hashSeed(`pond-${cleanDate}-${now.getMinutes()}`),
+    printModeDefault: 'crisp',
+    collectionKey: motif.collectionKey,
+    collectionTitle: motif.collectionTitle,
+    isToday: true,
+    isPond: true,
+  };
 }
 
 export function buildDailyBitmapForDate(dateStr, plateNumberOverride = null, now = new Date()) {
@@ -223,8 +332,10 @@ export function buildDailyBitmapForDate(dateStr, plateNumberOverride = null, now
   const motifIndex = (plateNumber - 1) % BITMAP_MOTIFS.length;
   const cycle = Math.floor((plateNumber - 1) / BITMAP_MOTIFS.length);
   const motif = BITMAP_MOTIFS[motifIndex];
-  const title = motif.titles[cycle % motif.titles.length];
-  const caption = motif.captions[cycle % motif.captions.length];
+  const baseTitle = motif.titles[cycle % motif.titles.length];
+  const studyTag = ATMOSPHERIC_STUDIES[(plateNumber * 5 + cycle * 3) % ATMOSPHERIC_STUDIES.length];
+  const title = cycle === 0 ? baseTitle : `${baseTitle} (${studyTag})`;
+  const caption = motif.captions[(cycle + plateNumber) % motif.captions.length];
 
   return {
     plateNumber,
@@ -235,7 +346,7 @@ export function buildDailyBitmapForDate(dateStr, plateNumberOverride = null, now
     sceneKey: motif.sceneKey,
     sceneLabel: motif.sceneLabel,
     caption,
-    seed: hashSeed(`bitmap-${cleanDate}-${plateNumber}`),
+    seed: hashSeed(`bitmap-${cleanDate}-${plateNumber}-${motif.sceneKey}`),
     printModeDefault: cycle % 3 === 1 ? 'reverie' : 'crisp',
     collectionKey: motif.collectionKey,
     collectionTitle: motif.collectionTitle,
@@ -244,7 +355,7 @@ export function buildDailyBitmapForDate(dateStr, plateNumberOverride = null, now
 }
 
 /**
- * Generates at least 30 initial daily animated Bayer bitmap plates ending on today,
+ * Generates at least 30 initial daily animated bitmap plates ending on today,
  * automatically adding +1 new edition every calendar day thereafter.
  */
 export function buildDailyBitmapCatalog(now = new Date()) {
