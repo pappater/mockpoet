@@ -4,9 +4,9 @@
   "subgenre": "Essays",
   "difficulty": "mixed",
   "update_frequency": "Updated daily (Low / Medium / High)",
-  "last_updated": "2026-12-12 08:00:17 UTC",
+  "last_updated": "2026-12-13 06:14:11 UTC",
   "completed": false,
-  "total_chapters": 12,
+  "total_chapters": 13,
   "gist_id": "432d971dd0ae285eb95d6a3617a33b23",
   "chapters": [
     {
@@ -128,6 +128,16 @@
       "difficulty": "low",
       "published_date": "2026-12-12 08:00:17 UTC",
       "topic": "Why translation is always an act of hospitality"
+    },
+    {
+      "chapter": 13,
+      "filename": "essay_013.md",
+      "url": "",
+      "gist_url": "https://gist.github.com/432d971dd0ae285eb95d6a3617a33b23#essay_013.md",
+      "chapter_name": "Two Temperatures of Ink",
+      "difficulty": "medium",
+      "topic": "Letters written after midnight versus letters written at dawn",
+      "published_date": "2026-12-13 06:14:11 UTC"
     }
   ]
 }
