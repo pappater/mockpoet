@@ -788,6 +788,7 @@ export default function Digest({ user = null, onOpenSettings = null }) {
                 issueDate={activeIssue.date}
                 themeTitle={wordSearchSpec.theme}
                 targetWords={wordSearchSpec.words}
+                wordMeanings={wordSearchSpec.wordMeanings}
                 user={user}
                 onOpenSettings={onOpenSettings}
                 progressMap={wsProgressMap}

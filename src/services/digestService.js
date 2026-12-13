@@ -1,6 +1,11 @@
 import { CONFIG } from '../config';
 import { fetchChaptersData } from './api';
 import { getChapterSlug } from '../utils/slugify';
+import {
+  CURATED_WORD_BANKS,
+  EXTRA_UNIQUE_ENTRIES,
+  lookupWordMeaning,
+} from '../data/wordSearchGlossary';
 
 const UPSTREAM_NICHE_QUOTES_URL =
   'https://raw.githubusercontent.com/pappater/niche/main/public/quotes.json';
@@ -468,13 +473,13 @@ const RICH_FALLBACK_NEWS_BANK = {
   ],
 };
 
-const WORD_SEARCH_BANKS = [
-  ['KURAL', 'MONSOON', 'LANTERN', 'CHENNAI', 'POETRY', 'ARCHIVE', 'RIVER', 'INKWELL', 'SONNET', 'TAMIL'],
-  ['SOLSTICE', 'HARBOR', 'CHAPTER', 'MADRAS', 'STARLIGHT', 'MARGIN', 'LETTER', 'GARDEN', 'VERSE', 'INDIA'],
-  ['CAUVERY', 'PALIMPSEST', 'BANYAN', 'PRINTER', 'TIMBER', 'CANVAS', 'FOLIO', 'PROSE', 'DUSK', 'MYLAPORE'],
-  ['ANDHI', 'NEITHAL', 'VOYAGER', 'QUARTZ', 'CHRONICLE', 'BELLS', 'COURTYARD', 'SAARAL', 'PAPER', 'READER'],
-  ['TYPEFACE', 'HORIZON', 'COMPASS', 'RAIN', 'ESSAY', 'BALLAD', 'THENDRAL', 'TEMPLE', 'STAGE', 'INK'],
-];
+function getDateBankIndex(dateStr) {
+  const [y, m, d] = String(dateStr || '2026-10-19').split('-').map(Number);
+  const dt = Date.UTC(y || 2026, (m || 1) - 1, d || 1);
+  const epoch = Date.UTC(2026, 9, 19); // 2026-10-19
+  const dayOffset = Math.max(0, Math.floor((dt - epoch) / 86400000));
+  return dayOffset % CURATED_WORD_BANKS.length;
+}
 
 const FALLBACK_KURALS = [
   {
@@ -534,15 +539,6 @@ function formatOrdinalDateLabel(dateStr) {
 
 export function buildWordSearchSpecForIssue(issue) {
   const dateStr = issue?.date || new Date().toISOString().slice(0, 10);
-  if (issue?.wordSearch?.words?.length >= 4) {
-    return {
-      date: issue.wordSearch.date || dateStr,
-      theme: issue.wordSearch.theme || `${issue?.words?.english?.word || 'Daily'} & Literary Dispatch`,
-      words: issue.wordSearch.words,
-    };
-  }
-  const rng = createSeededRng(`wordsearch-${dateStr}`);
-  const bank = pickFrom(WORD_SEARCH_BANKS, rng) || WORD_SEARCH_BANKS[0];
   const eng = String(issue?.words?.english?.word || '')
     .replace(/[^A-Za-z]/g, '')
     .toUpperCase();
@@ -550,20 +546,69 @@ export function buildWordSearchSpecForIssue(issue) {
     .replace(/[^A-Za-z]/g, '')
     .toUpperCase();
 
+  const issueMeanings = {};
+  if (issue?.wordSearch?.wordMeanings && typeof issue.wordSearch.wordMeanings === 'object') {
+    for (const [k, v] of Object.entries(issue.wordSearch.wordMeanings)) {
+      const cleanKey = String(k || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+      if (cleanKey && typeof v === 'string' && v.trim()) {
+        issueMeanings[cleanKey] = v.trim();
+      }
+    }
+  }
+  if (eng && issue?.words?.english?.definition) {
+    issueMeanings[eng] = String(issue.words.english.definition).trim();
+  }
+  if (tamTrans && issue?.words?.tamil?.meaning) {
+    issueMeanings[tamTrans] = String(issue.words.tamil.meaning).trim();
+  }
+
+  if (issue?.wordSearch?.words?.length >= 4) {
+    const wordMeanings = { ...issueMeanings };
+    for (const w of issue.wordSearch.words) {
+      const clean = String(w || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+      if (clean && !wordMeanings[clean]) {
+        const m = lookupWordMeaning(clean, issueMeanings);
+        if (m) wordMeanings[clean] = m;
+      }
+    }
+    return {
+      date: issue.wordSearch.date || dateStr,
+      theme: issue.wordSearch.theme || `${eng || 'Daily'} & Literary Dispatch`,
+      words: issue.wordSearch.words,
+      wordMeanings,
+    };
+  }
+
+  const bank = CURATED_WORD_BANKS[getDateBankIndex(dateStr)] || CURATED_WORD_BANKS[0];
+  const candidatePool = [
+    eng,
+    tamTrans,
+    ...bank.entries.map((e) => e.word),
+    ...EXTRA_UNIQUE_ENTRIES.map((e) => e.word),
+  ];
+
   const words = [];
   const seen = new Set();
-  for (const w of [eng, tamTrans, ...bank]) {
-    if (w.length >= 3 && w.length <= 11 && !seen.has(w)) {
-      seen.add(w);
-      words.push(w);
+  const wordMeanings = { ...issueMeanings };
+
+  for (const w of candidatePool) {
+    const clean = String(w || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+    if (clean.length >= 3 && clean.length <= 11 && !seen.has(clean)) {
+      seen.add(clean);
+      words.push(clean);
+      if (!wordMeanings[clean]) {
+        const m = lookupWordMeaning(clean, issueMeanings);
+        if (m) wordMeanings[clean] = m;
+      }
     }
     if (words.length >= 8) break;
   }
 
   return {
     date: dateStr,
-    theme: `${eng || 'Daily'} & Literary Dispatch`,
+    theme: bank.theme || `${eng || 'Daily'} & Literary Dispatch`,
     words,
+    wordMeanings,
   };
 }
 

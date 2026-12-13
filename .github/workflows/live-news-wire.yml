@@ -1,0 +1,50 @@
+name: Live Quiet Wire News to Gist
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: mockpoet-news-wire
+  cancel-in-progress: false
+
+jobs:
+  update-live-news:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r scripts/news-wire/requirements.txt
+
+      - name: Fetch live Tamil Nadu, India & World news to Gist
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-4-hydrogen
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          NEWS_WIRE_GIST_ID: ${{ secrets.NEWS_WIRE_GIST_ID }}
+        run: |
+          python scripts/news-wire/fetch_live_news.py
+
+      - name: Save newly created newsWire Gist ID to config once
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add src/config.js config.js
+          if ! git diff --staged --quiet; then
+            git commit -m "Register Quiet Wire live news Gist ID"
+            git push || (git pull --rebase -X theirs origin main && git push)
+          fi

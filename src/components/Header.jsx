@@ -6,6 +6,7 @@ export default function Header({
   onEasterEggTrigger,
   showBack = false,
   showMenu = false,
+  isNewsWirePage = false,
   isStrayInkPage = false,
   isDigestPage = false,
   isWordSearchPage = false,
@@ -84,6 +85,16 @@ export default function Header({
               ← Library
             </Link>
           )}
+          <Link
+            to="/wire"
+            className={`digest-nav-trigger ${isNewsWirePage ? 'is-active' : ''}`}
+            aria-label="News Wire"
+            aria-current={isNewsWirePage ? 'page' : undefined}
+            title="The Quiet Wire — Tamil Nadu, India & World awareness"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            News
+          </Link>
           <Link
             to="/digest"
             className={`digest-nav-trigger ${isDigestPage ? 'is-active' : ''}`}

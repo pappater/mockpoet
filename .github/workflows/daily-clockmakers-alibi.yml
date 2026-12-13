@@ -27,14 +27,28 @@ jobs:
 
       - name: Check if drama is complete
         id: check_completion
+        env:
+          CLOCKMAKERS_ALIBI_GIST_ID: ${{ secrets.CLOCKMAKERS_ALIBI_GIST_ID }}
         run: |
-          if [ -f docs/clockmakers-alibi/chapters.json ]; then
-            COMPLETED=$(jq -r '.completed' docs/clockmakers-alibi/chapters.json)
-            if [ "$COMPLETED" = "true" ]; then
-              echo "skip_generation=true" >> $GITHUB_OUTPUT
-            else
-              echo "skip_generation=false" >> $GITHUB_OUTPUT
+          COMPLETED="false"
+          GIST_ID="$CLOCKMAKERS_ALIBI_GIST_ID"
+          if [ -z "$GIST_ID" ] && [ -f docs/clockmakers-alibi/chapters.json ]; then
+            GIST_ID=$(jq -r '.gist_id // ""' docs/clockmakers-alibi/chapters.json)
+          fi
+          if [ -n "$GIST_ID" ]; then
+            REMOTE_COMPLETED=$(curl -fsSL --max-time 8 "https://gist.githubusercontent.com/pappater/${GIST_ID}/raw/chapters.json" 2>/dev/null | jq -r '.completed // false' 2>/dev/null || echo "false")
+            if [ "$REMOTE_COMPLETED" = "true" ]; then
+              COMPLETED="true"
             fi
+          fi
+          if [ "$COMPLETED" != "true" ] && [ -f docs/clockmakers-alibi/chapters.json ]; then
+            LOCAL_COMPLETED=$(jq -r '.completed // false' docs/clockmakers-alibi/chapters.json)
+            if [ "$LOCAL_COMPLETED" = "true" ]; then
+              COMPLETED="true"
+            fi
+          fi
+          if [ "$COMPLETED" = "true" ]; then
+            echo "skip_generation=true" >> $GITHUB_OUTPUT
           else
             echo "skip_generation=false" >> $GITHUB_OUTPUT
           fi
@@ -55,19 +69,23 @@ jobs:
         run: |
           python scripts/clockmakers-alibi/drama_daily_to_gist.py
 
-      - name: Sync catalog to public folder
-        if: steps.check_completion.outputs.skip_generation != 'true'
+      - name: Sync catalog to public folder (fallback only)
+        if: steps.check_completion.outputs.skip_generation != 'true' && env.FALLBACK_COMMIT_DOCS == 'true'
         run: |
           mkdir -p public/docs/clockmakers-alibi
           cp docs/clockmakers-alibi/chapters.json public/docs/clockmakers-alibi/chapters.json
           [ -f docs/clockmakers-alibi/summaries.md ] && cp docs/clockmakers-alibi/summaries.md public/docs/clockmakers-alibi/summaries.md || true
 
-      - name: Commit and push updated files
+      - name: Commit and push config (or fallback docs if Gist unavailable)
         if: steps.check_completion.outputs.skip_generation != 'true'
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add docs/clockmakers-alibi/ public/docs/clockmakers-alibi/ src/config.js config.js
+          if [ "${FALLBACK_COMMIT_DOCS:-false}" = "true" ]; then
+            git add docs/clockmakers-alibi/ public/docs/clockmakers-alibi/ src/config.js config.js
+          else
+            git add src/config.js config.js
+          fi
           if ! git diff --staged --quiet; then
             git commit -m "Update Clockmaker's Alibi catalog & Gist sync"
             for attempt in 1 2 3; do
@@ -76,7 +94,11 @@ jobs:
                 git rebase --abort || true
                 git fetch origin main
                 git reset --soft origin/main
-                git add docs/clockmakers-alibi/ public/docs/clockmakers-alibi/ src/config.js config.js
+                if [ "${FALLBACK_COMMIT_DOCS:-false}" = "true" ]; then
+                  git add docs/clockmakers-alibi/ public/docs/clockmakers-alibi/ src/config.js config.js
+                else
+                  git add src/config.js config.js
+                fi
                 git diff --staged --quiet || git commit -m "Update Clockmaker's Alibi catalog & Gist sync"
               }
             done

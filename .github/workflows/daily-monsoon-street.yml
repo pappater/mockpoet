@@ -27,14 +27,28 @@ jobs:
 
       - name: Check if drama is complete
         id: check_completion
+        env:
+          MONSOON_STREET_GIST_ID: ${{ secrets.MONSOON_STREET_GIST_ID }}
         run: |
-          if [ -f docs/monsoon-street/chapters.json ]; then
-            COMPLETED=$(jq -r '.completed' docs/monsoon-street/chapters.json)
-            if [ "$COMPLETED" = "true" ]; then
-              echo "skip_generation=true" >> $GITHUB_OUTPUT
-            else
-              echo "skip_generation=false" >> $GITHUB_OUTPUT
+          COMPLETED="false"
+          GIST_ID="$MONSOON_STREET_GIST_ID"
+          if [ -z "$GIST_ID" ] && [ -f docs/monsoon-street/chapters.json ]; then
+            GIST_ID=$(jq -r '.gist_id // ""' docs/monsoon-street/chapters.json)
+          fi
+          if [ -n "$GIST_ID" ]; then
+            REMOTE_COMPLETED=$(curl -fsSL --max-time 8 "https://gist.githubusercontent.com/pappater/${GIST_ID}/raw/chapters.json" 2>/dev/null | jq -r '.completed // false' 2>/dev/null || echo "false")
+            if [ "$REMOTE_COMPLETED" = "true" ]; then
+              COMPLETED="true"
             fi
+          fi
+          if [ "$COMPLETED" != "true" ] && [ -f docs/monsoon-street/chapters.json ]; then
+            LOCAL_COMPLETED=$(jq -r '.completed // false' docs/monsoon-street/chapters.json)
+            if [ "$LOCAL_COMPLETED" = "true" ]; then
+              COMPLETED="true"
+            fi
+          fi
+          if [ "$COMPLETED" = "true" ]; then
+            echo "skip_generation=true" >> $GITHUB_OUTPUT
           else
             echo "skip_generation=false" >> $GITHUB_OUTPUT
           fi
@@ -55,19 +69,23 @@ jobs:
         run: |
           python scripts/monsoon-street/drama_daily_to_gist.py
 
-      - name: Sync catalog to public folder
-        if: steps.check_completion.outputs.skip_generation != 'true'
+      - name: Sync catalog to public folder (fallback only)
+        if: steps.check_completion.outputs.skip_generation != 'true' && env.FALLBACK_COMMIT_DOCS == 'true'
         run: |
           mkdir -p public/docs/monsoon-street
           cp docs/monsoon-street/chapters.json public/docs/monsoon-street/chapters.json
           [ -f docs/monsoon-street/summaries.md ] && cp docs/monsoon-street/summaries.md public/docs/monsoon-street/summaries.md || true
 
-      - name: Commit and push updated files
+      - name: Commit and push config (or fallback docs if Gist unavailable)
         if: steps.check_completion.outputs.skip_generation != 'true'
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add docs/monsoon-street/ public/docs/monsoon-street/ src/config.js config.js
+          if [ "${FALLBACK_COMMIT_DOCS:-false}" = "true" ]; then
+            git add docs/monsoon-street/ public/docs/monsoon-street/ src/config.js config.js
+          else
+            git add src/config.js config.js
+          fi
           if ! git diff --staged --quiet; then
             git commit -m "Update Monsoon Street catalog & Gist sync"
             for attempt in 1 2 3; do
@@ -76,7 +94,11 @@ jobs:
                 git rebase --abort || true
                 git fetch origin main
                 git reset --soft origin/main
-                git add docs/monsoon-street/ public/docs/monsoon-street/ src/config.js config.js
+                if [ "${FALLBACK_COMMIT_DOCS:-false}" = "true" ]; then
+                  git add docs/monsoon-street/ public/docs/monsoon-street/ src/config.js config.js
+                else
+                  git add src/config.js config.js
+                fi
                 git diff --staged --quiet || git commit -m "Update Monsoon Street catalog & Gist sync"
               }
             done

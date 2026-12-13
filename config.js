@@ -226,6 +226,13 @@ const CONFIG = {
     gistUsername: 'pappater',
   },
 
+  newsWire: {
+    gist: {
+      username: 'pappater',
+      id: ''
+    }
+  },
+
   gist: {
     username: 'pappater',
     id: '51893c25959355bda1884804375ec3d8'

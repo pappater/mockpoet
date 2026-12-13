@@ -13,10 +13,123 @@ import json
 import os
 import re
 import sys
+import urllib.request
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
 from github import Github, GithubException, InputFileContent
+
+
+def _parse_json_safely(raw_text: str) -> dict:
+    try:
+        parsed = json.loads(raw_text or "{}")
+        return parsed if isinstance(parsed, dict) else {}
+    except Exception:
+        repaired = re.sub(r'("|\d|true|false|null)\s*\n(\s*)"', r'\1,\n\2"', raw_text or "{}")
+        repaired = re.sub(r",\s*([}\]])", r"\1", repaired)
+        try:
+            parsed = json.loads(repaired)
+            return parsed if isinstance(parsed, dict) else {}
+        except Exception:
+            return {}
+
+
+def _lookup_config_gist_id(
+    root_dir: Path,
+    slug: str,
+    config_key: Optional[str] = None,
+) -> str:
+    """
+    Reads src/config.js (then config.js) to resolve a collection's gist.id even when
+    docs/<slug>/chapters.json in git has not been updated.
+    """
+    entry_pat = re.compile(r"^ {4}([a-zA-Z0-9_]+):\s*\{([\s\S]*?)^ {4}\}", re.MULTILINE)
+    for rel_path in ("src/config.js", "config.js"):
+        cfg_path = root_dir / rel_path
+        content = load_text(cfg_path)
+        if not content:
+            continue
+        for m in entry_pat.finditer(content):
+            key = m.group(1)
+            block = m.group(2)
+            id_m = re.search(r"\bid:\s*(['\"])([^'\"]*)\1", block)
+            gid = id_m.group(2).strip() if id_m else ""
+            if not gid:
+                continue
+            if config_key and key == config_key:
+                return gid
+            if slug:
+                lp_m = re.search(r"\blocalPath:\s*(['\"])([^'\"]*)\1", block)
+                if lp_m and lp_m.group(2).strip() == f"docs/{slug}":
+                    return gid
+    return ""
+
+
+def fetch_public_gist_catalog(gist_id: str, username: str = "pappater", timeout: int = 8) -> dict:
+    if not gist_id:
+        return {}
+    url = f"https://gist.githubusercontent.com/{username}/{gist_id}/raw/chapters.json"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "mockpoet-gist-sync/1.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return _parse_json_safely(resp.read().decode("utf-8", errors="replace"))
+    except Exception:
+        return {}
+
+
+def _merge_catalog_meta(base_meta: dict, remote_meta: dict) -> dict:
+    if not isinstance(remote_meta, dict) or not remote_meta:
+        return dict(base_meta or {})
+    merged = dict(base_meta or {})
+    for k, v in remote_meta.items():
+        if k != "chapters" and v is not None:
+            merged[k] = v
+
+    by_num: Dict[int, dict] = {}
+    for ch in (base_meta or {}).get("chapters") or []:
+        if isinstance(ch, dict) and isinstance(ch.get("chapter"), int):
+            by_num[ch["chapter"]] = dict(ch)
+    for ch in remote_meta.get("chapters") or []:
+        if isinstance(ch, dict) and isinstance(ch.get("chapter"), int):
+            num = ch["chapter"]
+            by_num[num] = {**by_num.get(num, {}), **ch}
+    merged["chapters"] = [by_num[k] for k in sorted(by_num.keys())]
+    merged["total_chapters"] = len(merged["chapters"])
+    return merged
+
+
+def is_collection_completed(
+    *,
+    docs_dir: Path,
+    gist_env_var: str,
+    root_dir: Optional[Path] = None,
+    config_key: Optional[str] = None,
+) -> bool:
+    local_meta = load_json_file(docs_dir / "chapters.json") or {}
+    if local_meta.get("completed", False):
+        return True
+    resolved_root = root_dir or docs_dir.parent.parent
+    gist_id = (
+        (os.environ.get(gist_env_var) or "").strip()
+        or (local_meta.get("gist_id") or "").strip()
+        or _lookup_config_gist_id(resolved_root, docs_dir.name, config_key)
+    )
+    if gist_id:
+        remote_meta = fetch_public_gist_catalog(gist_id)
+        if remote_meta.get("completed", False):
+            return True
+    return False
+
+
+def _set_github_env(name: str, value: str) -> None:
+    env_file = (os.environ.get("GITHUB_ENV") or "").strip()
+    if not env_file:
+        return
+    try:
+        with open(env_file, "a", encoding="utf-8") as fh:
+            fh.write(f"{name}={value}\n")
+    except Exception:
+        pass
 
 
 def sanitize_gist_files(files: dict) -> dict:
@@ -131,10 +244,12 @@ def resolve_gist_and_next_number(
     file_prefix: str,
     gist_env_var: str,
     gist_description: str,
+    root_dir: Optional[Path] = None,
+    config_key: Optional[str] = None,
 ) -> Tuple[Optional[object], str, int, dict]:
     """
-    Loads local metadata & connects to (or auto-creates) a GitHub Gist when GIST_TOKEN is set.
-    Returns: (gist_obj_or_None, resolved_gist_id, next_item_number, existing_local_meta)
+    Loads local + Gist metadata & connects to (or auto-creates) a GitHub Gist when GIST_TOKEN is set.
+    Returns: (gist_obj_or_None, resolved_gist_id, next_item_number, merged_meta)
     """
     existing_meta = load_json_file(docs_dir / "chapters.json") or {}
     local_chapters = existing_meta.get("chapters") or []
@@ -152,9 +267,11 @@ def resolve_gist_and_next_number(
             if num is not None:
                 local_nums.append(num)
 
+    resolved_root = root_dir or docs_dir.parent.parent
     env_gist_id = (os.environ.get(gist_env_var) or "").strip()
     meta_gist_id = (existing_meta.get("gist_id") or "").strip()
-    gist_id = env_gist_id or meta_gist_id
+    cfg_gist_id = _lookup_config_gist_id(resolved_root, docs_dir.name, config_key)
+    gist_id = env_gist_id or meta_gist_id or cfg_gist_id
     gist_token = (os.environ.get("GIST_TOKEN") or "").strip()
 
     gist = None
@@ -189,6 +306,16 @@ def resolve_gist_and_next_number(
                     f"Optional: save as repository secret {gist_env_var}."
                 )
 
+            if "chapters.json" in gist.files:
+                gist_meta = _parse_json_safely(gist.files["chapters.json"].content or "{}")
+                if gist_meta:
+                    existing_meta = _merge_catalog_meta(existing_meta, gist_meta)
+                    for ch in existing_meta.get("chapters") or []:
+                        if isinstance(ch, dict) and isinstance(ch.get("chapter"), int):
+                            gist_nums.append(ch["chapter"])
+                            if ch.get("filename"):
+                                filename_to_num[ch["filename"]] = ch["chapter"]
+
             for fname in gist.files.keys():
                 num = filename_to_num.get(fname) or _extract_num_from_filename(fname, file_prefix)
                 if num is not None:
@@ -209,6 +336,14 @@ def resolve_gist_and_next_number(
         print(
             "INFO: GIST_TOKEN not configured; publishing directly to repository docs/ and public/docs/."
         )
+
+    if gist is None and gist_id:
+        public_meta = fetch_public_gist_catalog(gist_id)
+        if public_meta:
+            existing_meta = _merge_catalog_meta(existing_meta, public_meta)
+            for ch in existing_meta.get("chapters") or []:
+                if isinstance(ch, dict) and isinstance(ch.get("chapter"), int):
+                    gist_nums.append(ch["chapter"])
 
     all_nums = local_nums + gist_nums
     next_num = (max(all_nums) + 1) if all_nums else 1
@@ -263,11 +398,11 @@ def publish_entry_and_sync_catalog(
 ) -> dict:
     """
     Publishes the generated entry to GitHub Gist as the single source of truth
-    (uploading any missing local seed files too), and syncs chapters.json metadata
-    to docs/<slug>/ and public/docs/<slug>/. Falls back to saving the entry locally
-    only if Gist publishing is unavailable.
+    (uploading any missing local seed files too), and updates chapters.json on Gist.
+    Falls back to saving the entry + catalog to repository docs/ and public/docs/
+    only when Gist publishing is unavailable.
     """
-    # 1. Load existing local entries keyed by chapter number
+    # 1. Load existing entries from local chapters.json AND Gist chapters.json (Gist wins on newer fields)
     existing_local = load_json_file(docs_dir / "chapters.json") or {}
     merged_by_num: Dict[int, dict] = {}
     filename_to_num: Dict[str, int] = {}
@@ -276,6 +411,16 @@ def publish_entry_and_sync_catalog(
             merged_by_num[item["chapter"]] = dict(item)
             if item.get("filename"):
                 filename_to_num[item["filename"]] = item["chapter"]
+
+    if gist is not None and "chapters.json" in gist.files:
+        gist_catalog = _parse_json_safely(gist.files["chapters.json"].content or "{}")
+        for item in gist_catalog.get("chapters") or []:
+            if isinstance(item, dict) and isinstance(item.get("chapter"), int):
+                num = item["chapter"]
+                merged_by_num[num] = {**merged_by_num.get(num, {}), **dict(item)}
+                if item.get("filename"):
+                    filename_to_num[item["filename"]] = num
+
     filename_to_num[filename] = entry_meta["chapter"]
 
     # 2. Upload new entry (plus any missing local seed/support files) to Gist and collect Gist raw URLs
@@ -349,11 +494,6 @@ def publish_entry_and_sync_catalog(
     else:
         merged_by_num[entry_meta["chapter"]] = dict(entry_meta)
 
-    # 3. Only write entry .md locally when Gist publishing was unavailable
-    if not uploaded_to_gist:
-        save_text(docs_dir / filename, entry_content)
-        save_text(public_docs_dir / filename, entry_content)
-
     ordered_chapters: List[dict] = [merged_by_num[k] for k in sorted(merged_by_num.keys())]
 
     catalog = dict(base_catalog_meta)
@@ -362,22 +502,28 @@ def publish_entry_and_sync_catalog(
     catalog["chapters"] = ordered_chapters
 
     catalog_json = json.dumps(catalog, indent=2, ensure_ascii=ensure_ascii)
-    save_text(docs_dir / "chapters.json", catalog_json)
-    save_text(public_docs_dir / "chapters.json", catalog_json)
 
     # Keep config files synced when gist_id is known
     if gist_id and config_key:
         sync_config_gist_id(root_dir or docs_dir.parent.parent, config_key, gist_id)
 
-    # Also copy README.md to public if present
-    readme = load_text(docs_dir / "README.md")
-    if readme and not (public_docs_dir / "README.md").exists():
-        save_text(public_docs_dir / "README.md", readme)
-
-    if refreshed is not None:
+    if refreshed is not None and uploaded_to_gist:
         try:
             refreshed.edit(files=sanitize_gist_files({"chapters.json": catalog_json}))
+            _set_github_env("FALLBACK_COMMIT_DOCS", "false")
         except Exception as exc:
-            print(f"WARNING: Could not update chapters.json on Gist ({exc}).")
+            print(f"WARNING: Could not update chapters.json on Gist ({exc}); falling back to repository docs/.")
+            uploaded_to_gist = False
+
+    # 3. Only write entry/catalog to repository docs/ & public/docs/ when Gist publishing was unavailable
+    if not uploaded_to_gist:
+        save_text(docs_dir / filename, entry_content)
+        save_text(public_docs_dir / filename, entry_content)
+        save_text(docs_dir / "chapters.json", catalog_json)
+        save_text(public_docs_dir / "chapters.json", catalog_json)
+        readme = load_text(docs_dir / "README.md")
+        if readme and not (public_docs_dir / "README.md").exists():
+            save_text(public_docs_dir / "README.md", readme)
+        _set_github_env("FALLBACK_COMMIT_DOCS", "true")
 
     return catalog

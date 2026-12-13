@@ -19,7 +19,7 @@ sys.path.insert(0, str(SCRIPTS_DIR.parent))
 
 from gist_sync_helper import (  # noqa: E402
     generate_text_with_gemini,
-    load_json_file,
+    is_collection_completed,
     load_text,
     publish_entry_and_sync_catalog,
     require_gemini_key,
@@ -45,19 +45,27 @@ def parse_outline_chapters(outline_text: str):
 
 def main():
     chapters_path = DOCS_DIR / "chapters.json"
-    existing_meta = load_json_file(chapters_path) or {}
-    if existing_meta.get("completed", False):
+    if is_collection_completed(
+        docs_dir=DOCS_DIR,
+        gist_env_var="QUIET_ENGINES_GIST_ID",
+        root_dir=ROOT_DIR,
+        config_key="quiet_engines",
+    ):
         print("The Quiet Engines is already complete. Exiting.")
         sys.exit(0)
 
-    api_key = require_gemini_key()
-
-    gist, gist_id, next_chapter_num, _ = resolve_gist_and_next_number(
+    gist, gist_id, next_chapter_num, existing_meta = resolve_gist_and_next_number(
         docs_dir=DOCS_DIR,
         file_prefix="chapter_",
         gist_env_var="QUIET_ENGINES_GIST_ID",
         gist_description="The Quiet Engines - Serialized Non-Fiction Book",
+        root_dir=ROOT_DIR,
+        config_key="quiet_engines",
     )
+
+    if existing_meta.get("completed", False):
+        print("The Quiet Engines is already complete. Exiting.")
+        sys.exit(0)
 
     outline = load_text(DOCS_DIR / "outline.md") or ""
     outline_map = parse_outline_chapters(outline)
@@ -67,12 +75,15 @@ def main():
         existing_meta["completed"] = True
         existing_meta["update_frequency"] = "Complete book"
         out = json.dumps(existing_meta, indent=2)
-        save_text(chapters_path, out)
-        save_text(PUBLIC_DOCS_DIR / "chapters.json", out)
         if gist is not None:
             gist.edit(files=sanitize_gist_files({"chapters.json": out}))
+        else:
+            save_text(chapters_path, out)
+            save_text(PUBLIC_DOCS_DIR / "chapters.json", out)
         print("All chapters completed; marked The Quiet Engines complete.")
         sys.exit(0)
+
+    api_key = require_gemini_key()
 
     chapter_title = outline_map.get(next_chapter_num, f"Chapter {next_chapter_num}")
     series_bible = load_text(DOCS_DIR / "series_bible.md") or ""
@@ -98,8 +109,9 @@ def main():
 
     filename = f"chapter_{next_chapter_num:03d}.md"
     updated_summaries = (previous_summary.rstrip() + f"\n\n## Chapter {next_chapter_num}: {chapter_title}\n\n{summary}\n").lstrip()
-    save_text(DOCS_DIR / "summaries.md", updated_summaries)
-    save_text(PUBLIC_DOCS_DIR / "summaries.md", updated_summaries)
+    if gist is None:
+        save_text(DOCS_DIR / "summaries.md", updated_summaries)
+        save_text(PUBLIC_DOCS_DIR / "summaries.md", updated_summaries)
 
     is_completed = next_chapter_num >= planned_total
     publish_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S UTC")

@@ -11,6 +11,7 @@ import StrayInk from './pages/StrayInk';
 import Digest from './pages/Digest';
 import WordSearch from './pages/WordSearch';
 import DailyBitmaps from './pages/DailyBitmaps';
+import NewsWire from './pages/NewsWire';
 import { useTheme } from './hooks/useTheme';
 import { initAuth } from './services/authService';
 import { initializeNotificationPolling } from './services/notificationService';
@@ -97,6 +98,7 @@ function AppContent() {
   const isDigestPage = location.pathname.startsWith('/digest');
   const isWordSearchPage = location.pathname.startsWith('/word-search');
   const isBitmapsPage = location.pathname.startsWith('/bitmaps');
+  const isNewsWirePage = location.pathname.startsWith('/wire') || location.pathname.startsWith('/news');
   const [user, setUser] = useState(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMuseOpen, setIsMuseOpen] = useState(false);
@@ -148,8 +150,9 @@ function AppContent() {
       <NotificationPrompt />
       <Header
         onEasterEggTrigger={() => setIsMuseOpen(true)}
-        showBack={isReaderPage || isStrayInkPage || isDigestPage || isWordSearchPage || isBitmapsPage}
+        showBack={isReaderPage || isStrayInkPage || isDigestPage || isWordSearchPage || isBitmapsPage || isNewsWirePage}
         showMenu={isReaderPage}
+        isNewsWirePage={isNewsWirePage}
         isStrayInkPage={isStrayInkPage}
         isDigestPage={isDigestPage}
         isWordSearchPage={isWordSearchPage}
@@ -198,6 +201,8 @@ function AppContent() {
             path="/bitmaps/:bitmapDate"
             element={<DailyBitmaps />}
           />
+          <Route path="/wire" element={<NewsWire />} />
+          <Route path="/news" element={<Navigate to="/wire" replace />} />
           <Route
             path="/reader/:novelKey/:chapterSlug"
             element={<Reader user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}

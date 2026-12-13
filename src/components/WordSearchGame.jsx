@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   buildWordSearchPuzzle,
   getLineCells,
@@ -7,6 +7,7 @@ import {
   computeWordSearchStreak,
 } from '../utils/wordSearchGenerator';
 import { saveWordSearchProgressToFirestore } from '../services/firestoreService';
+import { lookupWordMeaning } from '../data/wordSearchGlossary';
 import './WordSearchGame.css';
 
 const FOUND_PALETTE = [
@@ -50,15 +51,18 @@ export default function WordSearchGame({
   issueDate,
   themeTitle = '',
   targetWords = [],
+  wordMeanings = {},
   user = null,
   onOpenSettings = null,
   progressMap = {},
   onProgressUpdated = null,
   issueDates = [],
 }) {
+  const wordsSignature = (targetWords || []).join(',');
   const puzzle = useMemo(
     () => buildWordSearchPuzzle(issueDate || '2026-12-07', targetWords, 12),
-    [issueDate, targetWords]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [issueDate, wordsSignature]
   );
 
   const savedEntry = progressMap?.[issueDate] || null;
@@ -70,18 +74,42 @@ export default function WordSearchGame({
   const [hintInfo, setHintInfo] = useState(null);
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [syncState, setSyncState] = useState('idle');
+  const [selectedMeaningWord, setSelectedMeaningWord] = useState(null);
+  const [showAllMeanings, setShowAllMeanings] = useState(false);
 
   const gridRef = useRef(null);
+  const anchorCellRef = useRef(null);
+  const hoverCellRef = useRef(null);
+  const isDraggingRef = useRef(false);
+  const dragMovedRef = useRef(false);
+  const hydratedKeyRef = useRef('');
+
+  anchorCellRef.current = anchorCell;
+  hoverCellRef.current = hoverCell;
+  isDraggingRef.current = isDragging;
+
   const foundSet = useMemo(() => new Set(foundWords), [foundWords]);
   const isCompleted = puzzle.words.length > 0 && foundWords.length >= puzzle.words.length;
 
-  // Hydrate when issueDate or Firestore/guest savedEntry updates
+  const updateSelection = useCallback((nextAnchor, nextHover) => {
+    anchorCellRef.current = nextAnchor;
+    hoverCellRef.current = nextHover;
+    setAnchorCell(nextAnchor);
+    setHoverCell(nextHover);
+  }, []);
+
+  // Reset board interaction only when puzzle date or user identity changes
+  const userId = user?.uid || '';
   useEffect(() => {
-    if (savedEntry) {
-      const validSaved = (savedEntry.foundWords || []).filter((w) => puzzle.words.includes(w));
+    const contextKey = `${issueDate}::${userId}`;
+    hydratedKeyRef.current = contextKey;
+
+    const initialSaved = savedEntry;
+    if (initialSaved) {
+      const validSaved = (initialSaved.foundWords || []).filter((w) => puzzle.words.includes(w));
       setFoundWords(validSaved);
-      setElapsedSeconds(Number(savedEntry.elapsedSeconds) || 0);
-    } else if (!user) {
+      setElapsedSeconds(Number(initialSaved.elapsedSeconds) || 0);
+    } else if (!userId) {
       const guest = readGuestProgressMap()?.[issueDate];
       const validGuest = (guest?.foundWords || []).filter((w) => puzzle.words.includes(w));
       setFoundWords(validGuest);
@@ -90,13 +118,33 @@ export default function WordSearchGame({
       setFoundWords([]);
       setElapsedSeconds(0);
     }
-    setAnchorCell(null);
-    setHoverCell(null);
+
+    updateSelection(null, null);
+    isDraggingRef.current = false;
+    dragMovedRef.current = false;
     setIsDragging(false);
     setHintInfo(null);
     setFeedbackMsg('');
     setSyncState('idle');
-  }, [issueDate, savedEntry, user, puzzle.words]);
+    setSelectedMeaningWord(puzzle.words[0] || null);
+    setShowAllMeanings(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [issueDate, userId, puzzle.words.join(',')]);
+
+  // Sync external Firestore progress load after initial mount without disrupting user's active click/feedback
+  useEffect(() => {
+    if (!savedEntry) return;
+    const validSaved = (savedEntry.foundWords || []).filter((w) => puzzle.words.includes(w));
+    setFoundWords((prev) => {
+      if (prev.length === validSaved.length && prev.every((w, i) => w === validSaved[i])) {
+        return prev;
+      }
+      return validSaved;
+    });
+    if (savedEntry.elapsedSeconds > 0) {
+      setElapsedSeconds((prev) => (prev === 0 ? Number(savedEntry.elapsedSeconds) || 0 : prev));
+    }
+  }, [savedEntry, puzzle.words]);
 
   // Quiet elapsed counter while puzzle is open and unfinished
   useEffect(() => {
@@ -106,16 +154,6 @@ export default function WordSearchGame({
     }, 1000);
     return () => clearInterval(id);
   }, [isCompleted, puzzle.words.length, issueDate]);
-
-  // Global pointerup cleanup in case pointer releases outside grid
-  useEffect(() => {
-    if (!isDragging) return undefined;
-    const onWindowUp = () => {
-      setIsDragging(false);
-    };
-    window.addEventListener('pointerup', onWindowUp);
-    return () => window.removeEventListener('pointerup', onWindowUp);
-  }, [isDragging]);
 
   const activeSelectionCells = useMemo(() => {
     if (!anchorCell) return [];
@@ -145,100 +183,207 @@ export default function WordSearchGame({
     return map;
   }, [foundWords, puzzle.placements]);
 
-  const persistProgress = async (nextFoundWords, nextElapsed) => {
-    const completed = puzzle.words.length > 0 && nextFoundWords.length >= puzzle.words.length;
-    const payload = {
-      puzzleDate: issueDate,
-      foundWords: nextFoundWords,
-      totalWords: puzzle.words.length,
-      completed,
-      elapsedSeconds: nextElapsed,
+  const persistProgress = useCallback(
+    async (nextFoundWords, nextElapsed) => {
+      const completed = puzzle.words.length > 0 && nextFoundWords.length >= puzzle.words.length;
+      const payload = {
+        puzzleDate: issueDate,
+        foundWords: nextFoundWords,
+        totalWords: puzzle.words.length,
+        completed,
+        elapsedSeconds: nextElapsed,
+      };
+
+      if (onProgressUpdated) {
+        onProgressUpdated(issueDate, payload);
+      }
+
+      if (!user) {
+        const guestMap = readGuestProgressMap();
+        guestMap[issueDate] = payload;
+        writeGuestProgressMap(guestMap);
+        return;
+      }
+
+      setSyncState('saving');
+      try {
+        const ok = await saveWordSearchProgressToFirestore(issueDate, payload, user);
+        setSyncState(ok ? 'saved' : 'idle');
+      } catch {
+        setSyncState('error');
+      }
+    },
+    [issueDate, onProgressUpdated, puzzle.words.length, user]
+  );
+
+  const commitSelection = useCallback(
+    (startCell, endCell) => {
+      const cells = getLineCells(startCell.row, startCell.col, endCell.row, endCell.col);
+      const remaining = puzzle.words.filter((w) => !foundSet.has(w));
+      const matched = resolveSelectedWord(puzzle.grid, cells, remaining);
+
+      if (matched) {
+        const nextFound = [...foundWords, matched];
+        setFoundWords(nextFound);
+        setHintInfo(null);
+        setSelectedMeaningWord(matched);
+        setFeedbackMsg(
+          nextFound.length >= puzzle.words.length
+            ? `Solved all ${puzzle.words.length} words for ${issueDate}.`
+            : `Found ${matched}`
+        );
+        updateSelection(null, null);
+        persistProgress(nextFound, elapsedSeconds);
+        return true;
+      }
+
+      if (cells.length >= 2) {
+        setFeedbackMsg('Not on today’s word list.');
+      }
+      return false;
+    },
+    [
+      elapsedSeconds,
+      foundSet,
+      foundWords,
+      issueDate,
+      persistProgress,
+      puzzle.grid,
+      puzzle.words,
+      updateSelection,
+    ]
+  );
+
+  const finalizePointerRelease = useCallback(
+    (targetRow, targetCol) => {
+      const currentAnchor = anchorCellRef.current;
+      if (!isDraggingRef.current || !currentAnchor) return;
+
+      isDraggingRef.current = false;
+      setIsDragging(false);
+
+      // Mobile touch browsers implicitly capture pointer events on the start button;
+      // use tracked hoverCellRef if pointer moved across letters during drag.
+      const resolvedEnd =
+        dragMovedRef.current && hoverCellRef.current
+          ? hoverCellRef.current
+          : typeof targetRow === 'number' && typeof targetCol === 'number'
+            ? { row: targetRow, col: targetCol }
+            : hoverCellRef.current || currentAnchor;
+
+      dragMovedRef.current = false;
+
+      if (resolvedEnd.row === currentAnchor.row && resolvedEnd.col === currentAnchor.col) {
+        // Stay locked on source letter for two-click selection mode
+        const sourceLetter = puzzle.grid?.[currentAnchor.row]?.[currentAnchor.col] || '';
+        setFeedbackMsg(`Source '${sourceLetter}' selected — tap or drag to the last letter.`);
+        return;
+      }
+
+      commitSelection(currentAnchor, resolvedEnd);
+      updateSelection(null, null);
+    },
+    [commitSelection, puzzle.grid, updateSelection]
+  );
+
+  // Global pointerup / pointercancel cleanup if finger or mouse releases outside grid or on gap
+  useEffect(() => {
+    if (!isDragging) return undefined;
+    const onWindowUp = () => {
+      finalizePointerRelease();
     };
+    window.addEventListener('pointerup', onWindowUp);
+    window.addEventListener('pointercancel', onWindowUp);
+    return () => {
+      window.removeEventListener('pointerup', onWindowUp);
+      window.removeEventListener('pointercancel', onWindowUp);
+    };
+  }, [isDragging, finalizePointerRelease]);
 
-    if (onProgressUpdated) {
-      onProgressUpdated(issueDate, payload);
-    }
-
-    if (!user) {
-      const guestMap = readGuestProgressMap();
-      guestMap[issueDate] = payload;
-      writeGuestProgressMap(guestMap);
-      return;
-    }
-
-    setSyncState('saving');
-    try {
-      const ok = await saveWordSearchProgressToFirestore(issueDate, payload, user);
-      setSyncState(ok ? 'saved' : 'idle');
-    } catch {
-      setSyncState('error');
-    }
-  };
-
-  const commitSelection = (startCell, endCell) => {
-    const cells = getLineCells(startCell.row, startCell.col, endCell.row, endCell.col);
-    const remaining = puzzle.words.filter((w) => !foundSet.has(w));
-    const matched = resolveSelectedWord(puzzle.grid, cells, remaining);
-
-    if (matched) {
-      const nextFound = [...foundWords, matched];
-      setFoundWords(nextFound);
-      setHintInfo(null);
-      setFeedbackMsg(
-        nextFound.length >= puzzle.words.length
-          ? `Solved all ${puzzle.words.length} words for ${issueDate}.`
-          : `Found ${matched}`
-      );
-      setAnchorCell(null);
-      setHoverCell(null);
-      persistProgress(nextFound, elapsedSeconds);
-      return true;
-    }
-
-    if (cells.length >= 2) {
-      setFeedbackMsg('Not on today’s word list.');
-    }
-    return false;
-  };
-
-  const handleCellPointerDown = (row, col) => {
+  const handleCellPointerDown = (row, col, e) => {
+    if (e && typeof e.button === 'number' && e.button !== 0) return;
     if (isCompleted) return;
-    if (anchorCell && !isDragging) {
-      // Second click completes two-click selection unless user clicked exact same anchor
-      if (anchorCell.row === row && anchorCell.col === col) {
-        setAnchorCell(null);
-        setHoverCell(null);
+
+    const currentAnchor = anchorCellRef.current;
+    if (currentAnchor && !isDraggingRef.current) {
+      // Second click completes two-click selection, or clears anchor if tapping exact same source letter
+      if (currentAnchor.row === row && currentAnchor.col === col) {
+        updateSelection(null, null);
         setFeedbackMsg('');
         return;
       }
-      commitSelection(anchorCell, { row, col });
-      setAnchorCell(null);
-      setHoverCell(null);
+      commitSelection(currentAnchor, { row, col });
+      updateSelection(null, null);
       return;
     }
 
-    setAnchorCell({ row, col });
-    setHoverCell({ row, col });
+    const source = { row, col };
+    dragMovedRef.current = false;
+    isDraggingRef.current = true;
+    updateSelection(source, source);
     setIsDragging(true);
-    setFeedbackMsg('');
+
+    const sourceLetter = puzzle.grid?.[row]?.[col] || '';
+    setFeedbackMsg(`Source '${sourceLetter}' highlighted — drag or tap the ending letter.`);
   };
 
   const handleCellPointerEnter = (row, col) => {
-    if (!isDragging && !anchorCell) return;
+    if (!isDraggingRef.current && !anchorCellRef.current) return;
+    if (
+      anchorCellRef.current &&
+      (anchorCellRef.current.row !== row || anchorCellRef.current.col !== col)
+    ) {
+      dragMovedRef.current = true;
+    }
+    hoverCellRef.current = { row, col };
     setHoverCell({ row, col });
   };
 
-  const handleCellPointerUp = (row, col) => {
-    if (!isDragging || !anchorCell) return;
-    setIsDragging(false);
-    if (anchorCell.row === row && anchorCell.col === col) {
-      // Keep anchor active so user can use two-click mode
-      setFeedbackMsg('Tap the last letter to complete this word.');
+  // Supports mobile touch dragging even when touch pointer stays implicitly captured on start cell
+  const handleGridPointerMove = (e) => {
+    if (!isDraggingRef.current || !anchorCellRef.current) return;
+    if (typeof document.elementFromPoint !== 'function') return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const cellEl = el?.closest?.('[data-row][data-col]');
+    if (!cellEl) return;
+    const r = Number(cellEl.getAttribute('data-row'));
+    const c = Number(cellEl.getAttribute('data-col'));
+    if (!Number.isInteger(r) || !Number.isInteger(c)) return;
+    if (
+      hoverCellRef.current?.row === r &&
+      hoverCellRef.current?.col === c
+    ) {
       return;
     }
-    commitSelection(anchorCell, { row, col });
-    setAnchorCell(null);
-    setHoverCell(null);
+    if (anchorCellRef.current.row !== r || anchorCellRef.current.col !== c) {
+      dragMovedRef.current = true;
+    }
+    hoverCellRef.current = { row: r, col: c };
+    setHoverCell({ row: r, col: c });
+  };
+
+  const handleCellPointerUp = (row, col, e) => {
+    e?.stopPropagation?.();
+    finalizePointerRelease(row, col);
+  };
+
+  const handleCellKeyDown = (row, col, e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    if (isCompleted) return;
+    const currentAnchor = anchorCellRef.current;
+    if (!currentAnchor) {
+      const source = { row, col };
+      updateSelection(source, source);
+      const sourceLetter = puzzle.grid?.[row]?.[col] || '';
+      setFeedbackMsg(`Source '${sourceLetter}' selected — press Enter on the last letter.`);
+    } else if (currentAnchor.row === row && currentAnchor.col === col) {
+      updateSelection(null, null);
+      setFeedbackMsg('');
+    } else {
+      commitSelection(currentAnchor, { row, col });
+      updateSelection(null, null);
+    }
   };
 
   const handleShowHint = () => {
@@ -263,8 +408,10 @@ export default function WordSearchGame({
   const handleResetPuzzle = () => {
     setFoundWords([]);
     setElapsedSeconds(0);
-    setAnchorCell(null);
-    setHoverCell(null);
+    updateSelection(null, null);
+    isDraggingRef.current = false;
+    dragMovedRef.current = false;
+    setIsDragging(false);
     setHintInfo(null);
     setFeedbackMsg('Board cleared for a fresh run.');
     persistProgress([], 0);
@@ -274,6 +421,14 @@ export default function WordSearchGame({
     () => computeWordSearchStreak(progressMap, issueDates),
     [progressMap, issueDates]
   );
+
+  const activeMeaningWord =
+    selectedMeaningWord && puzzle.words.includes(selectedMeaningWord)
+      ? selectedMeaningWord
+      : puzzle.words[0] || null;
+  const activeMeaningText = activeMeaningWord
+    ? lookupWordMeaning(activeMeaningWord, wordMeanings)
+    : '';
 
   return (
     <section
@@ -286,7 +441,7 @@ export default function WordSearchGame({
           <p className="ws-kicker">DAILY WORD SEARCH &middot; {issueDate}</p>
           <h2 className="ws-heading">{themeTitle || 'Editorial Word Search'}</h2>
           <p className="ws-instructions">
-            Drag across letters or tap the first and last letter of each hidden word.
+            Tap the first letter and tap the last letter, or drag straight across a word.
           </p>
         </div>
 
@@ -319,15 +474,18 @@ export default function WordSearchGame({
           role="grid"
           aria-label="Word search letter grid"
           style={{ gridTemplateColumns: `repeat(${puzzle.size}, minmax(0, 1fr))` }}
+          onPointerMove={handleGridPointerMove}
           onPointerLeave={() => {
-            if (!isDragging && anchorCell) {
-              setHoverCell(anchorCell);
+            if (!isDraggingRef.current && anchorCellRef.current) {
+              setHoverCell(anchorCellRef.current);
+              hoverCellRef.current = anchorCellRef.current;
             }
           }}
         >
           {puzzle.grid.map((rowArr, rIdx) =>
             rowArr.map((letter, cIdx) => {
               const key = `${rIdx}:${cIdx}`;
+              const isAnchor = anchorCell?.row === rIdx && anchorCell?.col === cIdx;
               const isSelected = activeKeySet.has(key);
               const foundClass = foundCellClassMap.get(key) || '';
               const isHintCell = hintInfo && hintInfo.row === rIdx && hintInfo.col === cIdx;
@@ -336,19 +494,23 @@ export default function WordSearchGame({
                   key={key}
                   type="button"
                   role="gridcell"
+                  data-row={rIdx}
+                  data-col={cIdx}
                   aria-label={`Row ${rIdx + 1} Column ${cIdx + 1}: ${letter}`}
                   aria-pressed={isSelected || Boolean(foundClass)}
                   className={[
                     'ws-cell',
                     foundClass,
-                    isSelected ? 'ws-cell--selected' : '',
                     isHintCell ? 'ws-cell--hint' : '',
+                    isSelected ? 'ws-cell--selected' : '',
+                    isAnchor ? 'ws-cell--anchor' : '',
                   ]
                     .filter(Boolean)
                     .join(' ')}
-                  onPointerDown={() => handleCellPointerDown(rIdx, cIdx)}
+                  onPointerDown={(e) => handleCellPointerDown(rIdx, cIdx, e)}
                   onPointerEnter={() => handleCellPointerEnter(rIdx, cIdx)}
-                  onPointerUp={() => handleCellPointerUp(rIdx, cIdx)}
+                  onPointerUp={(e) => handleCellPointerUp(rIdx, cIdx, e)}
+                  onKeyDown={(e) => handleCellKeyDown(rIdx, cIdx, e)}
                 >
                   {letter}
                 </button>
@@ -385,19 +547,59 @@ export default function WordSearchGame({
             {puzzle.words.map((word) => {
               const idx = foundWords.indexOf(word);
               const solved = idx !== -1;
+              const isMeaningActive = activeMeaningWord === word;
               return (
-                <li
-                  key={word}
-                  className={`ws-word-item ${solved ? 'ws-word-item--solved' : ''}`}
-                >
-                  <span className="ws-word-check" aria-hidden="true">
-                    {solved ? '✓' : '·'}
-                  </span>
-                  <span className="ws-word-text">{word}</span>
+                <li key={word} className="ws-word-list-row">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedMeaningWord(word);
+                      setShowAllMeanings(false);
+                    }}
+                    className={`ws-word-item ${solved ? 'ws-word-item--solved' : ''} ${
+                      isMeaningActive ? 'ws-word-item--inspecting' : ''
+                    }`}
+                    aria-pressed={isMeaningActive}
+                    title="Tap to view word meaning"
+                  >
+                    <span className="ws-word-check" aria-hidden="true">
+                      {solved ? '✓' : '·'}
+                    </span>
+                    <span className="ws-word-text">{word}</span>
+                  </button>
                 </li>
               );
             })}
           </ul>
+
+          {activeMeaningWord && (
+            <div className="ws-meaning-box" aria-live="polite">
+              <div className="ws-meaning-head">
+                <span className="ws-meaning-word">{activeMeaningWord}</span>
+                <button
+                  type="button"
+                  className="ws-meaning-toggle"
+                  onClick={() => setShowAllMeanings((prev) => !prev)}
+                >
+                  {showAllMeanings ? 'Single meaning' : 'All meanings'}
+                </button>
+              </div>
+              {showAllMeanings ? (
+                <dl className="ws-all-meanings-list">
+                  {puzzle.words.map((w) => (
+                    <div key={w} className="ws-all-meanings-row">
+                      <dt>{w}</dt>
+                      <dd>{lookupWordMeaning(w, wordMeanings) || 'Literary vocabulary entry.'}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="ws-meaning-def">
+                  {activeMeaningText || 'Tap any word above to view its definition.'}
+                </p>
+              )}
+            </div>
+          )}
 
           {feedbackMsg && (
             <p className="ws-feedback" role="status" aria-live="polite">
@@ -410,7 +612,9 @@ export default function WordSearchGame({
               <strong>Edition Puzzle Complete</strong>
               <span>
                 Finished in {formatDuration(elapsedSeconds)}.
-                {user ? ' Saved to your reader archive.' : ' Sign in via Settings to keep a cross-device streak.'}
+                {user
+                  ? ' Saved to your reader archive.'
+                  : ' Sign in via Settings to keep a cross-device streak.'}
               </span>
             </div>
           )}

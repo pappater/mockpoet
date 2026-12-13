@@ -39,16 +39,21 @@ jobs:
         run: |
           python scripts/tech-essays/tech_essay_daily_to_gist.py
 
-      - name: Sync Tech Essays catalog to public folder
+      - name: Sync Tech Essays catalog to public folder (fallback only)
+        if: env.FALLBACK_COMMIT_DOCS == 'true'
         run: |
           mkdir -p public/docs/tech-essays
           cp docs/tech-essays/chapters.json public/docs/tech-essays/chapters.json
 
-      - name: Commit and push updated files
+      - name: Commit and push config (or fallback docs if Gist unavailable)
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add docs/tech-essays/ public/docs/tech-essays/ src/config.js config.js
+          if [ "${FALLBACK_COMMIT_DOCS:-false}" = "true" ]; then
+            git add docs/tech-essays/ public/docs/tech-essays/ src/config.js config.js
+          else
+            git add src/config.js config.js
+          fi
           if ! git diff --staged --quiet; then
             git commit -m "Update Tech Essays catalog & Gist sync"
             for attempt in 1 2 3; do
@@ -57,7 +62,11 @@ jobs:
                 git rebase --abort || true
                 git fetch origin main
                 git reset --soft origin/main
-                git add docs/tech-essays/ public/docs/tech-essays/ src/config.js config.js
+                if [ "${FALLBACK_COMMIT_DOCS:-false}" = "true" ]; then
+                  git add docs/tech-essays/ public/docs/tech-essays/ src/config.js config.js
+                else
+                  git add src/config.js config.js
+                fi
                 git diff --staged --quiet || git commit -m "Update Tech Essays catalog & Gist sync"
               }
             done

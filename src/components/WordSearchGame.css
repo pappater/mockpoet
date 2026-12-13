@@ -80,7 +80,7 @@
 
 .ws-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.78fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.84fr);
   gap: 26px;
   align-items: start;
 }
@@ -92,6 +92,7 @@
   border: 2px solid #141416;
   padding: 4px;
   user-select: none;
+  -webkit-user-select: none;
   touch-action: none;
 }
 
@@ -108,13 +109,15 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease, transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  transition: background-color 0.1s ease, color 0.1s ease, transform 0.1s cubic-bezier(0.16, 1, 0.3, 1);
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .ws-cell:hover {
   background: #f4f4f0;
-  transform: scale(1.04);
+  transform: scale(1.03);
 }
 
 .ws-cell:focus-visible {
@@ -153,20 +156,34 @@
   color: #4c1d95;
 }
 
-.ws-cell--selected {
-  background: #141416;
-  color: #ffffff;
-}
-
 .ws-cell--hint {
   box-shadow: inset 0 0 0 2px #b45309;
   background: #fef3c7;
+  color: #78350f;
+}
+
+/* Selection and anchor states placed last with high specificity so tapping a hinted or already-found cell always highlights clearly */
+.ws-grid .ws-cell.ws-cell--selected,
+.ws-grid .ws-cell.ws-cell--selected:hover {
+  background: #141416;
+  color: #ffffff;
+  z-index: 3;
+}
+
+.ws-grid .ws-cell.ws-cell--anchor,
+.ws-grid .ws-cell.ws-cell--anchor:hover {
+  background: #141416;
+  color: #ffffff;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 2px #ffffff, 0 0 0 2px #141416;
+  transform: scale(1.06);
+  z-index: 4;
 }
 
 .ws-sidebar {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .ws-wordbank-head {
@@ -207,31 +224,148 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 12px;
+  gap: 8px 10px;
+}
+
+.ws-word-list-row {
+  min-width: 0;
 }
 
 .ws-word-item {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.84rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: #141416;
-  padding: 5px 8px;
-  border: 1px solid #e4e4e7;
+  padding: 6px 8px;
+  border: 1px solid #d4d4d8;
   background: #fafaf8;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.ws-word-item:hover {
+  border-color: #141416;
+  background: #f4f4f0;
+}
+
+.ws-word-item--inspecting {
+  border-color: #141416;
+  box-shadow: inset 3px 0 0 #141416;
+  background: #f4f4f0;
 }
 
 .ws-word-item--solved {
   color: #71717a;
   background: #f4f4f0;
+}
+
+.ws-word-item--solved .ws-word-text {
   text-decoration: line-through;
+}
+
+.ws-word-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ws-word-check {
   font-weight: 700;
   font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.ws-meaning-box {
+  border: 1px solid #141416;
+  background: #fafaf8;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ws-meaning-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ws-meaning-word {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #141416;
+}
+
+.ws-meaning-toggle {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #52525b;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ws-meaning-toggle:hover {
+  color: #141416;
+}
+
+.ws-meaning-def {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #27272a;
+}
+
+.ws-all-meanings-list {
+  margin: 2px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 210px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.ws-all-meanings-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-top: 5px;
+  border-top: 1px solid #e4e4e7;
+}
+
+.ws-all-meanings-row:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.ws-all-meanings-row dt {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #141416;
+}
+
+.ws-all-meanings-row dd {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.38;
+  color: #3f3f46;
 }
 
 .ws-feedback {

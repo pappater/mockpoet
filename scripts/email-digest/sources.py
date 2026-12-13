@@ -797,17 +797,114 @@ def fetch_words_movies(rng, used_lines=None):
     }
 
 
-def _read_markdown_for_entry(folder, entry):
+def _load_config_gist_map():
+    if "config_gist_map" in _CACHE:
+        return _CACHE["config_gist_map"]
+
+    by_key = {}
+    by_folder = {}
+    cfg_path = ROOT_DIR / "src" / "config.js"
+    if cfg_path.exists():
+        try:
+            text = cfg_path.read_text(encoding="utf-8")
+            pattern = re.compile(
+                r"^ {4}([a-zA-Z0-9_]+):\s*\{([\s\S]*?)^ {4}\}",
+                re.MULTILINE,
+            )
+            for match in pattern.finditer(text):
+                key = match.group(1)
+                block = match.group(2)
+                id_m = re.search(r"\bid:\s*['\"]([^'\"]*)['\"]", block)
+                user_m = re.search(r"\busername:\s*['\"]([^'\"]*)['\"]", block)
+                lp_m = re.search(r"\blocalPath:\s*['\"]docs/([^'\"]+)['\"]", block)
+                gid = id_m.group(1).strip() if id_m else ""
+                user = (user_m.group(1).strip() if user_m else "") or "pappater"
+                if gid:
+                    by_key[key] = (user, gid)
+                    if lp_m:
+                        by_folder[lp_m.group(1).strip()] = (user, gid)
+        except Exception:
+            pass
+
+    result = {"by_key": by_key, "by_folder": by_folder}
+    _CACHE["config_gist_map"] = result
+    return result
+
+
+def _resolve_collection_gist(folder, novel_key=None):
+    gist_map = _load_config_gist_map()
+    if novel_key and novel_key in gist_map["by_key"]:
+        return gist_map["by_key"][novel_key]
+    if folder and folder in gist_map["by_folder"]:
+        return gist_map["by_folder"][folder]
+    return ("pappater", "")
+
+
+def _parse_json_safely_digest(raw_text):
+    try:
+        parsed = json.loads(raw_text or "{}")
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:
+        repaired = re.sub(r'("|\d|true|false|null)\s*\n(\s*)"', r'\1,\n\2"', raw_text or "{}")
+        repaired = re.sub(r",\s*([}\]])", r"\1", repaired)
+        try:
+            parsed = json.loads(repaired)
+            return parsed if isinstance(parsed, dict) else None
+        except Exception:
+            return None
+
+
+def _fetch_catalog_json_from_gist(gist_id, username="pappater"):
+    if not gist_id:
+        return None
+    raw_url = f"https://gist.githubusercontent.com/{username}/{gist_id}/raw/chapters.json"
+    try:
+        req = urllib.request.Request(
+            raw_url,
+            headers={"Accept": "application/json", "User-Agent": "mockpoet-digest-generator"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            parsed = _parse_json_safely_digest(resp.read().decode("utf-8", errors="replace"))
+            if parsed and isinstance(parsed.get("chapters"), list):
+                return parsed
+    except Exception:
+        pass
+
+    gist_token = (os.environ.get("GIST_TOKEN") or "").strip()
+    headers = {"Authorization": f"token {gist_token}"} if gist_token else {}
+    try:
+        meta = fetch_json_url(
+            f"https://api.github.com/gists/{gist_id}",
+            timeout=10,
+            headers=headers,
+        )
+        finfo = (meta.get("files") or {}).get("chapters.json") or {}
+        if finfo.get("content"):
+            parsed = _parse_json_safely_digest(finfo["content"])
+            if parsed and isinstance(parsed.get("chapters"), list):
+                return parsed
+        if finfo.get("raw_url"):
+            req = urllib.request.Request(
+                finfo["raw_url"],
+                headers={"Accept": "application/json", "User-Agent": "mockpoet-digest-generator"},
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                parsed = _parse_json_safely_digest(resp.read().decode("utf-8", errors="replace"))
+                if parsed and isinstance(parsed.get("chapters"), list):
+                    return parsed
+    except Exception:
+        pass
+    return None
+
+
+def _read_markdown_for_entry(folder, entry, novel_key=None):
     fname = entry.get("filename", "")
     cache_key = f"md:{folder}:{fname}"
     if cache_key in _CACHE:
         return _CACHE[cache_key]
 
     text = ""
-    md_path = DOCS_ROOT / folder / fname
-    if md_path.exists():
-        text = md_path.read_text(encoding="utf-8")
-    elif entry.get("url"):
+    if entry.get("url"):
         try:
             req = urllib.request.Request(
                 entry["url"], headers={"User-Agent": "mockpoet-digest-generator"}
@@ -815,7 +912,43 @@ def _read_markdown_for_entry(folder, entry):
             with urllib.request.urlopen(req, timeout=8) as resp:
                 text = resp.read().decode("utf-8", errors="replace")
         except Exception:
-            pass
+            text = ""
+
+    username, gist_id = _resolve_collection_gist(folder, novel_key=novel_key)
+    bundle = entry.get("bundle")
+    if not text and bundle and fname and gist_id:
+        bcache_key = f"bundle:{gist_id}:{bundle}"
+        bundle_data = _CACHE.get(bcache_key)
+        if bundle_data is None:
+            try:
+                bundle_data = fetch_json_url(
+                    f"https://gist.githubusercontent.com/{username}/{gist_id}/raw/{urllib.parse.quote(bundle)}",
+                    timeout=10,
+                )
+            except Exception:
+                bundle_data = {}
+            _CACHE[bcache_key] = bundle_data if isinstance(bundle_data, dict) else {}
+        if isinstance(bundle_data, dict) and isinstance(bundle_data.get(fname), str):
+            text = bundle_data[fname]
+
+    if not text and fname and gist_id:
+        try:
+            raw_fname_url = (
+                f"https://gist.githubusercontent.com/{username}/{gist_id}/raw/"
+                f"{urllib.parse.quote(fname)}"
+            )
+            req = urllib.request.Request(
+                raw_fname_url, headers={"User-Agent": "mockpoet-digest-generator"}
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                text = resp.read().decode("utf-8", errors="replace")
+        except Exception:
+            text = ""
+
+    if not text and fname:
+        md_path = DOCS_ROOT / folder / fname
+        if md_path.exists():
+            text = md_path.read_text(encoding="utf-8")
 
     _CACHE[cache_key] = text
     return text
@@ -857,11 +990,22 @@ def _load_catalog_items(folder, novel_key, label):
     if cache_key in _CACHE:
         return _CACHE[cache_key]
 
-    meta_path = DOCS_ROOT / folder / "chapters.json"
+    meta = None
+    username, gist_id = _resolve_collection_gist(folder, novel_key=novel_key)
+    if gist_id:
+        meta = _fetch_catalog_json_from_gist(gist_id, username=username)
+
+    if meta is None:
+        meta_path = DOCS_ROOT / folder / "chapters.json"
+        if meta_path.exists():
+            try:
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            except Exception:
+                meta = None
+
     entries = []
-    if meta_path.exists():
+    if isinstance(meta, dict):
         try:
-            meta = json.loads(meta_path.read_text(encoding="utf-8"))
             base = SITE_URL.rstrip("/")
             for ch in meta.get("chapters") or []:
                 title = (ch.get("chapter_name") or "").strip()

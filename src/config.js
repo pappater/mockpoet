@@ -261,6 +261,13 @@ export const CONFIG = {
     gistUsername: 'pappater',
   },
 
+  newsWire: {
+    gist: {
+      username: 'pappater',
+      id: ''
+    }
+  },
+
   // Legacy configuration for backward compatibility
   gist: {
     username: 'pappater',

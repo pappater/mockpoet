@@ -39,6 +39,10 @@ describe('Header', () => {
       </BrowserRouter>
     );
 
+    const newsLink = screen.getByLabelText('News Wire');
+    expect(newsLink).toBeInTheDocument();
+    expect(newsLink).toHaveAttribute('href', '/wire');
+
     const digestLink = screen.getByLabelText('Email Digest');
     expect(digestLink).toBeInTheDocument();
     expect(digestLink).toHaveAttribute('href', '/digest');

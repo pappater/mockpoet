@@ -17,7 +17,7 @@ sys.path.insert(0, str(SCRIPTS_DIR.parent))
 
 from gist_sync_helper import (  # noqa: E402
     generate_text_with_gemini,
-    load_json_file,
+    is_collection_completed,
     load_text,
     publish_entry_and_sync_catalog,
     require_gemini_key,
@@ -49,31 +49,42 @@ DRAMA_STRUCTURE = [
 
 def main():
     chapters_path = DOCS_DIR / "chapters.json"
-    existing_meta = load_json_file(chapters_path) or {}
-    if existing_meta.get("completed", False):
+    if is_collection_completed(
+        docs_dir=DOCS_DIR,
+        gist_env_var="CLOCKMAKERS_ALIBI_GIST_ID",
+        root_dir=ROOT_DIR,
+        config_key="clockmakers_alibi",
+    ):
         print("Drama is already completed. Exiting.")
         sys.exit(0)
 
-    api_key = require_gemini_key()
-
-    gist, gist_id, next_chapter_num, _ = resolve_gist_and_next_number(
+    gist, gist_id, next_chapter_num, existing_meta = resolve_gist_and_next_number(
         docs_dir=DOCS_DIR,
         file_prefix="act_",
         gist_env_var="CLOCKMAKERS_ALIBI_GIST_ID",
         gist_description="The Clockmaker's Alibi - 3-Act Mystery Drama",
+        root_dir=ROOT_DIR,
+        config_key="clockmakers_alibi",
     )
+
+    if existing_meta.get("completed", False):
+        print("Drama is already completed. Exiting.")
+        sys.exit(0)
 
     next_index = next_chapter_num - 1
     if next_index >= len(DRAMA_STRUCTURE):
         existing_meta["completed"] = True
         existing_meta["update_frequency"] = "Complete drama"
         out = json.dumps(existing_meta, indent=2)
-        save_text(chapters_path, out)
-        save_text(PUBLIC_DOCS_DIR / "chapters.json", out)
         if gist is not None:
             gist.edit(files=sanitize_gist_files({"chapters.json": out}))
+        else:
+            save_text(chapters_path, out)
+            save_text(PUBLIC_DOCS_DIR / "chapters.json", out)
         print("All scenes finished; marked drama as completed.")
         sys.exit(0)
+
+    api_key = require_gemini_key()
 
     act_num, scene_num, scene_title = DRAMA_STRUCTURE[next_index]
     series_bible = load_text(DOCS_DIR / "series_bible.md") or ""
@@ -101,8 +112,9 @@ def main():
 
     filename = f"act_{act_num}_scene_{scene_num:02d}.md"
     updated_summaries = previous_summary + f"\n\n## Act {act_num}, Scene {scene_num}: {scene_title}\n\n{summary}"
-    save_text(DOCS_DIR / "summaries.md", updated_summaries)
-    save_text(PUBLIC_DOCS_DIR / "summaries.md", updated_summaries)
+    if gist is None:
+        save_text(DOCS_DIR / "summaries.md", updated_summaries)
+        save_text(PUBLIC_DOCS_DIR / "summaries.md", updated_summaries)
 
     is_completed = (next_index + 1) >= len(DRAMA_STRUCTURE)
     publish_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S UTC")

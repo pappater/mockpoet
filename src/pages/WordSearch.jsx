@@ -267,6 +267,7 @@ export default function WordSearch({ user = null, onOpenSettings = null }) {
               issueDate={activePuzzle.date}
               themeTitle={activePuzzle.theme}
               targetWords={activePuzzle.words}
+              wordMeanings={activePuzzle.wordMeanings}
               user={user}
               onOpenSettings={onOpenSettings}
               progressMap={progressMap}
