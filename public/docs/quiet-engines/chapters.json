@@ -3,11 +3,11 @@
   "genre": "Non-Fiction",
   "subgenre": "Cultural History & Infrastructure",
   "difficulty": "medium",
-  "update_frequency": "Updated daily (4 of 16 chapters)",
+  "update_frequency": "Updated daily (5 of 16 chapters)",
   "planned_chapters": 16,
-  "last_updated": "2026-12-12 06:57:19 UTC",
+  "last_updated": "2026-12-13 05:32:28 UTC",
   "completed": false,
-  "total_chapters": 4,
+  "total_chapters": 5,
   "gist_id": "4499b3bc01aad0cb608b71c9e56af43f",
   "chapters": [
     {
@@ -41,6 +41,14 @@
       "gist_url": "https://gist.github.com/4499b3bc01aad0cb608b71c9e56af43f#chapter_004.md",
       "chapter_name": "A Compass That Remembers North",
       "published_date": "2026-12-12 06:57:19 UTC"
+    },
+    {
+      "chapter": 5,
+      "filename": "chapter_005.md",
+      "url": "https://gist.githubusercontent.com/pappater/4499b3bc01aad0cb608b71c9e56af43f/raw/b1206d48dd21b3339e5de7d135056595b1ed022c/chapter_005.md",
+      "gist_url": "https://gist.github.com/4499b3bc01aad0cb608b71c9e56af43f#chapter_005.md",
+      "chapter_name": "Water Carried Level",
+      "published_date": "2026-12-13 05:32:28 UTC"
     }
   ]
 }
