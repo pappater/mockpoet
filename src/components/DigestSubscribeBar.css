@@ -58,7 +58,7 @@
 .digest-subscribe-head {
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  gap: 8px 10px;
   flex-wrap: wrap;
 }
 
@@ -67,6 +67,19 @@
   font-size: 0.88rem;
   font-weight: 600;
   color: var(--primary-color);
+}
+
+.digest-subscribe-sep {
+  color: var(--muted-color);
+  font-size: 0.84rem;
+}
+
+.digest-subscribe-count {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary-color);
+  white-space: nowrap;
 }
 
 .digest-subscribe-archive-link {

@@ -1,8 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as firestore from 'firebase/firestore';
 import {
+  isDigestAdminUser,
+  loadDigestSubscriberCount,
   loadUserSettingsFromFirestore,
+  reconcileDigestSubscriberCountFromFirestore,
+  resetDigestSubscriberCountCache,
   saveUserSettingsToFirestore,
+  subscribeGuestEmailToFirestore,
   loadAllWordSearchProgressFromFirestore,
   saveWordSearchProgressToFirestore,
 } from './firestoreService';
@@ -13,6 +18,7 @@ vi.mock('firebase/firestore', () => ({
   doc: vi.fn((_db, ...segments) => ({ path: segments.join('/') })),
   getDoc: vi.fn(),
   getDocs: vi.fn(),
+  increment: vi.fn((n) => ({ __op: 'increment', delta: n })),
   limit: vi.fn((n) => ({ limit: n })),
   query: vi.fn((...args) => ({ args })),
   setDoc: vi.fn(),
@@ -33,6 +39,8 @@ describe('firestoreService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
+    resetDigestSubscriberCountCache();
     firebaseMod.auth.currentUser = mockUser;
   });
 
@@ -83,8 +91,9 @@ describe('firestoreService', () => {
     });
   });
 
-  it('creates parent /users/{uid} before saving /users/{uid}/private/preferences', async () => {
+  it('creates parent /users/{uid}, saves /users/{uid}/private/preferences, and initializes digestStats/summary', async () => {
     firestore.getDoc
+      .mockResolvedValueOnce({ exists: () => false })
       .mockResolvedValueOnce({ exists: () => false })
       .mockResolvedValueOnce({ exists: () => false });
 
@@ -106,9 +115,127 @@ describe('firestoreService', () => {
     );
 
     expect(saved).toBe(true);
-    expect(firestore.setDoc).toHaveBeenCalledTimes(2);
+    expect(firestore.setDoc).toHaveBeenCalledTimes(3);
     expect(firestore.setDoc.mock.calls[0][0].path).toBe(`users/${mockUser.uid}`);
     expect(firestore.setDoc.mock.calls[1][0].path).toBe(`users/${mockUser.uid}/private/preferences`);
+    expect(firestore.setDoc.mock.calls[2][0].path).toBe('digestStats/summary');
+    expect(firestore.setDoc.mock.calls[2][1]).toMatchObject({ subscriberCount: 1 });
+  });
+
+  it('decrements digestStats/summary when an opted-in user opts out', async () => {
+    firestore.getDoc
+      .mockResolvedValueOnce({ exists: () => true, data: () => ({ displayName: 'Test Reader' }) })
+      .mockResolvedValueOnce({ exists: () => true, data: () => ({ emailDigestOptedIn: true }) })
+      .mockResolvedValueOnce({ exists: () => true, data: () => ({ subscriberCount: 4 }) });
+
+    const saved = await saveUserSettingsToFirestore(
+      {
+        notifications: {
+          enabled: false,
+          language: 'both',
+          intervalMinutes: 120,
+          contentTypes: ['quotes'],
+        },
+        emailDigest: {
+          optedIn: false,
+          email: 'pratheesheswaran@gmail.com',
+          language: 'both',
+        },
+      },
+      mockUser
+    );
+
+    expect(saved).toBe(true);
+    expect(firestore.updateDoc).toHaveBeenCalledWith(
+      { path: 'digestStats/summary' },
+      expect.objectContaining({
+        subscriberCount: { __op: 'increment', delta: -1 },
+      })
+    );
+  });
+
+  it('loads digestStats/summary subscriber count cleanly and returns null when absent', async () => {
+    firestore.getDoc.mockResolvedValueOnce({ exists: () => false });
+    expect(await loadDigestSubscriberCount()).toBeNull();
+
+    firestore.getDoc.mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({ subscriberCount: 27 }),
+    });
+    expect(await loadDigestSubscriberCount({ forceRefresh: true })).toBe(27);
+  });
+
+  it('reconciles deduplicated guest and signed-in subscribers from Firestore for verified admin', async () => {
+    expect(isDigestAdminUser(mockUser)).toBe(true);
+    expect(isDigestAdminUser({ uid: 'u2', email: 'other@example.com', emailVerified: true })).toBe(false);
+
+    firestore.getDocs
+      .mockResolvedValueOnce({
+        forEach: (cb) => {
+          cb({ id: 'g1', data: () => ({ email: 'Alice@Example.com', optedIn: true }) });
+          cb({ id: 'g2', data: () => ({ email: 'bob@example.com', optedIn: true }) });
+          cb({ id: 'g3', data: () => ({ email: 'paused@example.com', optedIn: false }) });
+        },
+      })
+      .mockResolvedValueOnce({
+        forEach: (cb) => {
+          cb({ id: 'u1' });
+          cb({ id: 'u2' });
+          cb({ id: 'u3' });
+        },
+      });
+
+    firestore.getDoc
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({ emailDigestOptedIn: true, digestEmail: 'alice@example.com' }),
+      })
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({ emailDigestOptedIn: true, digestEmail: 'carol@example.com' }),
+      })
+      .mockResolvedValueOnce({ exists: () => false })
+      .mockResolvedValueOnce({ exists: () => false });
+
+    const count = await reconcileDigestSubscriberCountFromFirestore(mockUser);
+
+    expect(count).toBe(3);
+    expect(firestore.setDoc).toHaveBeenCalledWith(
+      { path: 'digestStats/summary' },
+      expect.objectContaining({ subscriberCount: 3 })
+    );
+
+    const nonAdminResult = await reconcileDigestSubscriberCountFromFirestore({
+      uid: 'u2',
+      email: 'reader@example.com',
+      emailVerified: true,
+    });
+    expect(nonAdminResult).toBeNull();
+  });
+
+  it('increments digestStats/summary once per guest email subscription', async () => {
+    firestore.getDoc.mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({ subscriberCount: 10 }),
+    });
+
+    const first = await subscribeGuestEmailToFirestore('Reader@Example.com');
+    expect(first).toBe('reader@example.com');
+    expect(firestore.setDoc).toHaveBeenCalledWith(
+      expect.objectContaining({ path: expect.stringMatching(/^digestSubscribers\/sub_/) }),
+      expect.objectContaining({ email: 'reader@example.com', optedIn: true })
+    );
+    expect(firestore.updateDoc).toHaveBeenCalledTimes(1);
+    expect(firestore.updateDoc).toHaveBeenCalledWith(
+      { path: 'digestStats/summary' },
+      expect.objectContaining({
+        subscriberCount: { __op: 'increment', delta: 1 },
+      })
+    );
+
+    // Re-submitting the same email on this browser does not double-count
+    await subscribeGuestEmailToFirestore('reader@example.com');
+    expect(firestore.updateDoc).toHaveBeenCalledTimes(1);
   });
 
   it('saves and loads Word Search daily progress with bounded owner query', async () => {

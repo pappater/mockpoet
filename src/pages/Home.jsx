@@ -86,6 +86,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
   const [progressMap, setProgressMap] = useState({});
   const [recentRead, setRecentRead] = useState(null);
   const [bookmarks, setBookmarks] = useState([]);
+  const catalogCount = useMemo(() => getAvailableNovels().length, []);
 
   useEffect(() => {
     document.title = 'mockpoet — Reading Room';
@@ -326,7 +327,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
           </div>
           <div className="polymer-meta-cell">
             <span className="polymer-kicker">SERIES / VOLUME</span>
-            <strong>{books.length || 18} COLLECTIONS</strong>
+            <strong>{books.length || catalogCount} COLLECTIONS</strong>
           </div>
           <div className="polymer-meta-cell">
             <span className="polymer-kicker">PUBLISHED ENTRIES</span>
@@ -446,7 +447,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
 
             <div className="specimen-footer-numeral">
               <div className="specimen-specs-col">
-                <span className="polymer-kicker">KNOWLEDGE BASE · {books.length || 18} WORKS</span>
+                <span className="polymer-kicker">KNOWLEDGE BASE · {books.length || catalogCount} WORKS</span>
                 <span>
                   {kbStats.novel + kbStats.non_fiction} BOOKS · {kbStats.short_stories} STORIES · {kbStats.poems} POETRY · {kbStats.drama + kbStats.essays + kbStats.quotes} ESSAYS &amp; STAGE
                 </span>
@@ -457,7 +458,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
               </div>
               <div className="specimen-numeral-box">
                 <div className="specimen-big-num">
-                  {totalWorksCount > 0 ? totalWorksCount.toLocaleString() : String(books.length || 21)}
+                  {totalWorksCount > 0 ? totalWorksCount.toLocaleString() : String(books.length || catalogCount)}
                 </div>
                 <span className="specimen-num-caption">
                   {totalWorksCount > 0 ? 'PUBLISHED ENTRIES' : 'COLLECTIONS'}
@@ -479,7 +480,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
             ) : (
               <a href="#library-catalog" className="swiss-resume-btn">
                 <span className="checker-tile checker-tile--ink">INDEX</span>
-                <strong>Browse all {books.length || 18} literary collections</strong>
+                <strong>Browse all {books.length || catalogCount} literary collections</strong>
                 <span>Scroll catalog ↓</span>
               </a>
             )}

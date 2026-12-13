@@ -5,7 +5,11 @@ import * as firestoreService from '../services/firestoreService';
 import * as notificationService from '../services/notificationService';
 
 vi.mock('../services/firestoreService', () => ({
+  SUBSCRIBER_COUNT_EVENT: 'mockpoetSubscriberCountChanged',
+  isDigestAdminUser: vi.fn(() => false),
+  loadDigestSubscriberCount: vi.fn().mockResolvedValue(8),
   loadUserSettingsFromFirestore: vi.fn(),
+  reconcileDigestSubscriberCountFromFirestore: vi.fn().mockResolvedValue(null),
   saveUserSettingsToFirestore: vi.fn(),
   subscribeGuestEmailToFirestore: vi.fn(),
 }));
@@ -21,6 +25,9 @@ describe('SettingsModal', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
+    firestoreService.isDigestAdminUser.mockReturnValue(false);
+    firestoreService.loadDigestSubscriberCount.mockResolvedValue(8);
+    firestoreService.reconcileDigestSubscriberCountFromFirestore.mockResolvedValue(null);
     notificationService.supportsNotifications.mockReturnValue(true);
     notificationService.requestNotificationPermission.mockResolvedValue(true);
     notificationService.triggerQuoteNotification.mockResolvedValue({ sent: true });
@@ -45,6 +52,7 @@ describe('SettingsModal', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Reader Preferences')).toBeInTheDocument();
+      expect(screen.getByText('8 subscribers')).toBeInTheDocument();
     });
 
     const emailCheckbox = screen.getByRole('checkbox', {
@@ -93,6 +101,37 @@ describe('SettingsModal', () => {
     await waitFor(() => {
       expect(firestoreService.subscribeGuestEmailToFirestore).toHaveBeenCalledWith('guest@example.com');
       expect(screen.getByText('Subscribed')).toBeInTheDocument();
+    });
+  });
+
+  it('lets verified admin sync exact subscriber count directly from Firestore', async () => {
+    const adminUser = {
+      uid: 'admin_1',
+      email: 'pratheesheswaran@gmail.com',
+      displayName: 'Admin',
+      emailVerified: true,
+    };
+    firestoreService.isDigestAdminUser.mockReturnValue(true);
+    firestoreService.loadDigestSubscriberCount.mockResolvedValue(null);
+    firestoreService.loadUserSettingsFromFirestore.mockResolvedValue(null);
+    firestoreService.reconcileDigestSubscriberCountFromFirestore.mockResolvedValue(3);
+
+    render(<SettingsModal isOpen={true} onClose={vi.fn()} user={adminUser} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('3 subscribers')).toBeInTheDocument();
+    });
+
+    firestoreService.reconcileDigestSubscriberCountFromFirestore.mockResolvedValue(4);
+    fireEvent.click(screen.getByRole('button', { name: 'Sync' }));
+
+    await waitFor(() => {
+      expect(firestoreService.reconcileDigestSubscriberCountFromFirestore).toHaveBeenCalledWith(
+        adminUser,
+        { force: true }
+      );
+      expect(screen.getByText('4 subscribers')).toBeInTheDocument();
+      expect(screen.getByText('Synced 4 subscribers from Firestore.')).toBeInTheDocument();
     });
   });
 });

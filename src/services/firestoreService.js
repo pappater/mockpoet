@@ -3,6 +3,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   limit,
   query,
   serverTimestamp,
@@ -16,6 +17,16 @@ const VALID_ID_REGEX = /^[a-zA-Z0-9_-]+$/;
 const VALID_DATE_REGEX = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 const ALLOWED_LANGUAGES = new Set(['english', 'tamil', 'both']);
 const ALLOWED_CONTENT_TYPES = ['quotes', 'poems', 'short_stories', 'essays'];
+const DIGEST_STATS_COLLECTION = 'digestStats';
+const DIGEST_STATS_DOC_ID = 'summary';
+const GUEST_COUNTED_EMAILS_KEY = 'mockpoet_digest_counted_emails_v1';
+const DIGEST_ADMIN_EMAIL = 'pratheesheswaran@gmail.com';
+export const SUBSCRIBER_COUNT_EVENT = 'mockpoetSubscriberCountChanged';
+
+let cachedSubscriberCount = null;
+let inFlightSubscriberCount = null;
+let inFlightAdminReconcile = null;
+let hasReconciledThisSession = false;
 
 function sanitizeLanguage(value) {
   return ALLOWED_LANGUAGES.has(value) ? value : 'both';
@@ -41,6 +52,240 @@ function sanitizeContentTypes(list) {
 
 function sanitizeEmail(value) {
   return String(value || '').trim().slice(0, 254);
+}
+
+export function isDigestAdminUser(user = auth.currentUser) {
+  const email = sanitizeEmail(user?.email || auth.currentUser?.email).toLowerCase();
+  const verified = Boolean(user?.emailVerified ?? auth.currentUser?.emailVerified);
+  return Boolean(verified && email === DIGEST_ADMIN_EMAIL);
+}
+
+export function resetDigestSubscriberCountCache() {
+  cachedSubscriberCount = null;
+  inFlightSubscriberCount = null;
+  inFlightAdminReconcile = null;
+  hasReconciledThisSession = false;
+}
+
+function emitSubscriberCountChanged(count) {
+  if (typeof count === 'number' && Number.isFinite(count)) {
+    const clean = Math.max(0, Math.round(count));
+    cachedSubscriberCount = clean;
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(SUBSCRIBER_COUNT_EVENT, { detail: { count: clean } }));
+    }
+    return clean;
+  }
+  return null;
+}
+
+function readCountedGuestEmails() {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(GUEST_COUNTED_EMAILS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberCountedGuestEmail(normalizedEmail) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const list = readCountedGuestEmails();
+    if (!list.includes(normalizedEmail)) {
+      localStorage.setItem(GUEST_COUNTED_EMAILS_KEY, JSON.stringify([...list, normalizedEmail].slice(-20)));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export async function loadDigestSubscriberCount({ forceRefresh = false } = {}) {
+  if (!forceRefresh && typeof cachedSubscriberCount === 'number') {
+    return cachedSubscriberCount;
+  }
+  if (!forceRefresh && inFlightSubscriberCount) {
+    return inFlightSubscriberCount;
+  }
+
+  const run = async () => {
+    const statsPath = `${DIGEST_STATS_COLLECTION}/${DIGEST_STATS_DOC_ID}`;
+    try {
+      const snap = await getDoc(doc(db, DIGEST_STATS_COLLECTION, DIGEST_STATS_DOC_ID));
+      if (!snap || typeof snap.exists !== 'function') {
+        return typeof cachedSubscriberCount === 'number' ? cachedSubscriberCount : null;
+      }
+      if (!snap.exists()) {
+        return null;
+      }
+      const raw = Number(snap.data()?.subscriberCount);
+      const count = Number.isFinite(raw) ? Math.max(0, Math.round(raw)) : 0;
+      cachedSubscriberCount = count;
+      return count;
+    } catch (error) {
+      if (error?.code === 'permission-denied') {
+        handleFirestoreError(error, OperationType.GET, statsPath);
+      }
+      return typeof cachedSubscriberCount === 'number' ? cachedSubscriberCount : null;
+    } finally {
+      inFlightSubscriberCount = null;
+    }
+  };
+
+  inFlightSubscriberCount = run();
+  return inFlightSubscriberCount;
+}
+
+export async function reconcileDigestSubscriberCountFromFirestore(
+  user = auth.currentUser,
+  { force = false } = {}
+) {
+  if (!isDigestAdminUser(user) || !auth.currentUser) {
+    return null;
+  }
+  if (!force && hasReconciledThisSession && typeof cachedSubscriberCount === 'number') {
+    return cachedSubscriberCount;
+  }
+  if (!force && inFlightAdminReconcile) {
+    return inFlightAdminReconcile;
+  }
+
+  const run = async () => {
+    const uniqueSubscribers = new Set();
+
+    try {
+      const guestSnap = await getDocs(query(collection(db, 'digestSubscribers'), limit(1000)));
+      if (guestSnap && typeof guestSnap.forEach === 'function') {
+        guestSnap.forEach((docSnap) => {
+          const data = docSnap.data?.() || {};
+          if (data.optedIn === false) return;
+          const email = sanitizeEmail(data.email).toLowerCase();
+          if (email) {
+            uniqueSubscribers.add(email);
+          } else if (docSnap.id) {
+            uniqueSubscribers.add(docSnap.id);
+          }
+        });
+      }
+
+      const usersSnap = await getDocs(query(collection(db, 'users'), limit(500)));
+      const userIds = [];
+      if (usersSnap && typeof usersSnap.forEach === 'function') {
+        usersSnap.forEach((userDoc) => {
+          if (userDoc?.id) userIds.push(userDoc.id);
+        });
+      }
+
+      await Promise.all(
+        userIds.map(async (uid) => {
+          try {
+            const prefSnap = await getDoc(doc(db, 'users', uid, 'private', 'preferences'));
+            if (!prefSnap || typeof prefSnap.exists !== 'function' || !prefSnap.exists()) {
+              return;
+            }
+            const data = prefSnap.data() || {};
+            if (data.emailDigestOptedIn === true) {
+              const email = sanitizeEmail(data.digestEmail || data.email).toLowerCase();
+              uniqueSubscribers.add(email || uid);
+            }
+          } catch {
+            // Skip individual unreadable account preferences cleanly
+          }
+        })
+      );
+
+      const exactCount = uniqueSubscribers.size;
+      const statsPath = `${DIGEST_STATS_COLLECTION}/${DIGEST_STATS_DOC_ID}`;
+      const statsRef = doc(db, DIGEST_STATS_COLLECTION, DIGEST_STATS_DOC_ID);
+      const statsSnap = await getDoc(statsRef);
+
+      if (!statsSnap || typeof statsSnap.exists !== 'function' || !statsSnap.exists()) {
+        try {
+          await setDoc(statsRef, {
+            subscriberCount: exactCount,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (err) {
+          if (err?.code === 'permission-denied') {
+            handleFirestoreError(err, OperationType.CREATE, statsPath);
+          }
+        }
+      } else {
+        const storedRaw = Number(statsSnap.data()?.subscriberCount);
+        const storedCount = Number.isFinite(storedRaw) ? Math.max(0, Math.round(storedRaw)) : -1;
+        if (storedCount !== exactCount) {
+          try {
+            await updateDoc(statsRef, {
+              subscriberCount: exactCount,
+              updatedAt: serverTimestamp(),
+            });
+          } catch (err) {
+            if (err?.code === 'permission-denied') {
+              handleFirestoreError(err, OperationType.UPDATE, statsPath);
+            }
+          }
+        }
+      }
+
+      hasReconciledThisSession = true;
+      return emitSubscriberCountChanged(exactCount);
+    } catch (error) {
+      if (error?.code === 'permission-denied') {
+        handleFirestoreError(error, OperationType.LIST, 'digestSubscribers');
+      }
+      return typeof cachedSubscriberCount === 'number' ? cachedSubscriberCount : null;
+    } finally {
+      inFlightAdminReconcile = null;
+    }
+  };
+
+  inFlightAdminReconcile = run();
+  return inFlightAdminReconcile;
+}
+
+export async function adjustDigestSubscriberCount(delta) {
+  if (delta !== 1 && delta !== -1) return cachedSubscriberCount;
+
+  const statsPath = `${DIGEST_STATS_COLLECTION}/${DIGEST_STATS_DOC_ID}`;
+  const statsRef = doc(db, DIGEST_STATS_COLLECTION, DIGEST_STATS_DOC_ID);
+
+  try {
+    const snap = await getDoc(statsRef);
+    if (!snap || typeof snap.exists !== 'function') {
+      if (typeof cachedSubscriberCount === 'number') {
+        return emitSubscriberCountChanged(Math.max(0, cachedSubscriberCount + delta));
+      }
+      return null;
+    }
+
+    if (!snap.exists()) {
+      const initialCount = delta > 0 ? 1 : 0;
+      await setDoc(statsRef, {
+        subscriberCount: initialCount,
+        updatedAt: serverTimestamp(),
+      });
+      return emitSubscriberCountChanged(initialCount);
+    }
+
+    const currentRaw = Number(snap.data()?.subscriberCount);
+    const current = Number.isFinite(currentRaw) ? Math.max(0, Math.round(currentRaw)) : 0;
+    if (delta < 0 && current <= 0) {
+      return emitSubscriberCountChanged(0);
+    }
+
+    await updateDoc(statsRef, {
+      subscriberCount: increment(delta),
+      updatedAt: serverTimestamp(),
+    });
+    return emitSubscriberCountChanged(Math.max(0, current + delta));
+  } catch (error) {
+    if (error?.code === 'permission-denied') {
+      handleFirestoreError(error, OperationType.WRITE, statsPath);
+    }
+    return cachedSubscriberCount;
+  }
 }
 
 async function ensureUserAccountDoc(uid, user) {
@@ -155,6 +400,8 @@ export function saveUserSettingsToFirestore(settings, user) {
       handleFirestoreError(error, OperationType.GET, prefPath);
     }
 
+    const wasOptedIn = prefSnap.exists() ? Boolean(prefSnap.data()?.emailDigestOptedIn) : false;
+
     if (!prefSnap.exists()) {
       try {
         await setDoc(prefRef, {
@@ -175,6 +422,10 @@ export function saveUserSettingsToFirestore(settings, user) {
       } catch (error) {
         handleFirestoreError(error, OperationType.UPDATE, prefPath);
       }
+    }
+
+    if (wasOptedIn !== safePrefs.emailDigestOptedIn) {
+      await adjustDigestSubscriberCount(safePrefs.emailDigestOptedIn ? 1 : -1);
     }
 
     return true;
@@ -330,8 +581,15 @@ export async function subscribeGuestEmailToFirestore(email) {
       optedIn: true,
       createdAt: serverTimestamp(),
     });
-    return normalized;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
+
+  const alreadyCounted = readCountedGuestEmails().includes(normalized);
+  if (!alreadyCounted) {
+    rememberCountedGuestEmail(normalized);
+    await adjustDigestSubscriberCount(1);
+  }
+
+  return normalized;
 }

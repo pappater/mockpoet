@@ -2,6 +2,10 @@ import { useState, useEffect } from 'react';
 import { Link, useInRouterContext } from 'react-router-dom';
 import { getUserSettings, saveUserSettings } from '../services/gistSettingsService';
 import {
+  SUBSCRIBER_COUNT_EVENT,
+  isDigestAdminUser,
+  loadDigestSubscriberCount,
+  reconcileDigestSubscriberCountFromFirestore,
   saveUserSettingsToFirestore,
   subscribeGuestEmailToFirestore,
 } from '../services/firestoreService';
@@ -19,6 +23,45 @@ export default function DigestSubscribeBar({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [subscriberCount, setSubscriberCount] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadDigestSubscriberCount()
+      .then((count) => {
+        if (!cancelled && typeof count === 'number') {
+          setSubscriberCount(count);
+        }
+      })
+      .catch(() => {
+        // Non-blocking stats lookup
+      });
+
+    if (user && isDigestAdminUser(user)) {
+      reconcileDigestSubscriberCountFromFirestore(user)
+        .then((count) => {
+          if (!cancelled && typeof count === 'number') {
+            setSubscriberCount(count);
+          }
+        })
+        .catch(() => {
+          // Non-blocking admin sync
+        });
+    }
+
+    const onCountChanged = (evt) => {
+      const nextCount = evt?.detail?.count;
+      if (typeof nextCount === 'number' && !cancelled) {
+        setSubscriberCount(nextCount);
+      }
+    };
+
+    window.addEventListener(SUBSCRIBER_COUNT_EVENT, onCountChanged);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(SUBSCRIBER_COUNT_EVENT, onCountChanged);
+    };
+  }, [user]);
 
   useEffect(() => {
     const sync = () => {
@@ -124,6 +167,15 @@ export default function DigestSubscribeBar({
         <div className="digest-subscribe-copy">
           <div className="digest-subscribe-head">
             <span className="digest-subscribe-title">Daily digest</span>
+            {typeof subscriberCount === 'number' && (
+              <>
+                <span className="digest-subscribe-sep" aria-hidden="true">&middot;</span>
+                <span className="digest-subscribe-count">
+                  {subscriberCount.toLocaleString()}{' '}
+                  {subscriberCount === 1 ? 'subscriber' : 'subscribers'}
+                </span>
+              </>
+            )}
             {hasRouter ? (
               <Link to="/digest" className="digest-subscribe-archive-link">
                 Read issues &rarr;

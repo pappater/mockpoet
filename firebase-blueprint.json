@@ -187,6 +187,43 @@
         }
       },
       "required": ["email", "optedIn", "createdAt"]
+    },
+    "DigestStats": {
+      "title": "DigestStats",
+      "description": "Public aggregate counter document tracking total email digest subscribers without exposing subscriber email PII.",
+      "type": "object",
+      "properties": {
+        "subscriberCount": {
+          "type": "integer",
+          "description": "Total active daily email digest subscribers."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the subscriber count was last updated."
+        }
+      },
+      "required": ["subscriberCount", "updatedAt"]
+    },
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Verified administrator anchor document enabling exact subscriber count reconciliation from Firestore.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["ownerId", "createdAt"]
     }
   },
   "firestore": {
@@ -205,6 +242,14 @@
     "/digestSubscribers/{subscriberId}": {
       "schema": { "$ref": "#/entities/DigestSubscriber" },
       "description": "Write-only guest newsletter subscription records (reads/updates/deletes blocked)."
+    },
+    "/digestStats/{statId}": {
+      "schema": { "$ref": "#/entities/DigestStats" },
+      "description": "Publicly readable aggregate subscriber count document (statId: summary) with +/-1 bounded updates and admin reconciliation."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminAccount" },
+      "description": "Read-by-owner admin role anchor documents (writes disabled from client)."
     }
   }
 }

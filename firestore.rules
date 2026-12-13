@@ -31,6 +31,13 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'pratheesheswaran@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
     function isOwner(userId) {
       return isSignedIn() && isValidId(userId) && request.auth.uid == userId;
     }
@@ -170,17 +177,52 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidDigestStats(data) {
+      return data.keys().hasAll(['subscriberCount', 'updatedAt']) &&
+        data.keys().hasOnly(['subscriberCount', 'updatedAt']) &&
+        data.subscriberCount is int &&
+        data.subscriberCount >= 0 &&
+        data.subscriberCount <= 1000000 &&
+        data.updatedAt is timestamp;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isOwner(adminId);
+      allow list, write: if false;
+    }
+
     match /digestSubscribers/{subscriberId} {
-      allow read: if false;
+      allow get: if isAdmin() && isValidId(subscriberId);
+      allow list: if isAdmin();
       allow create: if isValidId(subscriberId) &&
         isValidDigestSubscriber(incoming()) &&
         incoming().createdAt == request.time;
       allow update, delete: if false;
     }
 
-    match /users/{userId} {
-      allow get: if isOwner(userId);
+    match /digestStats/{statId} {
+      allow get: if isValidId(statId) && statId == 'summary';
       allow list: if false;
+      allow create: if isValidId(statId) &&
+        statId == 'summary' &&
+        isValidDigestStats(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || incoming().subscriberCount <= 1);
+      allow update: if isValidId(statId) &&
+        statId == 'summary' &&
+        isValidDigestStats(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['subscriberCount', 'updatedAt']) &&
+        (isAdmin() ||
+          incoming().subscriberCount == existing().subscriberCount + 1 ||
+          (existing().subscriberCount > 0 &&
+            incoming().subscriberCount == existing().subscriberCount - 1));
+      allow delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || (isAdmin() && isValidId(userId));
+      allow list: if isAdmin();
       allow create: if isVerifiedUser() &&
         isOwner(userId) &&
         isValidUserAccount(incoming(), userId) &&
@@ -196,11 +238,12 @@ service cloud.firestore {
       allow delete: if isVerifiedUser() && isOwner(userId);
 
       match /private/{docId} {
-        allow get: if isOwner(userId) &&
+        allow get: if (isOwner(userId) &&
           isValidId(docId) &&
           docId == 'preferences' &&
-          isParentAccountOwner(userId);
-        allow list: if false;
+          isParentAccountOwner(userId)) ||
+          (isAdmin() && isValidId(userId) && isValidId(docId) && docId == 'preferences');
+        allow list: if isAdmin();
         allow create: if isVerifiedUser() &&
           isOwner(userId) &&
           isValidId(docId) &&

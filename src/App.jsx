@@ -14,6 +14,10 @@ import DailyBitmaps from './pages/DailyBitmaps';
 import NewsWire from './pages/NewsWire';
 import { useTheme } from './hooks/useTheme';
 import { initAuth } from './services/authService';
+import {
+  isDigestAdminUser,
+  reconcileDigestSubscriberCountFromFirestore,
+} from './services/firestoreService';
 import { initializeNotificationPolling } from './services/notificationService';
 import { getAvailableNovels, fetchChaptersData } from './services/api';
 import { getChapterSlug } from './utils/slugify';
@@ -107,6 +111,9 @@ function AppContent() {
   useEffect(() => {
     const unsubscribe = initAuth(({ user: authUser }) => {
       setUser(authUser || null);
+      if (authUser && isDigestAdminUser(authUser)) {
+        reconcileDigestSubscriberCountFromFirestore(authUser).catch(() => {});
+      }
     });
     initializeNotificationPolling();
     return () => {

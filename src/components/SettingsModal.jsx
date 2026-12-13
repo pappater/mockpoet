@@ -6,7 +6,11 @@ import {
   restorePrivateProfile,
 } from '../services/gistSettingsService';
 import {
+  SUBSCRIBER_COUNT_EVENT,
+  isDigestAdminUser,
+  loadDigestSubscriberCount,
   loadUserSettingsFromFirestore,
+  reconcileDigestSubscriberCountFromFirestore,
   saveUserSettingsToFirestore,
   subscribeGuestEmailToFirestore,
 } from '../services/firestoreService';
@@ -31,6 +35,7 @@ export default function SettingsModal({ isOpen, onClose, user }) {
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [busyAction, setBusyAction] = useState('');
+  const [subscriberCount, setSubscriberCount] = useState(null);
 
   const browserSupportsNotifs = supportsNotifications();
 
@@ -43,6 +48,36 @@ export default function SettingsModal({ isOpen, onClose, user }) {
     setErrorMessage('');
 
     let cancelled = false;
+    loadDigestSubscriberCount()
+      .then((count) => {
+        if (!cancelled && typeof count === 'number') {
+          setSubscriberCount(count);
+        }
+      })
+      .catch(() => {
+        // Non-blocking stats lookup
+      });
+
+    if (user && isDigestAdminUser(user)) {
+      reconcileDigestSubscriberCountFromFirestore(user)
+        .then((count) => {
+          if (!cancelled && typeof count === 'number') {
+            setSubscriberCount(count);
+          }
+        })
+        .catch(() => {
+          // Non-blocking admin sync
+        });
+    }
+
+    const onCountChanged = (evt) => {
+      const nextCount = evt?.detail?.count;
+      if (typeof nextCount === 'number' && !cancelled) {
+        setSubscriberCount(nextCount);
+      }
+    };
+    window.addEventListener(SUBSCRIBER_COUNT_EVENT, onCountChanged);
+
     if (user?.uid) {
       loadUserSettingsFromFirestore(user)
         .then((remote) => {
@@ -57,6 +92,7 @@ export default function SettingsModal({ isOpen, onClose, user }) {
     }
     return () => {
       cancelled = true;
+      window.removeEventListener(SUBSCRIBER_COUNT_EVENT, onCountChanged);
     };
   }, [isOpen, user]);
 
@@ -92,6 +128,9 @@ export default function SettingsModal({ isOpen, onClose, user }) {
         saveUserSettings(loaded, res.user);
         if (!remote) {
           await persistToCloud(loaded, res.user);
+        }
+        if (isDigestAdminUser(res.user)) {
+          reconcileDigestSubscriberCountFromFirestore(res.user, { force: true }).catch(() => {});
         }
         setStatusMessage(`Signed in as ${res.user.email}.`);
       }
@@ -269,6 +308,29 @@ export default function SettingsModal({ isOpen, onClose, user }) {
     setStatusMessage('Subscription paused on this device.');
   };
 
+  const handleSyncCount = async () => {
+    if (!isDigestAdminUser(user)) return;
+    setBusyAction('sync-count');
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      const count = await reconcileDigestSubscriberCountFromFirestore(user, { force: true });
+      if (typeof count === 'number') {
+        setSubscriberCount(count);
+        setStatusMessage(
+          `Synced ${count.toLocaleString()} ${count === 1 ? 'subscriber' : 'subscribers'} from Firestore.`
+        );
+      } else {
+        setErrorMessage('Could not sync subscriber count from Firestore right now.');
+      }
+    } catch (err) {
+      setErrorMessage(err?.message || 'Could not sync subscriber count from Firestore.');
+    } finally {
+      setBusyAction('');
+    }
+  };
+
+  const isAdmin = isDigestAdminUser(user);
   const activeContentTypes = Array.isArray(settings.notifications?.contentTypes)
     ? settings.notifications.contentTypes
     : ['quotes', 'poems', 'short_stories', 'essays'];
@@ -447,7 +509,27 @@ export default function SettingsModal({ isOpen, onClose, user }) {
           </section>
 
           <section className="settings-section">
-            <h3 className="settings-section-title">Daily Email Digest</h3>
+            <div className="settings-section-head">
+              <h3 className="settings-section-title">Daily Email Digest</h3>
+              <div className="settings-section-meta">
+                {typeof subscriberCount === 'number' && (
+                  <span className="settings-section-count">
+                    {subscriberCount.toLocaleString()}{' '}
+                    {subscriberCount === 1 ? 'subscriber' : 'subscribers'}
+                  </span>
+                )}
+                {isAdmin && (
+                  <button
+                    type="button"
+                    className="settings-section-sync"
+                    onClick={handleSyncCount}
+                    disabled={busyAction === 'sync-count'}
+                  >
+                    {busyAction === 'sync-count' ? 'Syncing…' : 'Sync'}
+                  </button>
+                )}
+              </div>
+            </div>
             {user ? (
               <label className="settings-toggle-row">
                 <input

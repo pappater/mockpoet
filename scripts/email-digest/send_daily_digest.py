@@ -34,10 +34,10 @@ GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
 SITE_URL = os.environ.get("SITE_URL", "https://pappater.github.io/mockpoet/")
 
 
-def load_firestore_subscribers():
+def _build_firestore_client():
     raw_sa = (FIREBASE_SERVICE_ACCOUNT or "").strip()
     if not raw_sa:
-        return []
+        return None, None
     try:
         from google.cloud import firestore
         from google.oauth2 import service_account
@@ -50,7 +50,18 @@ def load_firestore_subscribers():
             credentials=creds,
             database=FIRESTORE_DATABASE_ID,
         )
+        return client, firestore
+    except Exception as exc:
+        print(f"Warning: could not initialize Firestore client: {exc}")
+        return None, None
 
+
+def load_firestore_subscribers(client=None):
+    if client is None:
+        client, _ = _build_firestore_client()
+    if client is None:
+        return []
+    try:
         emails = []
         for snap in client.collection("digestSubscribers").where("optedIn", "==", True).stream():
             data = snap.to_dict() or {}
@@ -74,11 +85,30 @@ def load_firestore_subscribers():
         return []
 
 
-def load_subscribers():
+def sync_firestore_subscriber_count(count, client=None, firestore_mod=None):
+    if client is None or firestore_mod is None:
+        client, firestore_mod = _build_firestore_client()
+    if client is None or firestore_mod is None:
+        return
+    try:
+        safe_count = max(0, int(count))
+        client.collection("digestStats").document("summary").set(
+            {
+                "subscriberCount": safe_count,
+                "updatedAt": firestore_mod.SERVER_TIMESTAMP,
+            }
+        )
+        print(f"Synced digestStats/summary subscriberCount={safe_count}")
+    except Exception as exc:
+        print(f"Warning: could not sync digestStats/summary: {exc}")
+
+
+def load_subscribers(sync_stats=True):
+    client, firestore_mod = _build_firestore_client()
     subscribers = []
     seen = set()
 
-    for email in load_firestore_subscribers():
+    for email in load_firestore_subscribers(client):
         if email.lower() not in seen:
             seen.add(email.lower())
             subscribers.append({"email": email, "emailDigest": {"optedIn": True}})
@@ -105,6 +135,10 @@ def load_subscribers():
                 seen.add(email.lower())
                 subscribers.append({"email": email, "emailDigest": {"optedIn": True}})
 
+    real_subscriber_count = len(subscribers)
+    if sync_stats:
+        sync_firestore_subscriber_count(real_subscriber_count, client, firestore_mod)
+
     if not subscribers and GMAIL_ADDRESS:
         print("No external subscriber list configured; sending daily digest to GMAIL_ADDRESS.")
         subscribers.append({"email": GMAIL_ADDRESS, "emailDigest": {"optedIn": True}})
@@ -114,12 +148,12 @@ def load_subscribers():
 
 def main():
     issue, _ = generate_and_publish(force=False, seed_days=30, use_gemini=True)
+    subscribers = load_subscribers(sync_stats=True)
 
     if not GMAIL_ADDRESS or not GMAIL_APP_PASSWORD:
         print("Gmail SMTP secrets not configured; generated archive only and skipped email delivery.")
         return
 
-    subscribers = load_subscribers()
     if not subscribers:
         print("No opted-in recipients configured.")
         return

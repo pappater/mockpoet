@@ -14,6 +14,10 @@ vi.mock('../services/digestService', async () => {
 });
 
 vi.mock('../services/firestoreService', () => ({
+  SUBSCRIBER_COUNT_EVENT: 'mockpoetSubscriberCountChanged',
+  isDigestAdminUser: vi.fn(() => false),
+  loadDigestSubscriberCount: vi.fn().mockResolvedValue(12),
+  reconcileDigestSubscriberCountFromFirestore: vi.fn().mockResolvedValue(null),
   saveUserSettingsToFirestore: vi.fn().mockResolvedValue(true),
   subscribeGuestEmailToFirestore: vi.fn().mockResolvedValue('reader@mockpoet.com'),
   loadAllWordSearchProgressFromFirestore: vi.fn().mockResolvedValue({
@@ -278,6 +282,7 @@ describe('Digest page', () => {
     });
 
     expect(screen.getByText('6TH DEC 2026, ISSUE 30')).toBeInTheDocument();
+    expect(screen.getByText('12 subscribers')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'AFICIONADO' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'அந்தி' })).toBeInTheDocument();
     expect(screen.getByText(/அகழ்வாரைத் தாங்கும் நிலம்போலத் தம்மை/)).toBeInTheDocument();

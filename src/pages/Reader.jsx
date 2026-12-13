@@ -359,7 +359,12 @@ export default function Reader({ user = null, onOpenSettings = null }) {
         loading={loading}
         error={error}
         onRetry={handleRetry}
-        isLastChapter={Boolean(chaptersData && activeChapterNum === chaptersData.total_chapters)}
+        isLastChapter={Boolean(
+          chaptersData &&
+            currentIndex >= 0 &&
+            (currentIndex === chaptersData.chapters.length - 1 ||
+              activeChapterNum === chaptersData.total_chapters)
+        )}
         isBookComplete={Boolean(chaptersData?.completed)}
         publishedDate={currentMeta?.published_date || null}
         hasPrev={Boolean(prevChapterObj)}
