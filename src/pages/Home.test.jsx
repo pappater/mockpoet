@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Home from './Home';
 import * as api from '../services/api';
@@ -139,5 +139,49 @@ describe('Home', () => {
     expect(screen.getByText('3 Tech Essays Available')).toBeInTheDocument();
     expect(screen.getByText('3 Chapters Available')).toBeInTheDocument();
     expect(screen.queryByText(/0 .*Available/i)).not.toBeInTheDocument();
+  });
+
+  it('excludes continuing novels, serialized non-fiction, and plays from Today\'s Pick and Random read', async () => {
+    const serializedWorks = [
+      { key: 'weight_of_promises', title: 'The Weight of Promises', description: 'Novel', type: 'novel', language: 'English' },
+      { key: 'quiet_engines', title: 'The Quiet Engines', description: 'Serialized history', type: 'non_fiction', language: 'English' },
+      { key: 'before_it_had_a_name', title: 'Before It Had a Name', description: 'Serialized history', type: 'non_fiction', language: 'English' },
+      { key: 'clockmakers_alibi', title: "The Clockmaker's Alibi", description: 'Ongoing drama', type: 'drama', language: 'English' },
+      { key: 'monsoon_street', title: 'Glass Houses on Monsoon Street', description: 'Ongoing drama', type: 'drama', language: 'English' },
+      { key: 'paper_lantern', title: 'The Paper Lantern', description: 'Short tales', type: 'short_stories', language: 'English' },
+    ];
+    api.getAvailableNovels.mockReturnValue(serializedWorks);
+    api.fetchChaptersData.mockImplementation(async (key) => ({
+      novel_title: serializedWorks.find((w) => w.key === key)?.title || key,
+      total_chapters: 1,
+      completed: false,
+      chapters: [
+        { chapter: 1, chapter_name: `Entry for ${key}`, url: `${key}.md`, filename: `${key}.md` },
+      ],
+    }));
+
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Entry for paper_lantern')).toBeInTheDocument();
+    });
+
+    const randomBtn = screen.getByRole('button', { name: /Random read/i });
+    for (let i = 0; i < 6; i += 1) {
+      fireEvent.click(randomBtn);
+    }
+
+    const selectedNovels = setItemSpy.mock.calls
+      .filter(([storageKey]) => storageKey === 'selectedNovel')
+      .map(([, value]) => value);
+
+    expect(selectedNovels.length).toBeGreaterThanOrEqual(6);
+    expect(selectedNovels.every((k) => k === 'paper_lantern')).toBe(true);
+    setItemSpy.mockRestore();
   });
 });

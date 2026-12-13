@@ -1,4 +1,5 @@
 import { CONFIG } from '../config';
+import { filterStandaloneCollections } from '../utils/collectionFilters';
 
 const BASE_PATH = import.meta.env.BASE_URL || '/';
 
@@ -128,6 +129,14 @@ export function getAvailableNovels() {
       subgenre: CONFIG.novels[key].subgenre || '',
       language: CONFIG.novels[key].language || 'English',
     }));
+}
+
+/**
+ * Get all standalone (non-serialized) works whose entries end in a single read
+ * @returns {Array} Array of standalone work metadata objects
+ */
+export function getStandaloneCollections() {
+  return filterStandaloneCollections(getAvailableNovels());
 }
 
 function buildEntriesFromGistFiles(filesObj, gistId) {

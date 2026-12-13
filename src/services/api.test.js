@@ -4,6 +4,7 @@ import {
   fetchChaptersData,
   fetchChapterContent,
   getAvailableNovels,
+  getStandaloneCollections,
   normalizeChaptersData,
   parseMarkdown,
 } from './api';
@@ -140,5 +141,17 @@ describe('api Gist single source of truth & catalog count syncing', () => {
       '<a href="https://news.ycombinator.com/item?id=1_2" class="prose-external-link" target="_blank" rel="noopener noreferrer">SQLite Small Software</a>'
     );
     expect(rendered).toContain('<code>news.ycombinator.com</code>');
+  });
+
+  it('getStandaloneCollections excludes novels, serialized non-fiction, and plays', () => {
+    const standalone = getStandaloneCollections();
+    const types = new Set(standalone.map((item) => item.type));
+    expect(types.has('novel')).toBe(false);
+    expect(types.has('non_fiction')).toBe(false);
+    expect(types.has('drama')).toBe(false);
+    expect(types.has('short_stories')).toBe(true);
+    expect(types.has('poems')).toBe(true);
+    expect(types.has('essays')).toBe(true);
+    expect(types.has('quotes')).toBe(true);
   });
 });

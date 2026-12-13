@@ -14,6 +14,10 @@ import {
   getMostRecentRead,
   getBookmarks,
 } from '../utils/readingState';
+import {
+  filterStandaloneCollections,
+  getTodaysPickCandidates,
+} from '../utils/collectionFilters';
 
 import './Home.css';
 
@@ -143,26 +147,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
         }
         setBooks(bookData);
 
-        const spotlightPool = bookData.filter(
-          (b) =>
-            [
-              'paper_lantern',
-              'unedited_hour',
-              'salt_and_amber',
-              'tamil_poetry',
-              'thinai_thuligal',
-              'curious_ledger',
-              'tech_ledger',
-              'morning_editorial',
-              'everyday_manual',
-              'world_frontpage',
-              'quiet_engines',
-              'before_it_had_a_name',
-              'clockmakers_alibi',
-              'monsoon_street',
-              'pocket_wisdom',
-            ].includes(b.key) && b.rawChapters.length > 0
-        );
+        const spotlightPool = getTodaysPickCandidates(bookData);
         if (spotlightPool.length > 0) {
           const daySeed = Math.floor(Date.now() / 86400000);
           const pickedBook = spotlightPool[daySeed % spotlightPool.length];
@@ -276,7 +261,9 @@ export default function Home({ user = null, onOpenSettings = null }) {
   const todayBitmap = useMemo(() => buildDailyBitmapForDate(), []);
 
   const handleSurpriseMe = () => {
-    const eligible = books.filter((b) => b.rawChapters.length > 0);
+    const eligible = filterStandaloneCollections(books).filter(
+      (b) => b.rawChapters.length > 0
+    );
     if (eligible.length === 0) return;
     const book = eligible[Math.floor(Math.random() * eligible.length)];
     const chapter = book.rawChapters[Math.floor(Math.random() * book.rawChapters.length)];

@@ -20,6 +20,7 @@ import {
 } from './services/firestoreService';
 import { initializeNotificationPolling } from './services/notificationService';
 import { getAvailableNovels, fetchChaptersData } from './services/api';
+import { filterStandaloneCollections } from './utils/collectionFilters';
 import { getChapterSlug } from './utils/slugify';
 
 function getRouterBasename() {
@@ -138,14 +139,21 @@ function AppContent() {
 
   const handleOpenRandomFromEgg = async () => {
     try {
-      const novels = getAvailableNovels();
-      if (!novels.length) return;
-      const picked = novels[Math.floor(Math.random() * novels.length)];
-      const data = await fetchChaptersData(picked.key);
-      if (data?.chapters?.length) {
-        const ch = data.chapters[Math.floor(Math.random() * data.chapters.length)];
-        sessionStorage.setItem('selectedNovel', picked.key);
-        navigate(`/reader/${picked.key}/${getChapterSlug(ch)}`);
+      const standaloneWorks = filterStandaloneCollections(getAvailableNovels());
+      if (!standaloneWorks.length) return;
+      const shuffled = [...standaloneWorks].sort(() => Math.random() - 0.5);
+      for (const picked of shuffled.slice(0, 4)) {
+        try {
+          const data = await fetchChaptersData(picked.key);
+          if (data?.chapters?.length) {
+            const ch = data.chapters[Math.floor(Math.random() * data.chapters.length)];
+            sessionStorage.setItem('selectedNovel', picked.key);
+            navigate(`/reader/${picked.key}/${getChapterSlug(ch)}`);
+            return;
+          }
+        } catch {
+          // Try next standalone work if one fails to load
+        }
       }
     } catch {
       // ignore fallback
