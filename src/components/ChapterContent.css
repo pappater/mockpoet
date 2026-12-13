@@ -618,6 +618,17 @@
   margin-bottom: 0.45em;
 }
 
+.prose-canvas .prose-external-link {
+  color: var(--reader-title);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+
+.prose-canvas .prose-external-link:hover {
+  color: var(--accent-color);
+}
+
 .prose-canvas .editorial-rule {
   border: none;
   border-top: 1px solid var(--reader-border);

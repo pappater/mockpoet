@@ -1,0 +1,73 @@
+name: Daily Trending Web Index (The World Frontpage) to Gist
+
+on:
+  schedule:
+    - cron: '0 13 * * *'  # Runs ahead of daily-email-digest (15:00 UTC) so digest pulls fresh trending links
+  workflow_dispatch:
+
+concurrency:
+  group: mockpoet-repo-write
+  cancel-in-progress: false
+
+jobs:
+  curate-world-frontpage:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r scripts/world-frontpage/requirements.txt
+
+      - name: Curate and publish trending web index
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-4-hydrogen
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          WORLD_FRONTPAGE_GIST_ID: ${{ secrets.WORLD_FRONTPAGE_GIST_ID }}
+        run: |
+          python scripts/world-frontpage/trending_daily_to_gist.py
+
+      - name: Sync catalog to public folder (fallback only)
+        if: env.FALLBACK_COMMIT_DOCS == 'true'
+        run: |
+          mkdir -p public/docs/world-frontpage
+          cp docs/world-frontpage/chapters.json public/docs/world-frontpage/chapters.json
+
+      - name: Commit and push config (or fallback docs if Gist unavailable)
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          if [ "${FALLBACK_COMMIT_DOCS:-false}" = "true" ]; then
+            git add docs/world-frontpage/ public/docs/world-frontpage/ src/config.js config.js
+          else
+            git add src/config.js config.js
+          fi
+          if ! git diff --staged --quiet; then
+            git commit -m "Update The World Frontpage catalog & Gist sync"
+            for attempt in 1 2 3; do
+              git push && break
+              git pull --rebase -X theirs origin main || {
+                git rebase --abort || true
+                git fetch origin main
+                git reset --soft origin/main
+                if [ "${FALLBACK_COMMIT_DOCS:-false}" = "true" ]; then
+                  git add docs/world-frontpage/ public/docs/world-frontpage/ src/config.js config.js
+                else
+                  git add src/config.js config.js
+                fi
+                git diff --staged --quiet || git commit -m "Update The World Frontpage catalog & Gist sync"
+              }
+            done
+          fi

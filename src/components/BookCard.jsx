@@ -53,6 +53,9 @@ export default function BookCard({
   } else if (subgenre === 'How-To Guide') {
     contentLabel = `${chapters} Guide${chapters !== 1 ? 's' : ''} Available`;
     genreLabel = 'How-To Guide';
+  } else if (subgenre === 'Trending Web') {
+    contentLabel = `${chapters} Edition${chapters !== 1 ? 's' : ''} Available`;
+    genreLabel = 'Trending Web';
   } else if (isEssays) {
     contentLabel = `${chapters} Essay${chapters !== 1 ? 's' : ''} Available`;
     genreLabel = 'Essays';

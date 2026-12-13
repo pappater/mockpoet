@@ -32,6 +32,7 @@ from sources import (  # noqa: E402
     fetch_daily_quote,
     fetch_website_of_the_day,
     fetch_words_movies,
+    fetch_world_frontpage_links,
     generate_news_briefs,
     generate_words_of_the_day,
     select_curated_images,
@@ -230,6 +231,7 @@ def build_issue_for_date(dt, issue_number, existing_issues, use_gemini=True):
     quote = fetch_daily_quote(rng, used_quotes=used["quotes"])
     latlong = select_latlong(rng, used_places=used["places"])
     news_briefs = generate_news_briefs(rng, date_str, use_gemini=use_gemini)
+    trending_web = fetch_world_frontpage_links(rng, limit=6)
     word_search = build_daily_word_search_spec(date_str, words, rng)
     daily_bitmap = build_daily_bitmap_spec(date_str, issue_number)
 
@@ -245,6 +247,7 @@ def build_issue_for_date(dt, issue_number, existing_issues, use_gemini=True):
             "tamil": words["tamil"],
         },
         "dispatches": dispatches,
+        "trendingWeb": trending_web,
         "serialCursor": serial_cursor,
         "triptychImages": curated["triptychImages"],
         "kural": kural,
@@ -262,6 +265,7 @@ def build_issue_for_date(dt, issue_number, existing_issues, use_gemini=True):
             "websiteSource": website.get("source", "curated-fallback"),
             "quoteSource": quote.get("source", "niche"),
             "notesIncluded": any(d.get("category") == "Field Note" for d in dispatches),
+            "worldFrontpageCount": len(trending_web),
             "wordsGeneratedByGemini": bool(words.get("generatedByGemini")),
         },
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),

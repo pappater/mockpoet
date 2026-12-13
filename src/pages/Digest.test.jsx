@@ -130,6 +130,22 @@ const SAMPLE_ARCHIVE = {
         displayUrl: 'awwwards.com',
         note: 'There is peace in the look and feel of a calm webpage.',
       },
+      trendingWeb: [
+        {
+          title: 'How Honeybees Use Geometry to Pack Cells With Minimum Wax',
+          url: 'https://www.quantamagazine.org/honeybee-geometry/',
+          domain: 'quantamagazine.org',
+          category: 'Mathematics',
+          summary: 'Geometric packing efficiency in natural hexagonal comb structures.',
+        },
+        {
+          title: 'The First Map of Every Ocean Trench Measured From Orbit',
+          url: 'https://www.nature.com/articles/ocean-map',
+          domain: 'nature.com',
+          category: 'Earth Science',
+          summary: 'Radar altimetry reveals deep seabed fractures.',
+        },
+      ],
       movieScript: {
         line: "You never know what you're gonna get.",
         source: 'Forrest Gump',
@@ -301,6 +317,19 @@ describe('Digest page', () => {
     expect(screen.queryByRole('heading', { name: 'Album Cover' })).not.toBeInTheDocument();
     expect(screen.getByText('Harbor dusk train')).toBeInTheDocument();
     expect(screen.getByText('Night Print Geometry')).toBeInTheDocument();
+
+    // The World Frontpage worldwide trending links section
+    const frontpageRegion = screen.getByRole('region', {
+      name: /The World Frontpage trending articles across the web/i,
+    });
+    expect(frontpageRegion).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /How Honeybees Use Geometry/i })
+    ).toHaveAttribute('href', 'https://www.quantamagazine.org/honeybee-geometry/');
+    expect(screen.getByRole('link', { name: /Open full edition/i })).toHaveAttribute(
+      'href',
+      '/reader/world_frontpage'
+    );
 
     // Daily Briefing & Almanac section with verified Current Affairs source links
     const newsDesk = screen.getByRole('region', { name: /Daily Briefing and Almanac/i });

@@ -39,6 +39,9 @@ jobs:
           MONSOON_STREET_GIST_ID: ${{ secrets.MONSOON_STREET_GIST_ID }}
           POCKET_WISDOM_GIST_ID: ${{ secrets.POCKET_WISDOM_GIST_ID }}
           TUMBLR_POETRY_GIST_ID: ${{ secrets.TUMBLR_POETRY_GIST_ID }}
+          BEFORE_IT_HAD_A_NAME_GIST_ID: ${{ secrets.BEFORE_IT_HAD_A_NAME_GIST_ID }}
+          WORLD_FRONTPAGE_GIST_ID: ${{ secrets.WORLD_FRONTPAGE_GIST_ID }}
+          THINAI_THULIGAL_GIST_ID: ${{ secrets.THINAI_THULIGAL_GIST_ID }}
         run: |
           python scripts/sync_all_gists.py
 

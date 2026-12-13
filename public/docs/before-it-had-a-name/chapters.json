@@ -1,0 +1,22 @@
+{
+  "novel_title": "Before It Had a Name",
+  "genre": "Non-Fiction",
+  "subgenre": "History of Ideas",
+  "difficulty": "medium",
+  "update_frequency": "Updated daily (1 of 14 chapters)",
+  "planned_chapters": 14,
+  "last_updated": "2026-12-13 08:00:00 UTC",
+  "completed": false,
+  "total_chapters": 1,
+  "gist_id": "",
+  "chapters": [
+    {
+      "chapter": 1,
+      "filename": "chapter_001.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "The Dot That Stood for Nothing",
+      "published_date": "2026-12-13 08:00:00 UTC"
+    }
+  ]
+}

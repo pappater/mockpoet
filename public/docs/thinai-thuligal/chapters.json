@@ -1,0 +1,23 @@
+{
+  "novel_title": "திணைத் துளிகள் (Thinai Drops)",
+  "genre": "Poetry",
+  "subgenre": "Tamil Micro-Verse",
+  "language": "Tamil",
+  "difficulty": "medium",
+  "update_frequency": "Updated daily",
+  "last_updated": "2026-12-13 08:00:00 UTC",
+  "completed": false,
+  "total_chapters": 1,
+  "gist_id": "",
+  "chapters": [
+    {
+      "chapter": 1,
+      "filename": "poem_001.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "வெண்சங்கு நெய்தல்",
+      "poetry_type": "நெய்தல் திணை - மாலைக் கடலும் காத்திருப்பும் (Neithal Dusk & Quiet Longing)",
+      "published_date": "2026-12-13 08:00:00 UTC"
+    }
+  ]
+}

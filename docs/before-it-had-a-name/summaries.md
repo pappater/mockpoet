@@ -1,0 +1,3 @@
+## Chapter 1: The Dot That Stood for Nothing
+
+In ninth-century Gwalior, stonecarvers engraved an unmistakable circular symbol for *śūnya* (zero) inside the Chaturbhuj Temple wall—marking numbers like 270 and 50 without ambiguity. Before zero earned a full mathematical identity in Brahmagupta's *Brāhmasphuṭasiddhānta* (628 CE), scribes worked around empty columns on dust boards and abaci. Once "nothing" received a visible digit and arithmetic rules of its own, commerce, astronomy, and algebra accelerated from slow hand-tallies to portable place-value notation—pointing next toward ships anchored off Adriatic piers trying to count forty invisible days at sea.

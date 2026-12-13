@@ -114,6 +114,18 @@ export const CONFIG = {
       type: 'poems',
       language: 'Tamil'
     },
+    thinai_thuligal: {
+      title: "திணைத் துளிகள் (Thinai Drops)",
+      description: "Daily Tamil lyrical miniatures and modern micro-poems rooted in the five Sangam terrains and contemporary stillness.",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/thinai-thuligal',
+      type: 'poems',
+      subgenre: 'Tamil Micro-Verse',
+      language: 'Tamil'
+    },
     hydrogen_jukebox: {
       title: "Hydrogen Jukebox",
       description: "Completed 298-poem anthology echoing twentieth-century modernist and beat voices.",
@@ -188,6 +200,17 @@ export const CONFIG = {
       type: 'essays',
       subgenre: 'How-To Guide'
     },
+    world_frontpage: {
+      title: "The World Frontpage",
+      description: "Daily Hacker News–style index of high-trending reads across the entire web—science, history, culture, economics, craft, and oddities with zero category limits.",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/world-frontpage',
+      type: 'essays',
+      subgenre: 'Trending Web'
+    },
     quiet_engines: {
       title: "The Quiet Engines",
       description: "A serialized non-fiction history of how everyday mechanisms—clocks, milestones, lead type, and water tanks—remade human habit.",
@@ -197,6 +220,17 @@ export const CONFIG = {
       },
       localPath: 'docs/quiet-engines',
       type: 'non_fiction'
+    },
+    before_it_had_a_name: {
+      title: "Before It Had a Name",
+      description: "A serialized non-fiction history of how unnamed breakthroughs—zero, double-entry ledgers, quarantine flags, musical temperament, and shipping containers—quietly reordered civilization.",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/before-it-had-a-name',
+      type: 'non_fiction',
+      subgenre: 'History of Ideas'
     },
     clockmakers_alibi: {
       title: "The Clockmaker's Alibi",

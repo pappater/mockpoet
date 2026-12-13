@@ -3,7 +3,9 @@ import {
   clearApiCaches,
   fetchChaptersData,
   fetchChapterContent,
+  getAvailableNovels,
   normalizeChaptersData,
+  parseMarkdown,
 } from './api';
 
 describe('api Gist single source of truth & catalog count syncing', () => {
@@ -120,5 +122,23 @@ describe('api Gist single source of truth & catalog count syncing', () => {
       chapters: [{ chapter: 1 }, { chapter: 2 }, { chapter: 3 }],
     });
     expect(normalized.total_chapters).toBe(3);
+  });
+
+  it('registers Before It Had a Name, The World Frontpage, and Thinai Drops in catalog metadata', () => {
+    const keys = new Set(getAvailableNovels().map((item) => item.key));
+    expect(keys.has('before_it_had_a_name')).toBe(true);
+    expect(keys.has('world_frontpage')).toBe(true);
+    expect(keys.has('thinai_thuligal')).toBe(true);
+  });
+
+  it('renders external markdown links and inline domains safely inside parseMarkdown', () => {
+    const rendered = parseMarkdown(
+      '# Title\n\n### 1. [SQLite Small Software](https://news.ycombinator.com/item?id=1_2)\n**Category:** Software · `news.ycombinator.com`',
+      'essays'
+    );
+    expect(rendered).toContain(
+      '<a href="https://news.ycombinator.com/item?id=1_2" class="prose-external-link" target="_blank" rel="noopener noreferrer">SQLite Small Software</a>'
+    );
+    expect(rendered).toContain('<code>news.ycombinator.com</code>');
   });
 });

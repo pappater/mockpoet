@@ -102,6 +102,17 @@ const CONFIG = {
       localPath: 'docs/tamil-poetry',
       type: 'poems'
     },
+    thinai_thuligal: {
+      title: "திணைத் துளிகள் (Thinai Drops)",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/thinai-thuligal',
+      type: 'poems',
+      subgenre: 'Tamil Micro-Verse',
+      language: 'Tamil'
+    },
     hydrogen_jukebox: {
       title: "Hydrogen Jukebox",
       gist: {
@@ -169,6 +180,16 @@ const CONFIG = {
       type: 'essays',
       subgenre: 'How-To Guide'
     },
+    world_frontpage: {
+      title: "The World Frontpage",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/world-frontpage',
+      type: 'essays',
+      subgenre: 'Trending Web'
+    },
     quiet_engines: {
       title: "The Quiet Engines",
       gist: {
@@ -177,6 +198,16 @@ const CONFIG = {
       },
       localPath: 'docs/quiet-engines',
       type: 'non_fiction'
+    },
+    before_it_had_a_name: {
+      title: "Before It Had a Name",
+      gist: {
+        username: 'pappater',
+        id: ''
+      },
+      localPath: 'docs/before-it-had-a-name',
+      type: 'non_fiction',
+      subgenre: 'History of Ideas'
     },
     clockmakers_alibi: {
       title: "The Clockmaker's Alibi",

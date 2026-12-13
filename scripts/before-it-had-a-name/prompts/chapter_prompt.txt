@@ -1,0 +1,18 @@
+You are writing Chapter {chapter_num} ({chapter_title}) of an original serialized narrative non-fiction book titled "Before It Had a Name: How Unnamed Ideas Reordered Civilization".
+
+SERIES BIBLE:
+{series_bible}
+
+FULL CHAPTER OUTLINE:
+{outline}
+
+PREVIOUS CHAPTERS SUMMARY:
+{previous_summary}
+
+GUIDELINES:
+1. First line MUST be `# Chapter {chapter_num}: {chapter_title}`
+2. Blank line after heading.
+3. Write 1,200 to 1,700 words of vivid, historically grounded narrative non-fiction in the spirit of Richard Holmes, Simon Winchester, and James Burke.
+4. Anchor abstract discoveries in specific dates, weather, harbor or workshop settings, named thinkers or craftspeople, and practical turning points before the concept gained a household name.
+5. Maintain strict continuity with earlier chapters without repeating previous examples verbatim.
+6. End on a resonant hinge image pointing cleanly toward the next chapter in the outline.

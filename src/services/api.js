@@ -132,7 +132,7 @@ export function getAvailableNovels() {
 
 function buildEntriesFromGistFiles(filesObj, gistId) {
   const entries = [];
-  const entryPattern = /^(chapter|story|poem|essay|editorial|guide|entry|act|quote)_(\d+)(?:_scene_(\d+))?\.md$/i;
+  const entryPattern = /^(chapter|story|poem|essay|editorial|guide|entry|edition|act|quote)_(\d+)(?:_scene_(\d+))?\.md$/i;
   for (const [fname, fmeta] of Object.entries(filesObj || {})) {
     const match = fname.match(entryPattern);
     if (!match) continue;
@@ -483,13 +483,34 @@ export function parseMarkdown(markdown, bookType = 'novel') {
       .replace(/>/g, '&gt;');
 
   const formatInline = (line) => {
-    let out = escapeHtml(line);
+    const preservedLinks = [];
+    let tokenized = String(line || '').replace(
+      /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+      (_, label, rawUrl) => {
+        const idx = preservedLinks.length;
+        preservedLinks.push({ label, rawUrl });
+        return `@@MP_LINK_${idx}@@`;
+      }
+    );
+
+    let out = escapeHtml(tokenized);
+    out = out.replace(/`([^`]+?)`/g, '<code>$1</code>');
     out = out.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     out = out.replace(/__(.+?)__/g, '<strong>$1</strong>');
     out = out.replace(/\*([^*]+?)\*/g, '<em>$1</em>');
     out = out.replace(/(^|\s)_([^_]+?)_/g, '$1<em>$2</em>');
     if (bookType === 'drama') {
       out = out.replace(/\[([^\]]+)\]/g, '<span class="stage-direction">[$1]</span>');
+    }
+
+    if (preservedLinks.length > 0) {
+      out = out.replace(/@@MP_LINK_(\d+)@@/g, (_, idxStr) => {
+        const entry = preservedLinks[Number(idxStr)];
+        if (!entry) return '';
+        const safeHref = escapeHtml(entry.rawUrl).replace(/"/g, '&quot;');
+        const safeLabel = escapeHtml(entry.label);
+        return `<a href="${safeHref}" class="prose-external-link" target="_blank" rel="noopener noreferrer">${safeLabel}</a>`;
+      });
     }
     return out;
   };

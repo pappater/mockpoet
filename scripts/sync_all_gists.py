@@ -222,6 +222,33 @@ COLLECTIONS = [
         "extra_files": [],
     },
     {
+        "slug": "before-it-had-a-name",
+        "config_key": "before_it_had_a_name",
+        "env_var": "BEFORE_IT_HAD_A_NAME_GIST_ID",
+        "file_prefix": "chapter_",
+        "ensure_ascii": True,
+        "extra_files": ["series_bible.md", "outline.md", "summaries.md"],
+        "description": "Before It Had a Name - Serialized Non-Fiction Book",
+    },
+    {
+        "slug": "world-frontpage",
+        "config_key": "world_frontpage",
+        "env_var": "WORLD_FRONTPAGE_GIST_ID",
+        "file_prefix": "edition_",
+        "ensure_ascii": False,
+        "extra_files": [],
+        "description": "The World Frontpage - Daily Worldwide Trending Web Index",
+    },
+    {
+        "slug": "thinai-thuligal",
+        "config_key": "thinai_thuligal",
+        "env_var": "THINAI_THULIGAL_GIST_ID",
+        "file_prefix": "poem_",
+        "ensure_ascii": False,
+        "extra_files": [],
+        "description": "திணைத் துளிகள் (Thinai Drops) - Daily Tamil Micro-Verse",
+    },
+    {
         "slug": "tumblr-poems",
         "config_key": "stray_ink",
         "env_var": "TUMBLR_POETRY_GIST_ID",
@@ -357,7 +384,21 @@ def sync_collection(gh: Github, cfg: dict) -> bool:
     meta["chapters"] = ordered_chapters
 
     catalog_json = json.dumps(meta, indent=2, ensure_ascii=cfg["ensure_ascii"])
-    refreshed.edit(files=sanitize_gist_files({"chapters.json": catalog_json}))
+    gist_catalog_patch = {"chapters.json": catalog_json}
+    if slug == "world-frontpage" and ordered_chapters:
+        latest_edition = ordered_chapters[-1]
+        if latest_edition.get("items"):
+            gist_catalog_patch["trending_latest.json"] = json.dumps(
+                {
+                    "edition": latest_edition.get("chapter"),
+                    "title": latest_edition.get("chapter_name", "The World Frontpage"),
+                    "updatedAt": meta["last_updated"],
+                    "items": latest_edition["items"],
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+    refreshed.edit(files=sanitize_gist_files(gist_catalog_patch))
 
     save_text(docs_dir / "chapters.json", catalog_json)
     save_text(public_docs_dir / "chapters.json", catalog_json)

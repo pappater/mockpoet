@@ -281,6 +281,43 @@ def _build_email_almanac_html(
     )
 
 
+def _build_email_world_frontpage_html(issue, base_url, max_items=5, max_summary_chars=155):
+    items = [it for it in (issue.get("trendingWeb") or []) if isinstance(it, dict) and it.get("url")]
+    if not items:
+        return ""
+
+    shown = items[:max_items]
+    rows_html = []
+    for idx, it in enumerate(shown):
+        title = _e(it.get("title") or "")
+        url = _u(it.get("url"), base_url)
+        domain = _e(it.get("domain") or "")
+        cat = _e(it.get("category") or "Open Web")
+        summary = _e(_trim_chars(it.get("summary") or "", max_chars=max_summary_chars))
+        border_bottom = "border-bottom:1px solid #D2D2CA;padding-bottom:10px;margin-bottom:10px;" if idx < len(shown) - 1 else "margin-bottom:0;"
+        rows_html.append(
+            f'<div style="{border_bottom}">'
+            f'<p style="margin:0 0 3px;font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#4D4D49;">'
+            f'<span style="display:inline-block;background:#0E0E0E;color:#F4F4F0;padding:1px 5px;margin-right:6px;">{cat}</span>'
+            f'{idx + 1:02d}. {domain}</p>'
+            f'<p style="margin:0 0 4px;font-family:\'Archivo\',-apple-system,BlinkMacSystemFont,sans-serif;font-size:14.5px;font-weight:700;line-height:1.3;">'
+            f'<a href="{url}" style="color:#0E0E0E;text-decoration:underline;">{title} &rarr;</a></p>'
+            f'<p style="margin:0;font-family:Georgia,\'Times New Roman\',serif;font-size:12.5px;line-height:1.5;color:#2E2E2B;">{summary}</p>'
+            '</div>'
+        )
+
+    frontpage_url = _u(f"{base_url}/reader/world_frontpage", base_url)
+    return (
+        '<tr><td style="padding:22px 24px;border-bottom:1px solid #141414;background:#FAFAF7;">'
+        '<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-bottom:12px;"><tr>'
+        '<td align="left"><p style="margin:0;font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:11px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#0E0E0E;">THE WORLD FRONTPAGE &middot; TRENDING ACROSS THE WEB</p></td>'
+        f'<td align="right"><a href="{frontpage_url}" style="font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:10.5px;font-weight:600;color:#0E0E0E;text-decoration:underline;">Full index &rarr;</a></td>'
+        '</tr></table>'
+        + "".join(rows_html)
+        + '</td></tr>'
+    )
+
+
 def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet/"):
     base_url = site_url.rstrip("/")
     digest_archive_url = f"{base_url}/digest"
@@ -334,7 +371,7 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
 
     dispatches = issue.get("dispatches") or []
     dispatch_rows = []
-    shown_dispatches = dispatches[:8]
+    shown_dispatches = dispatches[:9]
     for idx, item in enumerate(shown_dispatches):
         num = _e(item.get("number") or (idx + 1))
         cat = _e(item.get("category") or "")
@@ -440,7 +477,7 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
     )
     bitmap_row_html = render_bayer_bitmap_email_html(bitmap_spec, site_url=base_url)
 
-    def render_document(almanac_html):
+    def render_document(almanac_html, frontpage_html):
         raw_doc = f"""<!doctype html>
 <html>
 <head>
@@ -585,6 +622,9 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
       </td>
     </tr>
 
+    <!-- 6B. THE WORLD FRONTPAGE (TRENDING ACROSS THE WEB) -->
+    {frontpage_html}
+
     <!-- 7. 2x2 EXPOSED SWISS GRID (MOVIE SCRIPT / BOOK LINES / QUOTE / LATLONG) -->
     <tr>
       <td style="padding:0; border-bottom:1px solid #141414; background:#FAFAF7;">
@@ -678,12 +718,18 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
     almanac_html = _build_email_almanac_html(
         issue, base_url, issue_date, max_article_paras=3, max_news_chars=185
     )
-    html_out = render_document(almanac_html)
+    frontpage_html = _build_email_world_frontpage_html(
+        issue, base_url, max_items=5, max_summary_chars=155
+    )
+    html_out = render_document(almanac_html, frontpage_html)
     if len(html_out.encode("utf-8")) > MAX_GMAIL_SAFE_BYTES:
         almanac_html = _build_email_almanac_html(
             issue, base_url, issue_date, max_article_paras=1, max_news_chars=130
         )
-        html_out = render_document(almanac_html)
+        frontpage_html = _build_email_world_frontpage_html(
+            issue, base_url, max_items=4, max_summary_chars=110
+        )
+        html_out = render_document(almanac_html, frontpage_html)
     return html_out
 
 
@@ -718,9 +764,16 @@ def build_digest_email_plain(issue, site_url="https://pappater.github.io/mockpoe
         f"TAMIL WORD: {tam.get('word', '')} ({tam.get('transliteration', '')}) — {tam.get('meaning', '')}",
         "",
     ]
-    for item in (issue.get("dispatches") or [])[:8]:
+    for item in (issue.get("dispatches") or [])[:9]:
         cat_label = f"[{item['category']}] " if item.get("category") else ""
         lines.append(f"{item.get('number')}. {cat_label}{item.get('collection', '')} — {item.get('title')} — {item.get('summary')} ({item.get('url')})")
+    trending_web = [it for it in (issue.get("trendingWeb") or []) if isinstance(it, dict) and it.get("url")]
+    if trending_web:
+        lines.extend(["", "THE WORLD FRONTPAGE · TRENDING ACROSS THE WEB:"])
+        for idx, it in enumerate(trending_web[:5], start=1):
+            lines.append(
+                f"{idx:02d}. [{it.get('category', 'Web')}] {it.get('title', '')} ({it.get('domain', '')}) — {it.get('url', '')}"
+            )
     lines.extend(
         [
             "",

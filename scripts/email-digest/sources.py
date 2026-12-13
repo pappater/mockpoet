@@ -979,6 +979,7 @@ SERIAL_QUEUE = [
     ("clueless-mind", "clueless_mind", "Clueless Mind", "Novel"),
     ("satire-novel", "bureaucratic_odyssey", "The Bureaucratic Odyssey", "Novel"),
     ("quiet-engines", "quiet_engines", "The Quiet Engines", "Non-Fiction"),
+    ("before-it-had-a-name", "before_it_had_a_name", "Before It Had a Name", "Non-Fiction"),
     ("clockmakers-alibi", "clockmakers_alibi", "The Clockmaker's Alibi", "Drama"),
     ("monsoon-street", "monsoon_street", "Glass Houses on Monsoon Street", "Drama"),
     ("farce-drama", "absurd_ascent", "The Absurd Ascent", "Drama"),
@@ -1310,6 +1311,92 @@ def _load_english_poetry_pool():
     return pool
 
 
+def _load_tamil_poetry_pool():
+    if "tamil_poetry_pool" in _CACHE:
+        return _CACHE["tamil_poetry_pool"]
+
+    pool = []
+    pool.extend(_load_catalog_items("tamil-poetry", "tamil_poetry", "Tamil Poetry"))
+    pool.extend(_load_catalog_items("thinai-thuligal", "thinai_thuligal", "திணைத் துளிகள் (Thinai Drops)"))
+    _CACHE["tamil_poetry_pool"] = pool
+    return pool
+
+
+def _load_world_frontpage_snapshot():
+    if "world_frontpage_snapshot" in _CACHE:
+        return _CACHE["world_frontpage_snapshot"]
+
+    items = []
+    meta = None
+    username, gist_id = _resolve_collection_gist("world-frontpage", novel_key="world_frontpage")
+    if not gist_id:
+        gist_id = (os.environ.get("WORLD_FRONTPAGE_GIST_ID") or "").strip()
+
+    if gist_id:
+        try:
+            snap = fetch_json_url(
+                f"https://gist.githubusercontent.com/{username}/{gist_id}/raw/trending_latest.json",
+                timeout=8,
+            )
+            if isinstance(snap, dict) and isinstance(snap.get("items"), list):
+                items = [it for it in snap["items"] if isinstance(it, dict) and it.get("url")]
+        except Exception:
+            items = []
+        if not items:
+            meta = _fetch_catalog_json_from_gist(gist_id, username=username)
+
+    if not items:
+        if meta is None:
+            meta_path = DOCS_ROOT / "world-frontpage" / "chapters.json"
+            if meta_path.exists():
+                try:
+                    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                except Exception:
+                    meta = None
+        if isinstance(meta, dict):
+            chapters = meta.get("chapters") or []
+            for ch in reversed(chapters):
+                if isinstance(ch, dict) and isinstance(ch.get("items"), list) and ch["items"]:
+                    items = [it for it in ch["items"] if isinstance(it, dict) and it.get("url")]
+                    break
+
+    cleaned = []
+    for it in items:
+        url = _safe_http_url(it.get("url") or "")
+        title = _strip_links(it.get("title") or "")
+        if not url or not title:
+            continue
+        domain = _strip_links(it.get("domain") or "") or _source_label_from_url("web", url)
+        cleaned.append(
+            {
+                "title": title,
+                "url": url,
+                "domain": domain,
+                "category": _strip_links(it.get("category") or "Trending Web") or "Trending Web",
+                "summary": _strip_links(it.get("summary") or "") or f"Trending across {domain}.",
+            }
+        )
+
+    _CACHE["world_frontpage_snapshot"] = cleaned
+    return cleaned
+
+
+def fetch_world_frontpage_links(rng, limit=6):
+    pool = list(_load_world_frontpage_snapshot())
+    if not pool:
+        for fb in FALLBACK_WEBSITES[:limit]:
+            pool.append(
+                {
+                    "title": fb["title"],
+                    "url": fb["url"],
+                    "domain": fb["displayUrl"],
+                    "category": fb["tag"],
+                    "summary": fb["note"],
+                }
+            )
+    return pool[:limit]
+
+
 def _load_unified_essay_pool():
     if "unified_essay_pool" in _CACHE:
         return _CACHE["unified_essay_pool"]
@@ -1422,7 +1509,7 @@ def build_structured_dispatches(rng, used_titles=None, previous_cursor=None, use
         ("How-To Guide", _load_catalog_items("everyday-manual", "everyday_manual", "The Everyday Manual")),
         ("Stream of Consciousness", _load_catalog_items("unedited-hour", "unedited_hour", "The Unedited Hour")),
         ("English Poetry", _load_english_poetry_pool()),
-        ("Tamil Poetry", _load_catalog_items("tamil-poetry", "tamil_poetry", "Tamil Poetry")),
+        ("Tamil Poetry", _load_tamil_poetry_pool()),
     ]
 
     for cat_label, pool in single_slots:
@@ -1430,6 +1517,33 @@ def build_structured_dispatches(rng, used_titles=None, previous_cursor=None, use
         if item:
             used_lower.add(item["title"].lower())
             dispatches.append(item)
+
+    wf_items = _load_catalog_items("world-frontpage", "world_frontpage", "The World Frontpage")
+    if wf_items:
+        latest_wf = wf_items[-1]
+        links = _load_world_frontpage_snapshot()
+        if links:
+            lead_titles = " · ".join(li["title"] for li in links[:2])
+            wf_summary = f"Worldwide trending reads today without category limits: {lead_titles}."
+        else:
+            raw_wf_md = _read_markdown_for_entry(latest_wf["folder"], latest_wf["chapter"])
+            wf_summary = (
+                _summarize_markdown(raw_wf_md, max_chars=210)
+                or f"{latest_wf['title']} — curated trending reads from across the web."
+            )
+        dispatches.append(
+            {
+                "number": len(dispatches) + 1,
+                "category": "World Frontpage",
+                "title": latest_wf["title"],
+                "collection": "The World Frontpage",
+                "novelKey": "world_frontpage",
+                "chapterNumber": latest_wf["chapterNum"],
+                "summary": wf_summary,
+                "path": latest_wf["path"],
+                "url": latest_wf["url"],
+            }
+        )
 
     blog_item = _pick_notes_blog_dispatch(
         rng,

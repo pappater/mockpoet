@@ -224,6 +224,7 @@ export default function Digest({ user = null, onOpenSettings = null }) {
   const kural = activeIssue?.kural || {};
   const website = activeIssue?.websiteOfTheDay || {};
   const dispatches = activeIssue?.dispatches || [];
+  const trendingWeb = Array.isArray(activeIssue?.trendingWeb) ? activeIssue.trendingWeb : [];
   const movieScript = activeIssue?.movieScript || {};
   const bookLines = activeIssue?.bookLines || {};
   const quote = activeIssue?.quote || {};
@@ -573,6 +574,59 @@ export default function Digest({ user = null, onOpenSettings = null }) {
                   )}
                 </div>
               </section>
+
+              {/* 6B. The World Frontpage — Worldwide Trending Reads */}
+              {trendingWeb.length > 0 && (
+                <section
+                  className="broadsheet-frontpage-band"
+                  aria-label="The World Frontpage trending articles across the web"
+                >
+                  <div className="broadsheet-frontpage-head">
+                    <div>
+                      <p className="broadsheet-frontpage-kicker">
+                        Unrestricted Web Index · Zero Category Limits
+                      </p>
+                      <h3 className="broadsheet-frontpage-title">
+                        The World Frontpage
+                      </h3>
+                    </div>
+                    <Link to="/reader/world_frontpage" className="broadsheet-inline-link">
+                      Open full edition &rarr;
+                    </Link>
+                  </div>
+
+                  <ol className="broadsheet-frontpage-list">
+                    {trendingWeb.slice(0, 6).map((article, idx) => (
+                      <li key={`${article.url}-${idx}`} className="broadsheet-frontpage-item">
+                        <div className="broadsheet-frontpage-meta">
+                          <span className="broadsheet-frontpage-num">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          {article.category && (
+                            <span className="broadsheet-dispatch-category">
+                              {article.category}
+                            </span>
+                          )}
+                          {article.domain && (
+                            <span className="broadsheet-frontpage-domain">{article.domain}</span>
+                          )}
+                        </div>
+                        <a
+                          href={article.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="broadsheet-frontpage-link"
+                        >
+                          {article.title} &#8599;
+                        </a>
+                        {article.summary && (
+                          <p className="broadsheet-frontpage-summary">{article.summary}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
 
               {/* 7. 2x2 Reference Grid */}
               <section className="broadsheet-ref-grid" aria-label="Daily Film, Book, Quote & Place">

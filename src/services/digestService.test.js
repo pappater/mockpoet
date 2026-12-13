@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fetchDigestArchive, deriveAptPictureTitle } from './digestService';
+import { clearApiCaches } from './api';
 
 const { mockDigestCfg } = vi.hoisted(() => ({
   mockDigestCfg: {
@@ -14,7 +15,50 @@ const { mockDigestCfg } = vi.hoisted(() => ({
 
 vi.mock('../config', () => ({
   CONFIG: {
-    novels: {},
+    novels: {
+      world_frontpage: {
+        title: 'The World Frontpage',
+        localPath: 'docs/world-frontpage',
+        gist: { username: 'pappater', id: '' },
+        type: 'essays',
+        subgenre: 'Trending Web',
+      },
+      curious_ledger: {
+        title: 'The Curious Ledger',
+        localPath: 'docs/curious-ledger',
+        gist: { username: 'pappater', id: '' },
+        type: 'essays',
+        subgenre: 'Essays',
+      },
+      tech_ledger: {
+        title: 'Machines & Meaning',
+        localPath: 'docs/tech-essays',
+        gist: { username: 'pappater', id: '' },
+        type: 'essays',
+        subgenre: 'Technology',
+      },
+      morning_editorial: {
+        title: 'The Morning Editorial',
+        localPath: 'docs/morning-editorial',
+        gist: { username: 'pappater', id: '' },
+        type: 'essays',
+        subgenre: 'Editorial',
+      },
+      everyday_manual: {
+        title: 'The Everyday Manual',
+        localPath: 'docs/everyday-manual',
+        gist: { username: 'pappater', id: '' },
+        type: 'non_fiction',
+        subgenre: 'How-To Guide',
+      },
+      unedited_hour: {
+        title: 'The Unedited Hour',
+        localPath: 'docs/unedited-hour',
+        gist: { username: 'pappater', id: '' },
+        type: 'essays',
+        subgenre: 'Stream of Consciousness',
+      },
+    },
     digest: mockDigestCfg,
   },
 }));
@@ -24,6 +68,7 @@ describe('digestService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    clearApiCaches();
     mockDigestCfg.digestArchiveGistId = 'test_digest_archive_gist_id';
   });
 
@@ -88,10 +133,34 @@ describe('digestService', () => {
     expect(data.issues[1].newsBriefs.articleOfTheDay.paragraphs.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('composes varied non-repeating websites, niche quotes, source-linked news, unified essays, how-to, stream, and anonymous field note when archive gist is absent', async () => {
+  it('composes varied non-repeating websites, niche quotes, source-linked news, unified essays, how-to, stream, World Frontpage, and anonymous field note when archive gist is absent', async () => {
     mockDigestCfg.digestArchiveGistId = '';
     globalThis.fetch = vi.fn().mockImplementation(async (url) => {
       const target = String(url);
+      if (target.includes('world-frontpage')) {
+        return {
+          ok: true,
+          json: async () => ({
+            chapters: [
+              {
+                chapter: 1,
+                chapter_name: 'Worldwide Trending Index — Edition 1',
+                filename: 'edition_001.md',
+                url: 'edition_001.md',
+                items: [
+                  {
+                    title: 'How Cities Cool Without AC',
+                    url: 'https://worksinprogress.co/cool-cities',
+                    domain: 'worksinprogress.co',
+                    category: 'Architecture',
+                    summary: 'Courtyards and thermal mass keep Mediterranean quarters cool.',
+                  },
+                ],
+              },
+            ],
+          }),
+        };
+      }
       if (
         target.includes('curious-ledger') ||
         target.includes('tech-essays') ||
@@ -121,9 +190,19 @@ describe('digestService', () => {
     expect(categories).toContain('Essay');
     expect(categories).toContain('How-To Guide');
     expect(categories).toContain('Stream of Consciousness');
+    expect(categories).toContain('World Frontpage');
     expect(categories).toContain('Field Note');
     expect(categories).not.toContain('Tech Essay');
     expect(categories).not.toContain('Editorial');
+    expect(data.issues[0].trendingWeb).toEqual([
+      {
+        title: 'How Cities Cool Without AC',
+        url: 'https://worksinprogress.co/cool-cities',
+        domain: 'worksinprogress.co',
+        category: 'Architecture',
+        summary: 'Courtyards and thermal mass keep Mediterranean quarters cool.',
+      },
+    ]);
 
     const fieldNote = data.issues[0].dispatches.find((d) => d.category === 'Field Note');
     expect(fieldNote).toBeDefined();

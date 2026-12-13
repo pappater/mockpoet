@@ -1,0 +1,7 @@
+Summarize Chapter {chapter_num} ({chapter_title}) of "Before It Had a Name" in 4–6 concise sentences covering:
+- The unnamed concept, notation, or social rule explored
+- Key historical places, dates, or named people referenced
+- The closing hinge motif to carry continuity into the next chapter
+
+CHAPTER TEXT:
+{chapter_text}

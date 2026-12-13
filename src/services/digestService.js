@@ -840,6 +840,71 @@ function cleanImageEntry(img) {
   };
 }
 
+const FALLBACK_WORLD_FRONTPAGE_ITEMS = [
+  {
+    title: 'Why Old Cities Stay Cool Without Air Conditioning',
+    url: 'https://worksinprogress.co/',
+    domain: 'worksinprogress.co',
+    category: 'Architecture',
+    summary: 'Shaded courtyards, lime plaster, windcatchers, and narrow stone streets work together as passive thermal architecture.',
+  },
+  {
+    title: 'How Honeybees Use Geometry to Pack Cells With Minimum Wax',
+    url: 'https://www.quantamagazine.org/',
+    domain: 'quantamagazine.org',
+    category: 'Mathematics',
+    summary: 'Mathematicians examine how rhombic dodecahedra and pentagon transitions minimize structural material inside irregular hives.',
+  },
+  {
+    title: 'The First Map of Every Ocean Trench Measured From Orbit',
+    url: 'https://www.nature.com/',
+    domain: 'nature.com',
+    category: 'Earth Science',
+    summary: 'Satellite radar altimetry detects minuscule sea-surface gravity dips created by submerged seamounts and fracture zones.',
+  },
+  {
+    title: 'SQLite and the Quiet Case for Small, Single-File Software',
+    url: 'https://news.ycombinator.com/',
+    domain: 'news.ycombinator.com',
+    category: 'Software',
+    summary: 'Why a public-domain single-file library still beats sprawling architectures for durability and simple debugging.',
+  },
+  {
+    title: "Montaigne's Private Library Ceiling and Keeping Doubt Visible",
+    url: 'https://publicdomainreview.org/',
+    domain: 'publicdomainreview.org',
+    category: 'History',
+    summary: 'Carved mottoes along sixteenth-century oak rafters reveal how essay writing grew out of honest hesitation.',
+  },
+];
+
+function sanitizeTrendingWeb(rawItems) {
+  if (!Array.isArray(rawItems)) return [];
+  const out = [];
+  for (const item of rawItems) {
+    if (!item || typeof item !== 'object') continue;
+    const url = sanitizeHttpUrl(item.url || '');
+    const title = stripUrls(item.title || '');
+    if (!url || !title) continue;
+    let domain = stripUrls(item.domain || '');
+    if (!domain) {
+      try {
+        domain = new URL(url).hostname.replace(/^www\./i, '');
+      } catch {
+        domain = 'web';
+      }
+    }
+    out.push({
+      title,
+      url,
+      domain,
+      category: stripUrls(item.category || 'Trending Web') || 'Trending Web',
+      summary: stripUrls(item.summary || '') || `Trending across ${domain}.`,
+    });
+  }
+  return out;
+}
+
 function normalizeIssue(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const dateStr = raw.date || '';
@@ -862,6 +927,7 @@ function normalizeIssue(raw) {
       moviePoster: rawShowcase.moviePoster ? cleanImageEntry(rawShowcase.moviePoster) : null,
       albumCover: rawShowcase.albumCover ? cleanImageEntry(rawShowcase.albumCover) : null,
     },
+    trendingWeb: sanitizeTrendingWeb(raw.trendingWeb),
     websiteOfTheDay: website,
     newsBriefs: sanitizeNewsBriefs(raw.newsBriefs, dateStr),
   };
@@ -910,6 +976,7 @@ const SERIAL_COLLECTION_SPECS = [
   ['clueless_mind', 'Clueless Mind', 'Novel'],
   ['bureaucratic_odyssey', 'The Bureaucratic Odyssey', 'Novel'],
   ['quiet_engines', 'The Quiet Engines', 'Non-Fiction'],
+  ['before_it_had_a_name', 'Before It Had a Name', 'Non-Fiction'],
   ['clockmakers_alibi', "The Clockmaker's Alibi", 'Drama'],
   ['monsoon_street', 'Glass Houses on Monsoon Street', 'Drama'],
   ['absurd_ascent', 'The Absurd Ascent', 'Drama'],
@@ -996,6 +1063,35 @@ async function fetchStructuredDispatchesData() {
     }
   };
 
+  const loadWorldFrontpageData = async () => {
+    try {
+      const data = await fetchChaptersData('world_frontpage');
+      const chapters = Array.isArray(data?.chapters) ? [...data.chapters] : [];
+      chapters.sort((a, b) => Number(a?.chapter || 0) - Number(b?.chapter || 0));
+      const dispatches = chapters
+        .filter((ch) => ch?.chapter_name)
+        .map((ch) => ({
+          category: 'World Frontpage',
+          collection: 'The World Frontpage',
+          novelKey: 'world_frontpage',
+          chapterNumber: Number(ch.chapter || 0),
+          title: ch.chapter_name.trim(),
+          summary: Array.isArray(ch.items) && ch.items.length
+            ? `Worldwide trending reads today without category limits: ${ch.items.slice(0, 2).map((i) => i.title).join(' · ')}.`
+            : `${ch.chapter_name.trim()} — featured worldwide trending index on mockpoet.`,
+          path: `/reader/world_frontpage/${getChapterSlug(ch)}`,
+          items: sanitizeTrendingWeb(ch.items),
+        }));
+      const latestWithItems = [...dispatches].reverse().find((d) => d.items?.length > 0);
+      return {
+        dispatches,
+        latestItems: latestWithItems?.items || [],
+      };
+    } catch {
+      return { dispatches: [], latestItems: [] };
+    }
+  };
+
   const [
     essays,
     techEssays,
@@ -1007,6 +1103,8 @@ async function fetchStructuredDispatchesData() {
     ofOldMan,
     wanderingMinstrel,
     tamilPoetry,
+    thinaiDrops,
+    worldFrontpageData,
     serialLists,
   ] = await Promise.all([
     loadEntries('curious_ledger', 'The Curious Ledger', 'Essay'),
@@ -1019,6 +1117,8 @@ async function fetchStructuredDispatchesData() {
     loadEntries('of_old_man', 'Of Old Man', 'English Poetry'),
     loadEntries('wandering_minstrel', 'Wandering Minstrel', 'English Poetry'),
     loadEntries('tamil_poetry', 'Tamil Poetry', 'Tamil Poetry'),
+    loadEntries('thinai_thuligal', 'திணைத் துளிகள் (Thinai Drops)', 'Tamil Poetry'),
+    loadWorldFrontpageData(),
     Promise.all(
       SERIAL_COLLECTION_SPECS.map(async ([key, label, kind]) => ({
         key,
@@ -1035,8 +1135,10 @@ async function fetchStructuredDispatchesData() {
       howTo: howToGuides,
       stream: streamEntries,
       engPoetry: [...saltAmber, ...hydrogenJukebox, ...ofOldMan, ...wanderingMinstrel],
-      tamilPoetry,
+      tamilPoetry: [...tamilPoetry, ...thinaiDrops],
+      worldFrontpage: worldFrontpageData.dispatches,
     },
+    trendingWebItems: worldFrontpageData.latestItems,
     serialSeries: serialLists.filter((s) => s.chapters.length > 0),
   };
 }
@@ -1242,7 +1344,18 @@ async function composeLiveGistBackedArchive() {
     { category: 'Tamil Poetry', collection: 'Tamil Poetry', title: 'காற்றில் கலந்த கவிதை', summary: 'Daily Tamil verse shaped by Sangam terrain and modern cadence.', path: '/reader/tamil_poetry' },
   ];
 
-  const { singlePools, serialSeries } = structuredDispatches;
+  const fallbackWorldFrontpage = {
+    category: 'World Frontpage',
+    collection: 'The World Frontpage',
+    title: 'Worldwide Trending Index — Edition 1',
+    summary: 'Worldwide trending reads across science, history, economics, arts, craft, and technology.',
+    path: '/reader/world_frontpage',
+  };
+
+  const { singlePools, serialSeries, trendingWebItems } = structuredDispatches;
+  const activeTrendingWeb = trendingWebItems?.length
+    ? trendingWebItems
+    : FALLBACK_WORLD_FRONTPAGE_ITEMS;
   const issues = [];
   const totalDays = 30;
   const usedWebsites = new Set();
@@ -1291,12 +1404,17 @@ async function composeLiveGistBackedArchive() {
       return picked;
     };
 
+    const wfSlot = singlePools.worldFrontpage?.length
+      ? singlePools.worldFrontpage[singlePools.worldFrontpage.length - 1]
+      : fallbackWorldFrontpage;
+
     const pickedDispatches = [
       pickRandomSlot(singlePools.essay, fallbackSingleSlots[0]),
       pickRandomSlot(singlePools.howTo, fallbackSingleSlots[1]),
       pickRandomSlot(singlePools.stream, fallbackSingleSlots[2]),
       pickRandomSlot(singlePools.engPoetry, fallbackSingleSlots[3]),
       pickRandomSlot(singlePools.tamilPoetry, fallbackSingleSlots[4]),
+      wfSlot,
       pickRandomSlot(FALLBACK_NOTES_BLOG_POSTS, FALLBACK_NOTES_BLOG_POSTS[0]),
     ];
 
@@ -1343,6 +1461,7 @@ async function composeLiveGistBackedArchive() {
         heroImages: hero,
         words: { english, tamil },
         dispatches: numberedDispatches,
+        trendingWeb: activeTrendingWeb.slice(0, 6),
         serialCursor,
         triptychImages: triptych,
         kural,

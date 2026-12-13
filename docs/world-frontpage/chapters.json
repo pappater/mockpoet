@@ -1,0 +1,65 @@
+{
+  "novel_title": "The World Frontpage",
+  "genre": "Trending Web",
+  "subgenre": "Trending Web",
+  "difficulty": "mixed",
+  "update_frequency": "Updated daily",
+  "last_updated": "2026-12-13 08:00:00 UTC",
+  "completed": false,
+  "total_chapters": 1,
+  "gist_id": "",
+  "chapters": [
+    {
+      "chapter": 1,
+      "filename": "edition_001.md",
+      "url": "",
+      "gist_url": "",
+      "chapter_name": "Worldwide Trending Index — Edition 1",
+      "published_date": "2026-12-13 08:00:00 UTC",
+      "items": [
+        {
+          "title": "Why Old Cities Stay Cool Without Air Conditioning",
+          "url": "https://worksinprogress.co/",
+          "domain": "worksinprogress.co",
+          "category": "Architecture",
+          "summary": "Shaded courtyards, lime plaster, windcatchers, and narrow stone streets work together as passive thermal architecture."
+        },
+        {
+          "title": "How Honeybees Use Geometry to Pack Cells With Minimum Wax",
+          "url": "https://www.quantamagazine.org/",
+          "domain": "quantamagazine.org",
+          "category": "Mathematics",
+          "summary": "Mathematicians examine how rhombic dodecahedra and pentagon transitions minimize structural material inside irregular hives."
+        },
+        {
+          "title": "The First Map of Every Ocean Trench Measured From Orbit",
+          "url": "https://www.nature.com/",
+          "domain": "nature.com",
+          "category": "Earth Science",
+          "summary": "Satellite radar altimetry detects minuscule sea-surface gravity dips created by submerged seamounts and fracture zones."
+        },
+        {
+          "title": "SQLite and the Quiet Case for Small, Single-File Software",
+          "url": "https://news.ycombinator.com/",
+          "domain": "news.ycombinator.com",
+          "category": "Software",
+          "summary": "Why a public-domain single-file library still beats sprawling architectures for durability and simple debugging."
+        },
+        {
+          "title": "Montaigne's Private Library Ceiling and Keeping Doubt Visible",
+          "url": "https://publicdomainreview.org/",
+          "domain": "publicdomainreview.org",
+          "category": "History",
+          "summary": "Carved mottoes along sixteenth-century oak rafters reveal how essay writing grew out of honest hesitation."
+        },
+        {
+          "title": "Deciphering Herculaneum Scrolls With Phase-Contrast X-Rays",
+          "url": "https://www.smithsonianmag.com/",
+          "domain": "smithsonianmag.com",
+          "category": "Archaeology",
+          "summary": "Virtual unrolling algorithms read faint ink sealed inside charcoal cylinders buried beneath Vesuvian ash since 79 CE."
+        }
+      ]
+    }
+  ]
+}
