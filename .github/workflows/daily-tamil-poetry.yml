@@ -2,11 +2,11 @@ name: Daily Tamil Poetry to Gist
 
 on:
   schedule:
-    - cron: '0 15 * * *'
+    - cron: '04 15 * * *'
   workflow_dispatch:
 
 concurrency:
-  group: mockpoet-repo-write
+  group: mockpoet-tamil-poetry
   cancel-in-progress: false
 
 jobs:

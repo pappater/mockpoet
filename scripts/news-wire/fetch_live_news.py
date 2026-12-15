@@ -91,8 +91,9 @@ RSS_FEEDS: List[Dict[str, str]] = [
         "key": "nie_tn",
         "region": "tamilNadu",
         "sourceName": "New Indian Express",
+        "isAggregator": "1",
         "defaultTopic": "civic",
-        "url": "https://www.newindianexpress.com/states/tamil-nadu/feeder/default.rss",
+        "url": "https://news.google.com/rss/search?q=site:newindianexpress.com+(Tamil+Nadu+OR+Chennai+OR+Coimbatore)+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     },
     # India — National, Policy, Economy, Science
     {

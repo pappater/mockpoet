@@ -64,6 +64,8 @@ def select_random_poetry_type():
 
 
 def generate_poem(poetry_type, max_attempts=5):
+    import time
+
     client = genai.Client(api_key=GEMINI_API_KEY)
     template = load_file(PROMPTS_DIR / "poem_prompt.txt")
     if not template:
@@ -72,34 +74,43 @@ def generate_poem(poetry_type, max_attempts=5):
     prompt = template.format(poetry_type=poetry_type)
 
     candidates = []
-    for m in [GEMINI_MODEL, "gemini-4-hydrogen", "gemini-2.5-flash", "gemini-2.5-flash-lite"]:
+    for m in [GEMINI_MODEL, "gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-2.5-flash"]:
         if m and m not in candidates:
             candidates.append(m)
 
     last_errors = []
     for model_name in candidates:
-        try:
-            poem_text = ""
-            for attempt in range(1, max_attempts + 1):
-                print(f"Generating poem in style '{poetry_type}' with {model_name} (attempt {attempt}/{max_attempts})...")
-                response = client.models.generate_content(model=model_name, contents=prompt)
-                poem_text = (getattr(response, "text", None) or "").strip()
-                if not poem_text:
+        for transient_retry in range(2):
+            try:
+                poem_text = ""
+                for attempt in range(1, max_attempts + 1):
+                    print(f"Generating poem in style '{poetry_type}' with {model_name} (attempt {attempt}/{max_attempts})...")
+                    response = client.models.generate_content(model=model_name, contents=prompt)
+                    poem_text = (getattr(response, "text", None) or "").strip()
+                    if not poem_text:
+                        continue
+
+                    char_count = len(poem_text)
+                    print(f"Generated poem length: {char_count} characters")
+                    if char_count <= TWITTER_CHAR_LIMIT:
+                        return poem_text
+
+                    print(f"Poem exceeds {TWITTER_CHAR_LIMIT} characters by {char_count - TWITTER_CHAR_LIMIT}; retrying...")
+
+                if poem_text:
+                    return poem_text[: TWITTER_CHAR_LIMIT - 3].rstrip() + "..."
+                last_errors.append(f"{model_name}: empty response text")
+                break
+            except Exception as exc:
+                msg = str(exc).upper()
+                is_transient = ("503" in msg or "UNAVAILABLE" in msg or "429" in msg) and "404" not in msg
+                if is_transient and transient_retry == 0:
+                    print(f"WARNING: Model '{model_name}' temporary error ({exc}); retrying in 4s...")
+                    time.sleep(4)
                     continue
-
-                char_count = len(poem_text)
-                print(f"Generated poem length: {char_count} characters")
-                if char_count <= TWITTER_CHAR_LIMIT:
-                    return poem_text
-
-                print(f"Poem exceeds {TWITTER_CHAR_LIMIT} characters by {char_count - TWITTER_CHAR_LIMIT}; retrying...")
-
-            if poem_text:
-                return poem_text[: TWITTER_CHAR_LIMIT - 3].rstrip() + "..."
-            last_errors.append(f"{model_name}: empty response text")
-        except Exception as exc:
-            last_errors.append(f"{model_name}: {exc}")
-            print(f"WARNING: Model '{model_name}' failed ({exc}); trying fallback model...")
+                last_errors.append(f"{model_name}: {exc}")
+                print(f"WARNING: Model '{model_name}' failed ({exc}); trying fallback model...")
+                break
 
     print("ERROR: Failed to generate poem with all Gemini models:\n  - " + "\n  - ".join(last_errors))
     sys.exit(1)

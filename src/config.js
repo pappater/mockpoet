@@ -205,7 +205,7 @@ export const CONFIG = {
       description: "Daily Hacker News–style index of high-trending reads across the entire web—science, history, culture, economics, craft, and oddities with zero category limits.",
       gist: {
         username: 'pappater',
-        id: ''
+        id: '4222ce89fec44cb7d511426869fa7aad'
       },
       localPath: 'docs/world-frontpage',
       type: 'essays',

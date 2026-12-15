@@ -177,52 +177,116 @@ def require_gemini_key() -> str:
     return api_key
 
 
+class GeminiGenerationError(RuntimeError):
+    """Raised when all Gemini candidate models fail after retries."""
+
+
 DEFAULT_GEMINI_MODELS = [
     "gemini-4-hydrogen",
+    "gemini-3.5-flash-lite",
     "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
 ]
+
+
+def _is_permanent_gemini_error(exc: Exception) -> bool:
+    msg = str(exc or "").upper()
+    return any(
+        token in msg
+        for token in (
+            "404",
+            "NOT_FOUND",
+            "400",
+            "INVALID_ARGUMENT",
+            "403",
+            "PERMISSION_DENIED",
+            "API_KEY_INVALID",
+            "NO LONGER AVAILABLE",
+        )
+    )
+
+
+def _is_transient_gemini_error(exc: Exception) -> bool:
+    msg = str(exc or "").upper()
+    return any(
+        token in msg
+        for token in (
+            "503",
+            "UNAVAILABLE",
+            "429",
+            "RESOURCE_EXHAUSTED",
+            "500",
+            "INTERNAL",
+            "502",
+            "504",
+            "DEADLINE_EXCEEDED",
+            "HIGH DEMAND",
+            "TEMPORARY",
+            "TIMEOUT",
+            "TIMED OUT",
+            "CONNECTION",
+        )
+    )
 
 
 def generate_text_with_gemini(
     api_key: str,
     prompt: str,
     preferred_model: Optional[str] = None,
+    max_attempts_per_model: int = 3,
 ) -> str:
     """
-    Generates text using google-genai, trying preferred_model (or GEMINI_MODEL) first
-    and automatically falling back to broadly available free-tier models (e.g. gemini-2.5-flash)
-    if an alias is unavailable on the caller's API endpoint or temporarily rate-limited.
+    Generates text using google-genai, trying preferred_model (or GEMINI_MODEL) first,
+    retrying transient 503/429 spikes with backoff, and falling back across active models.
+    Raises GeminiGenerationError if all candidate models fail.
     """
+    import random
+    import time
     from google import genai
 
     primary = (preferred_model or os.environ.get("GEMINI_MODEL") or "gemini-4-hydrogen").strip()
     candidates: List[str] = []
     for m in [primary, *DEFAULT_GEMINI_MODELS]:
+        if m == "gemini-2.5-flash-lite":
+            m = "gemini-3.5-flash-lite"
         if m and m not in candidates:
             candidates.append(m)
 
     client = genai.Client(api_key=api_key)
     errors: List[str] = []
     for model_name in candidates:
-        try:
-            response = client.models.generate_content(model=model_name, contents=prompt)
-            text = (getattr(response, "text", None) or "").strip()
-            if text:
-                if model_name != primary:
-                    print(f"INFO: Generated using fallback model '{model_name}'.")
-                return text
-            errors.append(f"{model_name}: empty response text")
-            print(f"WARNING: Model '{model_name}' returned empty output; trying next fallback model...")
-        except Exception as exc:
-            errors.append(f"{model_name}: {exc}")
-            print(f"WARNING: Model '{model_name}' failed ({exc}); trying next fallback model...")
+        for attempt in range(1, max(1, max_attempts_per_model) + 1):
+            try:
+                response = client.models.generate_content(model=model_name, contents=prompt)
+                text = (getattr(response, "text", None) or "").strip()
+                if text:
+                    if model_name != primary or attempt > 1:
+                        print(f"INFO: Generated using model '{model_name}' (attempt {attempt}).")
+                    return text
+                err_msg = f"{model_name}: empty response text"
+                if attempt < max_attempts_per_model:
+                    delay = min(15.0, (2 ** attempt) * 1.5 + random.uniform(0.2, 1.0))
+                    print(f"WARNING: Model '{model_name}' returned empty output (attempt {attempt}/{max_attempts_per_model}); retrying in {delay:.1f}s...")
+                    time.sleep(delay)
+                    continue
+                errors.append(err_msg)
+            except Exception as exc:
+                permanent = _is_permanent_gemini_error(exc)
+                transient = _is_transient_gemini_error(exc) and not permanent
+                if transient and attempt < max_attempts_per_model:
+                    delay = min(20.0, (2 ** attempt) * 2.0 + random.uniform(0.3, 1.4))
+                    print(
+                        f"WARNING: Model '{model_name}' hit temporary error (attempt {attempt}/{max_attempts_per_model}): {exc}; "
+                        f"retrying in {delay:.1f}s..."
+                    )
+                    time.sleep(delay)
+                    continue
+                errors.append(f"{model_name}: {exc}")
+                print(f"WARNING: Model '{model_name}' failed ({exc}); trying next fallback model...")
+                break
 
-    print(
-        "ERROR: All Gemini models failed:\n  - " + "\n  - ".join(errors),
-        file=sys.stderr,
+    raise GeminiGenerationError(
+        "All Gemini models failed:\n  - " + "\n  - ".join(errors)
     )
-    sys.exit(1)
 
 
 def _extract_num_from_filename(filename: str, prefix: str) -> Optional[int]:

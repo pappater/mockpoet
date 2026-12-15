@@ -36,7 +36,7 @@ PUBLIC_DOCS_DIR = ROOT_DIR / "public" / "docs" / "world-frontpage"
 MULTI_TOPIC_RSS_FEEDS = [
     ("Quanta Magazine", "Science & Math", "https://www.quantamagazine.org/feed/"),
     ("Aeon", "Philosophy & Society", "https://aeon.co/feed.rss"),
-    ("Works in Progress", "History & Systems", "https://worksinprogress.co/feed/"),
+    ("Works in Progress", "History & Systems", "https://worksinprogress.co/rss.xml"),
     ("Public Domain Review", "Art & Culture", "https://publicdomainreview.org/rss.xml"),
     ("BBC World", "World Affairs", "https://feeds.bbci.co.uk/news/world/rss.xml"),
     ("Nature News", "Science & Medicine", "https://www.nature.com/nature.rss"),

@@ -2,7 +2,7 @@ name: Live Quiet Wire News to Gist
 
 on:
   schedule:
-    - cron: '0 * * * *'
+    - cron: '19 * * * *'
   workflow_dispatch:
 
 concurrency:

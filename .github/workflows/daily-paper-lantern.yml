@@ -2,11 +2,11 @@ name: Daily Paper Lantern Short Story to Gist
 
 on:
   schedule:
-    - cron: '0 13 * * *'
+    - cron: '14 13 * * *'
   workflow_dispatch:
 
 concurrency:
-  group: mockpoet-repo-write
+  group: mockpoet-paper-lantern
   cancel-in-progress: false
 
 jobs:

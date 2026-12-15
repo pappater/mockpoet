@@ -1,15 +1,15 @@
 name: Tumblr Poem Bot
 
 on:
-  # Run every hour
+  # Run every hour off top-of-hour traffic spikes
   schedule:
-    - cron: '0 * * * *'
+    - cron: '23 * * * *'
 
   # Allow manual triggering
   workflow_dispatch:
 
 concurrency:
-  group: mockpoet-repo-write
+  group: mockpoet-tumblr-poem-bot
   cancel-in-progress: false
 
 jobs:

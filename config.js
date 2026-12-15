@@ -184,7 +184,7 @@ const CONFIG = {
       title: "The World Frontpage",
       gist: {
         username: 'pappater',
-        id: ''
+        id: '4222ce89fec44cb7d511426869fa7aad'
       },
       localPath: 'docs/world-frontpage',
       type: 'essays',

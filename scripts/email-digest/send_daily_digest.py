@@ -167,20 +167,29 @@ def main():
     if eng_word:
         subject = f"MOCKPOET · Issue {issue_num} · {eng_word}"
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+    sent_count = 0
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as server:
         server.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
         for sub in subscribers:
-            recipient = sub.get("email")
-            if not recipient:
+            recipient = (sub.get("email") or "").strip()
+            if not recipient or "@" not in recipient:
                 continue
-            msg = MIMEMultipart("alternative")
-            msg["Subject"] = subject
-            msg["From"] = GMAIL_ADDRESS
-            msg["To"] = recipient
-            msg.attach(MIMEText(plain_body, "plain", "utf-8"))
-            msg.attach(MIMEText(html_body, "html", "utf-8"))
-            server.sendmail(GMAIL_ADDRESS, recipient, msg.as_string())
-            print(f"Sent digest Issue #{issue_num} to {recipient}")
+            try:
+                msg = MIMEMultipart("alternative")
+                msg["Subject"] = subject
+                msg["From"] = GMAIL_ADDRESS
+                msg["To"] = recipient
+                msg.attach(MIMEText(plain_body, "plain", "utf-8"))
+                msg.attach(MIMEText(html_body, "html", "utf-8"))
+                server.sendmail(GMAIL_ADDRESS, recipient, msg.as_string())
+                sent_count += 1
+                print(f"Sent digest Issue #{issue_num} to {recipient}")
+            except Exception as exc:
+                print(f"Warning: failed sending digest Issue #{issue_num} to {recipient}: {exc}")
+
+    print(f"Completed digest delivery for Issue #{issue_num}: {sent_count}/{len(subscribers)} sent.")
+    if subscribers and sent_count == 0:
+        raise RuntimeError(f"Failed to deliver digest Issue #{issue_num} to any recipient.")
 
 
 if __name__ == "__main__":
