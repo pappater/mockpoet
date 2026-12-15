@@ -119,7 +119,7 @@ export const CONFIG = {
       description: "Daily Tamil lyrical miniatures and modern micro-poems rooted in the five Sangam terrains and contemporary stillness.",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'bd643488911d95795a64239faa91415c'
       },
       localPath: 'docs/thinai-thuligal',
       type: 'poems',

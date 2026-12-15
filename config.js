@@ -106,7 +106,7 @@ const CONFIG = {
       title: "திணைத் துளிகள் (Thinai Drops)",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'bd643488911d95795a64239faa91415c'
       },
       localPath: 'docs/thinai-thuligal',
       type: 'poems',
