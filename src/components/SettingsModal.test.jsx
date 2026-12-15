@@ -7,6 +7,7 @@ import * as notificationService from '../services/notificationService';
 vi.mock('../services/firestoreService', () => ({
   SUBSCRIBER_COUNT_EVENT: 'mockpoetSubscriberCountChanged',
   isDigestAdminUser: vi.fn(() => false),
+  loadAllWordSearchProgressFromFirestore: vi.fn().mockResolvedValue({}),
   loadDigestSubscriberCount: vi.fn().mockResolvedValue(8),
   loadUserSettingsFromFirestore: vi.fn(),
   reconcileDigestSubscriberCountFromFirestore: vi.fn().mockResolvedValue(null),

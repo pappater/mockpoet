@@ -82,7 +82,8 @@ export default function WordSearchGame({
   const hoverCellRef = useRef(null);
   const isDraggingRef = useRef(false);
   const dragMovedRef = useRef(false);
-  const hydratedKeyRef = useRef('');
+  const prevPuzzleKeyRef = useRef('');
+  const prevUserIdRef = useRef('');
 
   anchorCellRef.current = anchorCell;
   hoverCellRef.current = hoverCell;
@@ -98,53 +99,96 @@ export default function WordSearchGame({
     setHoverCell(nextHover);
   }, []);
 
-  // Reset board interaction only when puzzle date or user identity changes
+  // Separate puzzle navigation from auth identity transitions so signing in never wipes active guest progress
   const userId = user?.uid || '';
-  useEffect(() => {
-    const contextKey = `${issueDate}::${userId}`;
-    hydratedKeyRef.current = contextKey;
+  const puzzleKey = `${issueDate}::${wordsSignature}`;
 
-    const initialSaved = savedEntry;
-    if (initialSaved) {
-      const validSaved = (initialSaved.foundWords || []).filter((w) => puzzle.words.includes(w));
-      setFoundWords(validSaved);
-      setElapsedSeconds(Number(initialSaved.elapsedSeconds) || 0);
-    } else if (!userId) {
-      const guest = readGuestProgressMap()?.[issueDate];
-      const validGuest = (guest?.foundWords || []).filter((w) => puzzle.words.includes(w));
-      setFoundWords(validGuest);
-      setElapsedSeconds(Number(guest?.elapsedSeconds) || 0);
-    } else {
-      setFoundWords([]);
-      setElapsedSeconds(0);
+  useEffect(() => {
+    const puzzleChanged = prevPuzzleKeyRef.current !== puzzleKey;
+    const prevUserId = prevUserIdRef.current;
+    const userIdChanged = prevUserId !== userId;
+
+    prevPuzzleKeyRef.current = puzzleKey;
+    prevUserIdRef.current = userId;
+
+    const validSaved = (savedEntry?.foundWords || []).filter((w) => puzzle.words.includes(w));
+    const guestEntry = readGuestProgressMap()?.[issueDate] || null;
+    const validGuest = (guestEntry?.foundWords || []).filter((w) => puzzle.words.includes(w));
+
+    if (puzzleChanged) {
+      if (userId) {
+        const mergedWords = Array.from(new Set([...validSaved, ...validGuest]));
+        setFoundWords(mergedWords);
+        const savedElapsed = Number(savedEntry?.elapsedSeconds) || 0;
+        const guestElapsed = Number(guestEntry?.elapsedSeconds) || 0;
+        setElapsedSeconds(Math.max(savedElapsed, guestElapsed));
+      } else {
+        const fallbackWords = validSaved.length > 0 ? validSaved : validGuest;
+        setFoundWords(fallbackWords);
+        setElapsedSeconds(
+          Number(savedEntry?.elapsedSeconds) || Number(guestEntry?.elapsedSeconds) || 0
+        );
+      }
+
+      updateSelection(null, null);
+      isDraggingRef.current = false;
+      dragMovedRef.current = false;
+      setIsDragging(false);
+      setHintInfo(null);
+      setFeedbackMsg('');
+      setSyncState('idle');
+      setSelectedMeaningWord(puzzle.words[0] || null);
+      setShowAllMeanings(false);
+      return;
     }
 
-    updateSelection(null, null);
-    isDraggingRef.current = false;
-    dragMovedRef.current = false;
-    setIsDragging(false);
-    setHintInfo(null);
-    setFeedbackMsg('');
-    setSyncState('idle');
-    setSelectedMeaningWord(puzzle.words[0] || null);
-    setShowAllMeanings(false);
+    if (userIdChanged) {
+      if (!prevUserId && userId) {
+        // Guest signed in while viewing this puzzle: preserve & merge active words + guest storage + savedEntry
+        setFoundWords((prev) => {
+          const merged = Array.from(new Set([...prev, ...validSaved, ...validGuest]));
+          return merged.length === prev.length && merged.every((w, idx) => w === prev[idx])
+            ? prev
+            : merged;
+        });
+        const bestElapsed = Math.max(
+          Number(savedEntry?.elapsedSeconds) || 0,
+          Number(guestEntry?.elapsedSeconds) || 0
+        );
+        if (bestElapsed > 0) {
+          setElapsedSeconds((prev) => Math.max(prev, bestElapsed));
+        }
+        setSyncState('idle');
+      } else if (prevUserId && !userId) {
+        // Signed out back to guest mode: show guest cache instead of retaining private account words
+        setFoundWords(validGuest);
+        setElapsedSeconds(Number(guestEntry?.elapsedSeconds) || 0);
+        setSyncState('idle');
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [issueDate, userId, puzzle.words.join(',')]);
+  }, [puzzleKey, userId]);
 
-  // Sync external Firestore progress load after initial mount without disrupting user's active click/feedback
+  // Sync external Firestore progress load after initial mount without disrupting active clicks or wiping progress
   useEffect(() => {
     if (!savedEntry) return;
     const validSaved = (savedEntry.foundWords || []).filter((w) => puzzle.words.includes(w));
     setFoundWords((prev) => {
-      if (prev.length === validSaved.length && prev.every((w, i) => w === validSaved[i])) {
+      if (savedEntry.completed === false && validSaved.length === 0 && (Number(savedEntry.elapsedSeconds) || 0) === 0) {
+        return prev.length === 0 ? prev : [];
+      }
+      const next = userId
+        ? Array.from(new Set([...prev, ...validSaved]))
+        : validSaved;
+      if (next.length === prev.length && next.every((w, i) => w === prev[i])) {
         return prev;
       }
-      return validSaved;
+      return next;
     });
     if (savedEntry.elapsedSeconds > 0) {
       setElapsedSeconds((prev) => (prev === 0 ? Number(savedEntry.elapsedSeconds) || 0 : prev));
     }
-  }, [savedEntry, puzzle.words]);
+  }, [savedEntry, puzzle.words, userId]);
 
   // Quiet elapsed counter while puzzle is open and unfinished
   useEffect(() => {

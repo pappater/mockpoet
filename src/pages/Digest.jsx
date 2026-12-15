@@ -5,7 +5,13 @@ import WordSearchGame from '../components/WordSearchGame';
 import BitmapHalftone from '../components/BitmapHalftone';
 import { fetchDigestArchive, buildWordSearchSpecForIssue, deriveAptPictureTitle } from '../services/digestService';
 import { buildDailyBitmapForDate } from '../services/bitmapCatalogService';
-import { loadAllWordSearchProgressFromFirestore } from '../services/firestoreService';
+import {
+  WORD_SEARCH_PROGRESS_EVENT,
+  getCachedWordSearchProgress,
+  loadAllWordSearchProgressFromFirestore,
+  mergeWordSearchProgressMaps,
+  readGuestWordSearchProgress,
+} from '../services/firestoreService';
 import './Digest.css';
 
 const NEWS_BEATS = [
@@ -112,14 +118,16 @@ function getDispatchLinkTarget(item) {
   return { internal: null, external: raw || null };
 }
 
-export default function Digest({ user = null, onOpenSettings = null }) {
+export default function Digest({ user = null, authReady = true, onOpenSettings = null }) {
   const { issueDate } = useParams();
   const navigate = useNavigate();
 
   const [archive, setArchive] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [wsProgressMap, setWsProgressMap] = useState({});
+  const [wsProgressMap, setWsProgressMap] = useState(() =>
+    user?.uid ? getCachedWordSearchProgress(user) : readGuestWordSearchProgress()
+  );
   const [bitmapMode, setBitmapMode] = useState('crisp');
 
   useEffect(() => {
@@ -152,22 +160,46 @@ export default function Digest({ user = null, onOpenSettings = null }) {
     let cancelled = false;
     const uid = user?.uid;
     if (!uid) {
-      setWsProgressMap({});
+      if (authReady) {
+        setWsProgressMap(readGuestWordSearchProgress());
+      }
       return undefined;
     }
-    loadAllWordSearchProgressFromFirestore(user)
-      .then((map) => {
-        if (!cancelled && map) {
-          setWsProgressMap(map);
-        }
-      })
-      .catch(() => {
-        // Handled cleanly in firestoreService
-      });
+
+    const immediateCached = getCachedWordSearchProgress(user);
+    setWsProgressMap((prev) => mergeWordSearchProgressMaps(prev, immediateCached));
+
+    if (authReady || !user?.isCachedHint) {
+      loadAllWordSearchProgressFromFirestore(user)
+        .then((map) => {
+          if (!cancelled && map) {
+            setWsProgressMap((prev) => mergeWordSearchProgressMaps(map, prev));
+          }
+        })
+        .catch(() => {
+          // Handled cleanly in firestoreService
+        });
+    }
+
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, authReady]);
+
+  useEffect(() => {
+    const onProgressChanged = (evt) => {
+      const eventUid = evt?.detail?.uid || null;
+      const eventMap = evt?.detail?.map;
+      if (!eventMap) return;
+      if (!user?.uid && !eventUid) {
+        setWsProgressMap((prev) => mergeWordSearchProgressMaps(eventMap, prev));
+      } else if (user?.uid && eventUid === user.uid) {
+        setWsProgressMap((prev) => mergeWordSearchProgressMaps(eventMap, prev));
+      }
+    };
+    window.addEventListener(WORD_SEARCH_PROGRESS_EVENT, onProgressChanged);
+    return () => window.removeEventListener(WORD_SEARCH_PROGRESS_EVENT, onProgressChanged);
+  }, [user?.uid]);
 
   const issues = useMemo(() => archive?.issues || [], [archive]);
   const issueDates = useMemo(() => issues.map((iss) => iss.date).filter(Boolean), [issues]);

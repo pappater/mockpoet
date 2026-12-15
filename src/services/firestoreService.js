@@ -21,12 +21,24 @@ const DIGEST_STATS_COLLECTION = 'digestStats';
 const DIGEST_STATS_DOC_ID = 'summary';
 const GUEST_COUNTED_EMAILS_KEY = 'mockpoet_digest_counted_emails_v1';
 const DIGEST_ADMIN_EMAIL = 'pratheesheswaran@gmail.com';
+const GUEST_WORD_SEARCH_KEY = 'mockpoet_word_search_guest_v1';
+const USER_WORD_SEARCH_PREFIX = 'mockpoet_word_search_user_';
+const WORD_SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
+const USER_SETTINGS_CACHE_TTL_MS = 5 * 60 * 1000;
 export const SUBSCRIBER_COUNT_EVENT = 'mockpoetSubscriberCountChanged';
+export const WORD_SEARCH_PROGRESS_EVENT = 'mockpoetWordSearchProgressChanged';
 
 let cachedSubscriberCount = null;
 let inFlightSubscriberCount = null;
 let inFlightAdminReconcile = null;
 let hasReconciledThisSession = false;
+
+const ensuredUserAccounts = new Set();
+const knownExistingWordSearchDocs = new Set();
+const wordSearchMemoryCache = new Map();
+const inFlightWordSearchLoads = new Map();
+const userSettingsMemoryCache = new Map();
+const inFlightUserSettingsLoads = new Map();
 
 function sanitizeLanguage(value) {
   return ALLOWED_LANGUAGES.has(value) ? value : 'both';
@@ -60,11 +72,21 @@ export function isDigestAdminUser(user = auth.currentUser) {
   return Boolean(verified && email === DIGEST_ADMIN_EMAIL);
 }
 
+export function resetWordSearchProgressCache() {
+  ensuredUserAccounts.clear();
+  knownExistingWordSearchDocs.clear();
+  wordSearchMemoryCache.clear();
+  inFlightWordSearchLoads.clear();
+  userSettingsMemoryCache.clear();
+  inFlightUserSettingsLoads.clear();
+}
+
 export function resetDigestSubscriberCountCache() {
   cachedSubscriberCount = null;
   inFlightSubscriberCount = null;
   inFlightAdminReconcile = null;
   hasReconciledThisSession = false;
+  resetWordSearchProgressCache();
 }
 
 function emitSubscriberCountChanged(count) {
@@ -289,6 +311,10 @@ export async function adjustDigestSubscriberCount(delta) {
 }
 
 async function ensureUserAccountDoc(uid, user) {
+  if (ensuredUserAccounts.has(uid)) {
+    return;
+  }
+
   const currentUser = auth.currentUser;
   const accountPath = `users/${uid}`;
   const accountRef = doc(db, 'users', uid);
@@ -322,47 +348,76 @@ async function ensureUserAccountDoc(uid, user) {
       handleFirestoreError(error, OperationType.UPDATE, accountPath);
     }
   }
+
+  ensuredUserAccounts.add(uid);
 }
 
-export async function loadUserSettingsFromFirestore(user) {
+export async function loadUserSettingsFromFirestore(user, { forceRefresh = false } = {}) {
   const uid = user?.uid || auth.currentUser?.uid;
   if (!uid || !VALID_ID_REGEX.test(uid) || !auth.currentUser) return null;
 
-  const accountPath = `users/${uid}`;
-  let accountSnap;
-  try {
-    accountSnap = await getDoc(doc(db, 'users', uid));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, accountPath);
+  if (!forceRefresh) {
+    const cached = userSettingsMemoryCache.get(uid);
+    if (cached && Date.now() - cached.fetchedAt < USER_SETTINGS_CACHE_TTL_MS) {
+      return cached.settings;
+    }
+    if (inFlightUserSettingsLoads.has(uid)) {
+      return inFlightUserSettingsLoads.get(uid);
+    }
   }
 
-  if (!accountSnap?.exists()) {
-    return null;
-  }
+  const run = (async () => {
+    const accountPath = `users/${uid}`;
+    if (!ensuredUserAccounts.has(uid)) {
+      let accountSnap;
+      try {
+        accountSnap = await getDoc(doc(db, 'users', uid));
+      } catch (error) {
+        handleFirestoreError(error, OperationType.GET, accountPath);
+      }
 
-  const prefPath = `users/${uid}/private/preferences`;
+      if (!accountSnap?.exists()) {
+        return null;
+      }
+      ensuredUserAccounts.add(uid);
+    }
+
+    const prefPath = `users/${uid}/private/preferences`;
+    try {
+      const snap = await getDoc(doc(db, 'users', uid, 'private', 'preferences'));
+      if (!snap.exists()) {
+        userSettingsMemoryCache.set(uid, { fetchedAt: Date.now(), settings: null });
+        return null;
+      }
+      const data = snap.data();
+      const loaded = {
+        notifications: {
+          enabled: Boolean(data.notificationsEnabled),
+          language: sanitizeLanguage(data.notificationLanguage),
+          intervalMinutes: sanitizeIntervalMinutes(data.notificationIntervalMinutes),
+          contentTypes: sanitizeContentTypes(data.notificationContentTypes),
+        },
+        emailDigest: {
+          optedIn: Boolean(data.emailDigestOptedIn),
+          email: sanitizeEmail(data.digestEmail || data.email || user?.email),
+          frequency: 'daily',
+          language: sanitizeLanguage(data.digestLanguage),
+          includeShortStoryGist: true,
+          includeQuote: true,
+        },
+      };
+      userSettingsMemoryCache.set(uid, { fetchedAt: Date.now(), settings: loaded });
+      return loaded;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, prefPath);
+    }
+  })();
+
+  inFlightUserSettingsLoads.set(uid, run);
   try {
-    const snap = await getDoc(doc(db, 'users', uid, 'private', 'preferences'));
-    if (!snap.exists()) return null;
-    const data = snap.data();
-    return {
-      notifications: {
-        enabled: Boolean(data.notificationsEnabled),
-        language: sanitizeLanguage(data.notificationLanguage),
-        intervalMinutes: sanitizeIntervalMinutes(data.notificationIntervalMinutes),
-        contentTypes: sanitizeContentTypes(data.notificationContentTypes),
-      },
-      emailDigest: {
-        optedIn: Boolean(data.emailDigestOptedIn),
-        email: sanitizeEmail(data.digestEmail || data.email || user?.email),
-        frequency: 'daily',
-        language: sanitizeLanguage(data.digestLanguage),
-        includeShortStoryGist: true,
-        includeQuote: true,
-      },
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, prefPath);
+    return await run;
+  } finally {
+    inFlightUserSettingsLoads.delete(uid);
   }
 }
 
@@ -424,6 +479,26 @@ export function saveUserSettingsToFirestore(settings, user) {
       }
     }
 
+    userSettingsMemoryCache.set(uid, {
+      fetchedAt: Date.now(),
+      settings: {
+        notifications: {
+          enabled: safePrefs.notificationsEnabled,
+          language: safePrefs.notificationLanguage,
+          intervalMinutes: safePrefs.notificationIntervalMinutes,
+          contentTypes: safePrefs.notificationContentTypes,
+        },
+        emailDigest: {
+          optedIn: safePrefs.emailDigestOptedIn,
+          email: safePrefs.digestEmail || safePrefs.email,
+          frequency: 'daily',
+          language: safePrefs.digestLanguage,
+          includeShortStoryGist: true,
+          includeQuote: true,
+        },
+      },
+    });
+
     if (wasOptedIn !== safePrefs.emailDigestOptedIn) {
       await adjustDigestSubscriberCount(safePrefs.emailDigestOptedIn ? 1 : -1);
     }
@@ -450,108 +525,411 @@ function sanitizeFoundWords(list) {
   return out;
 }
 
-export async function loadAllWordSearchProgressFromFirestore(user) {
-  const uid = user?.uid || auth.currentUser?.uid;
-  if (!uid || !VALID_ID_REGEX.test(uid) || !auth.currentUser) return {};
+function normalizeWordSearchEntry(puzzleDate, entry) {
+  const cleanDate = String(entry?.puzzleDate || puzzleDate || '').trim();
+  if (!VALID_DATE_REGEX.test(cleanDate)) return null;
+  const foundWords = sanitizeFoundWords(entry?.foundWords);
+  const totalWords = Math.min(16, Math.max(1, Math.round(Number(entry?.totalWords) || 8)));
+  const completed = Boolean(entry?.completed) || foundWords.length >= totalWords;
+  const elapsedSeconds = Math.min(
+    86400,
+    Math.max(0, Math.round(Number(entry?.elapsedSeconds) || 0))
+  );
+  return {
+    puzzleDate: cleanDate,
+    foundWords,
+    totalWords,
+    completed,
+    elapsedSeconds,
+  };
+}
 
-  const accountPath = `users/${uid}`;
-  let accountSnap;
-  try {
-    accountSnap = await getDoc(doc(db, 'users', uid));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, accountPath);
+function normalizeWordSearchMap(rawMap) {
+  if (!rawMap || typeof rawMap !== 'object') return {};
+  const out = {};
+  for (const [key, val] of Object.entries(rawMap)) {
+    const norm = normalizeWordSearchEntry(key, val);
+    if (norm) out[norm.puzzleDate] = norm;
+  }
+  return out;
+}
+
+export function mergeWordSearchEntries(primary, secondary) {
+  const a = primary ? normalizeWordSearchEntry(primary.puzzleDate, primary) : null;
+  const b = secondary ? normalizeWordSearchEntry(secondary.puzzleDate, secondary) : null;
+  if (!a) return b;
+  if (!b) return a;
+
+  const foundWords = sanitizeFoundWords([...(a.foundWords || []), ...(b.foundWords || [])]);
+  const totalWords = Math.min(16, Math.max(1, Math.max(a.totalWords || 8, b.totalWords || 8)));
+  const completed = Boolean(a.completed || b.completed || foundWords.length >= totalWords);
+  let elapsedSeconds = Math.max(a.elapsedSeconds || 0, b.elapsedSeconds || 0);
+  if (a.completed && !b.completed && a.elapsedSeconds > 0) {
+    elapsedSeconds = a.elapsedSeconds;
+  } else if (b.completed && !a.completed && b.elapsedSeconds > 0) {
+    elapsedSeconds = b.elapsedSeconds;
   }
 
-  if (!accountSnap?.exists()) {
+  return {
+    puzzleDate: a.puzzleDate,
+    foundWords,
+    totalWords,
+    completed,
+    elapsedSeconds,
+  };
+}
+
+export function mergeWordSearchProgressMaps(primaryMap = {}, secondaryMap = {}) {
+  const normA = normalizeWordSearchMap(primaryMap);
+  const normB = normalizeWordSearchMap(secondaryMap);
+  const merged = { ...normA };
+  for (const [dateStr, entry] of Object.entries(normB)) {
+    merged[dateStr] = merged[dateStr]
+      ? mergeWordSearchEntries(merged[dateStr], entry)
+      : entry;
+  }
+  return merged;
+}
+
+function entryNeedsRemoteSync(mergedEntry, remoteEntry) {
+  if (!mergedEntry) return false;
+  const hasProgress = Boolean(mergedEntry.completed || (mergedEntry.foundWords?.length || 0) > 0);
+  if (!remoteEntry) return hasProgress;
+  if (mergedEntry.completed && !remoteEntry.completed) return true;
+  if ((mergedEntry.foundWords?.length || 0) > (remoteEntry.foundWords?.length || 0)) return true;
+  const remoteSet = new Set(remoteEntry.foundWords || []);
+  return (mergedEntry.foundWords || []).some((w) => !remoteSet.has(w));
+}
+
+export function readGuestWordSearchProgress() {
+  if (typeof localStorage === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(GUEST_WORD_SEARCH_KEY);
+    if (!raw) return {};
+    return normalizeWordSearchMap(JSON.parse(raw));
+  } catch {
     return {};
-  }
-
-  const colPath = `users/${uid}/wordSearch`;
-  try {
-    const q = query(
-      collection(db, 'users', uid, 'wordSearch'),
-      where('ownerId', '==', uid),
-      limit(500)
-    );
-    const snap = await getDocs(q);
-    const progressMap = {};
-    snap.forEach((docSnap) => {
-      const data = docSnap.data() || {};
-      const pDate = String(data.puzzleDate || docSnap.id || '').trim();
-      if (!VALID_DATE_REGEX.test(pDate)) return;
-      progressMap[pDate] = {
-        puzzleDate: pDate,
-        foundWords: sanitizeFoundWords(data.foundWords),
-        totalWords: Math.min(16, Math.max(1, Number(data.totalWords) || 8)),
-        completed: Boolean(data.completed),
-        elapsedSeconds: Math.min(86400, Math.max(0, Math.round(Number(data.elapsedSeconds) || 0))),
-      };
-    });
-    return progressMap;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, colPath);
   }
 }
 
-export function saveWordSearchProgressToFirestore(puzzleDate, progress, user) {
+export function writeGuestWordSearchProgress(map) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const clean = normalizeWordSearchMap(map);
+    if (Object.keys(clean).length === 0) {
+      localStorage.removeItem(GUEST_WORD_SEARCH_KEY);
+    } else {
+      localStorage.setItem(GUEST_WORD_SEARCH_KEY, JSON.stringify(clean));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function removeGuestWordSearchDates(dates = []) {
+  if (!Array.isArray(dates) || !dates.length) return;
+  const guest = readGuestWordSearchProgress();
+  let changed = false;
+  for (const d of dates) {
+    if (Object.hasOwn(guest, d)) {
+      delete guest[d];
+      changed = true;
+    }
+  }
+  if (changed) {
+    writeGuestWordSearchProgress(guest);
+  }
+}
+
+function getUserWordSearchStorageKey(uid) {
+  return `${USER_WORD_SEARCH_PREFIX}${uid}_v1`;
+}
+
+function readCachedUserWordSearchMap(uid) {
+  if (!uid || !VALID_ID_REGEX.test(uid) || typeof localStorage === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(getUserWordSearchStorageKey(uid));
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    const mapPayload = parsed && typeof parsed === 'object' && parsed.map ? parsed.map : parsed;
+    return normalizeWordSearchMap(mapPayload);
+  } catch {
+    return {};
+  }
+}
+
+function writeCachedUserWordSearchMap(uid, map) {
+  if (!uid || !VALID_ID_REGEX.test(uid) || typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(
+      getUserWordSearchStorageKey(uid),
+      JSON.stringify({ updatedAt: Date.now(), map: normalizeWordSearchMap(map) })
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function emitWordSearchProgressChanged(uid, map) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent(WORD_SEARCH_PROGRESS_EVENT, {
+      detail: { uid: uid || null, map },
+    })
+  );
+}
+
+export function getCachedWordSearchProgress(user = null) {
+  const uid = user?.uid || null;
+  const guestMap = readGuestWordSearchProgress();
+  if (!uid || !VALID_ID_REGEX.test(uid)) {
+    return guestMap;
+  }
+  const memMap = wordSearchMemoryCache.get(uid)?.map || {};
+  const persistedMap = readCachedUserWordSearchMap(uid);
+  return mergeWordSearchProgressMaps(mergeWordSearchProgressMaps(memMap, persistedMap), guestMap);
+}
+
+async function writeWordSearchDoc(uid, puzzleDate, entry) {
+  const safeWords = sanitizeFoundWords(entry?.foundWords);
+  const safeTotal = Math.min(16, Math.max(1, Math.round(Number(entry?.totalWords) || 8)));
+  const safeElapsed = Math.min(86400, Math.max(0, Math.round(Number(entry?.elapsedSeconds) || 0)));
+  const safeCompleted = Boolean(entry?.completed) || safeWords.length >= safeTotal;
+
+  const wsPath = `users/${uid}/wordSearch/${puzzleDate}`;
+  const wsRef = doc(db, 'users', uid, 'wordSearch', puzzleDate);
+  const docKey = `${uid}:${puzzleDate}`;
+
+  if (knownExistingWordSearchDocs.has(docKey)) {
+    try {
+      await updateDoc(wsRef, {
+        foundWords: safeWords,
+        totalWords: safeTotal,
+        completed: safeCompleted,
+        elapsedSeconds: safeElapsed,
+        updatedAt: serverTimestamp(),
+      });
+      return true;
+    } catch (error) {
+      if (error?.code !== 'not-found') {
+        handleFirestoreError(error, OperationType.UPDATE, wsPath);
+      }
+      knownExistingWordSearchDocs.delete(docKey);
+    }
+  }
+
+  let wsSnap;
+  try {
+    wsSnap = await getDoc(wsRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, wsPath);
+  }
+
+  if (!wsSnap.exists()) {
+    try {
+      await setDoc(wsRef, {
+        ownerId: uid,
+        puzzleDate,
+        foundWords: safeWords,
+        totalWords: safeTotal,
+        completed: safeCompleted,
+        elapsedSeconds: safeElapsed,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      knownExistingWordSearchDocs.add(docKey);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, wsPath);
+    }
+  } else {
+    try {
+      await updateDoc(wsRef, {
+        foundWords: safeWords,
+        totalWords: safeTotal,
+        completed: safeCompleted,
+        elapsedSeconds: safeElapsed,
+        updatedAt: serverTimestamp(),
+      });
+      knownExistingWordSearchDocs.add(docKey);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, wsPath);
+    }
+  }
+
+  return true;
+}
+
+export async function loadAllWordSearchProgressFromFirestore(user, { forceRefresh = false } = {}) {
+  const uid = user?.uid || auth.currentUser?.uid;
+  if (!uid || !VALID_ID_REGEX.test(uid)) {
+    return readGuestWordSearchProgress();
+  }
+
+  const cachedLocalAndGuest = getCachedWordSearchProgress({ uid });
+  if (!auth.currentUser) {
+    return cachedLocalAndGuest;
+  }
+
+  const guestMap = readGuestWordSearchProgress();
+  const memCached = wordSearchMemoryCache.get(uid);
+  const hasPendingGuestSync = Object.entries(guestMap).some(([d, entry]) =>
+    entryNeedsRemoteSync(entry, memCached?.map?.[d])
+  );
+
+  if (
+    !forceRefresh &&
+    !hasPendingGuestSync &&
+    memCached?.syncedFromRemote &&
+    Date.now() - memCached.fetchedAt < WORD_SEARCH_CACHE_TTL_MS
+  ) {
+    return memCached.map;
+  }
+
+  if (!forceRefresh && inFlightWordSearchLoads.has(uid)) {
+    return inFlightWordSearchLoads.get(uid);
+  }
+
+  const run = (async () => {
+    const localUserMap = mergeWordSearchProgressMaps(
+      memCached?.map || {},
+      readCachedUserWordSearchMap(uid)
+    );
+    const localCombined = mergeWordSearchProgressMaps(localUserMap, guestMap);
+
+    let accountExists = ensuredUserAccounts.has(uid);
+    if (!accountExists) {
+      const accountPath = `users/${uid}`;
+      let accountSnap;
+      try {
+        accountSnap = await getDoc(doc(db, 'users', uid));
+      } catch (error) {
+        if (error?.code === 'permission-denied') {
+          handleFirestoreError(error, OperationType.GET, accountPath);
+        }
+        return localCombined;
+      }
+      accountExists = Boolean(accountSnap?.exists());
+      if (accountExists) {
+        ensuredUserAccounts.add(uid);
+      }
+    }
+
+    let remoteMap = {};
+    if (accountExists) {
+      const colPath = `users/${uid}/wordSearch`;
+      try {
+        const q = query(
+          collection(db, 'users', uid, 'wordSearch'),
+          where('ownerId', '==', uid),
+          limit(500)
+        );
+        const snap = await getDocs(q);
+        snap.forEach((docSnap) => {
+          const data = docSnap.data() || {};
+          const pDate = String(data.puzzleDate || docSnap.id || '').trim();
+          const normalized = normalizeWordSearchEntry(pDate, data);
+          if (!normalized) return;
+          remoteMap[normalized.puzzleDate] = normalized;
+          knownExistingWordSearchDocs.add(`${uid}:${normalized.puzzleDate}`);
+        });
+      } catch (error) {
+        if (error?.code === 'permission-denied') {
+          handleFirestoreError(error, OperationType.LIST, colPath);
+        }
+        return localCombined;
+      }
+    } else if (Object.keys(localCombined).length === 0) {
+      wordSearchMemoryCache.set(uid, {
+        fetchedAt: Date.now(),
+        syncedFromRemote: true,
+        map: {},
+      });
+      return {};
+    }
+
+    const mergedMap = mergeWordSearchProgressMaps(remoteMap, localCombined);
+    writeCachedUserWordSearchMap(uid, mergedMap);
+    wordSearchMemoryCache.set(uid, {
+      fetchedAt: Date.now(),
+      syncedFromRemote: true,
+      map: mergedMap,
+    });
+
+    const datesToSync = Object.keys(mergedMap).filter((dateStr) =>
+      entryNeedsRemoteSync(mergedMap[dateStr], remoteMap[dateStr])
+    );
+
+    const emailVerified = user?.emailVerified ?? auth.currentUser?.emailVerified;
+    if (datesToSync.length > 0 && emailVerified) {
+      try {
+        await ensureUserAccountDoc(uid, user);
+        const syncedDates = [];
+        await Promise.all(
+          datesToSync.map(async (dateStr) => {
+            await writeWordSearchDoc(uid, dateStr, mergedMap[dateStr]);
+            syncedDates.push(dateStr);
+          })
+        );
+        removeGuestWordSearchDates(syncedDates);
+      } catch {
+        // Keep mergedMap & guest entries locally intact so retry happens automatically on next load
+      }
+    }
+
+    return mergedMap;
+  })();
+
+  inFlightWordSearchLoads.set(uid, run);
+  try {
+    return await run;
+  } finally {
+    inFlightWordSearchLoads.delete(uid);
+  }
+}
+
+export function saveWordSearchProgressToFirestore(puzzleDate, progress, user, options = {}) {
+  const cleanDate = String(puzzleDate || '').trim();
+  const uid = user?.uid || auth.currentUser?.uid;
+  const normalized = normalizeWordSearchEntry(cleanDate, progress);
+  const isReset =
+    Boolean(options?.isReset) ||
+    (normalized && normalized.foundWords.length === 0 && !normalized.completed && normalized.elapsedSeconds === 0);
+
+  // Synchronous write-through cache BEFORE async Firestore operation so immediate refresh never loses progress
+  if (uid && VALID_ID_REGEX.test(uid) && normalized) {
+    const prevMem = wordSearchMemoryCache.get(uid);
+    const currentMap = mergeWordSearchProgressMaps(
+      prevMem?.map || {},
+      readCachedUserWordSearchMap(uid)
+    );
+    const nextMap = {
+      ...currentMap,
+      [normalized.puzzleDate]: normalized,
+    };
+    writeCachedUserWordSearchMap(uid, nextMap);
+    wordSearchMemoryCache.set(uid, {
+      fetchedAt: prevMem?.fetchedAt || Date.now(),
+      syncedFromRemote: Boolean(prevMem?.syncedFromRemote),
+      map: nextMap,
+    });
+    if (isReset || normalized.foundWords.length > 0 || normalized.completed) {
+      removeGuestWordSearchDates([normalized.puzzleDate]);
+    }
+    emitWordSearchProgressChanged(uid, nextMap);
+  }
+
   const run = async () => {
     const currentUser = auth.currentUser;
-    const uid = user?.uid || currentUser?.uid;
-    if (!uid || !VALID_ID_REGEX.test(uid)) return false;
-    if (!VALID_DATE_REGEX.test(String(puzzleDate || ''))) return false;
+    const activeUid = user?.uid || currentUser?.uid;
+    if (!activeUid || !VALID_ID_REGEX.test(activeUid)) return false;
+    if (!VALID_DATE_REGEX.test(cleanDate)) return false;
+    if (!currentUser) return false;
 
     const emailVerified = user?.emailVerified ?? currentUser?.emailVerified;
     if (!emailVerified) return false;
 
-    await ensureUserAccountDoc(uid, user);
-
-    const safeWords = sanitizeFoundWords(progress?.foundWords);
-    const safeTotal = Math.min(16, Math.max(1, Math.round(Number(progress?.totalWords) || 8)));
-    const safeElapsed = Math.min(
-      86400,
-      Math.max(0, Math.round(Number(progress?.elapsedSeconds) || 0))
-    );
-    const safeCompleted = Boolean(progress?.completed) || safeWords.length >= safeTotal;
-
-    const wsPath = `users/${uid}/wordSearch/${puzzleDate}`;
-    const wsRef = doc(db, 'users', uid, 'wordSearch', puzzleDate);
-
-    let wsSnap;
-    try {
-      wsSnap = await getDoc(wsRef);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.GET, wsPath);
-    }
-
-    if (!wsSnap.exists()) {
-      try {
-        await setDoc(wsRef, {
-          ownerId: uid,
-          puzzleDate,
-          foundWords: safeWords,
-          totalWords: safeTotal,
-          completed: safeCompleted,
-          elapsedSeconds: safeElapsed,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      } catch (error) {
-        handleFirestoreError(error, OperationType.CREATE, wsPath);
-      }
-    } else {
-      try {
-        await updateDoc(wsRef, {
-          foundWords: safeWords,
-          totalWords: safeTotal,
-          completed: safeCompleted,
-          elapsedSeconds: safeElapsed,
-          updatedAt: serverTimestamp(),
-        });
-      } catch (error) {
-        handleFirestoreError(error, OperationType.UPDATE, wsPath);
-      }
-    }
-
+    await ensureUserAccountDoc(activeUid, user);
+    await writeWordSearchDoc(activeUid, cleanDate, progress);
     return true;
   };
 

@@ -8,6 +8,11 @@ import {
   buildDailyBitmapForDate,
   createUniqueVisitSeed,
 } from '../services/bitmapCatalogService';
+import {
+  fetchQuietWireFeed,
+  formatRelativeTimestamp,
+  REGION_META,
+} from '../services/newsService';
 import { getChapterSlug } from '../utils/slugify';
 import {
   getReadingProgress,
@@ -94,6 +99,9 @@ export default function Home({ user = null, onOpenSettings = null }) {
   const [recentRead, setRecentRead] = useState(null);
   const [bookmarks, setBookmarks] = useState([]);
   const [specimenVisitSeed, setSpecimenVisitSeed] = useState(() => createUniqueVisitSeed(41));
+  const [wireItems, setWireItems] = useState([]);
+  const [wireLoading, setWireLoading] = useState(true);
+  const [wireRegion, setWireRegion] = useState('all');
   const catalogCount = useMemo(() => getAvailableNovels().length, []);
 
   useEffect(() => {
@@ -186,6 +194,31 @@ export default function Home({ user = null, onOpenSettings = null }) {
 
     loadBooks();
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchQuietWireFeed()
+      .then((feed) => {
+        if (!cancelled) {
+          setWireItems(Array.isArray(feed?.items) ? feed.items : []);
+          setWireLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setWireItems([]);
+          setWireLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const filteredWireItems = useMemo(() => {
+    if (wireRegion === 'all') return wireItems;
+    return wireItems.filter((item) => item.region === wireRegion);
+  }, [wireItems, wireRegion]);
 
   const filteredBooks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -313,7 +346,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
       </aside>
 
       <div className="swiss-main-canvas">
-        {/* Top Metadata Technical Strip (POLYMER 48 inspired) */}
+        {/* Top Exposed Grid Metadata Strip (Polymer Lab Archive inspired) */}
         <div className="polymer-meta-strip">
           <div className="polymer-meta-cell">
             <span className="polymer-kicker">PUBLICATION</span>
@@ -328,12 +361,12 @@ export default function Home({ user = null, onOpenSettings = null }) {
             <strong>{totalWorksCount > 0 ? totalWorksCount.toLocaleString() : '—'}</strong>
           </div>
           <div className="polymer-meta-cell">
-            <span className="polymer-kicker">DATE</span>
-            <strong>{todayIso}</strong>
+            <span className="polymer-kicker">EDITION · {todayIso}</span>
+            <strong>PUBLIC DOMAIN &amp; ORIGINAL</strong>
           </div>
         </div>
 
-        {/* Hero Modular Checkerboard + Halftone Specimen Split */}
+        {/* Hero Checkerboard / Brutalist Split + Halftone Specimen */}
         <section className="swiss-hero-grid" aria-label="Featured edition">
           <div className="swiss-hero-lead">
             {dailySpotlight ? (
@@ -446,11 +479,9 @@ export default function Home({ user = null, onOpenSettings = null }) {
                   seed={todayBitmap.seed + specimenVisitSeed}
                   printMode={todayBitmap.printModeDefault}
                   width={420}
-                  height={220}
-                  bufferWidth={128}
-                  bufferHeight={80}
+                  height={230}
                   className="specimen-bitmap-canvas"
-                  ariaLabel={`${todayBitmap.title} — daily animated ink illustration`}
+                  ariaLabel={`${todayBitmap.title} — daily animated monochrome ink illustration`}
                 />
               </Link>
             </div>
@@ -476,6 +507,102 @@ export default function Home({ user = null, onOpenSettings = null }) {
               </div>
             </div>
           </div>
+
+          {/* Third Column: Live 24-Hour News Wire Dispatch Rail */}
+          <aside className="swiss-hero-wire" aria-label="Live news wire dispatches">
+            <div className="wire-rail-frame">
+              <div className="wire-rail-top">
+                <div>
+                  <span className="polymer-kicker">LIVE WIRE · 24H STREAM</span>
+                  <Link to="/wire" className="specimen-subtitle specimen-link">
+                    The Quiet Wire ↗
+                  </Link>
+                </div>
+                <div className="wire-rail-filters" aria-label="Filter live news region">
+                  {[
+                    { key: 'all', label: 'All' },
+                    { key: 'tamilNadu', label: 'TN' },
+                    { key: 'india', label: 'India' },
+                    { key: 'world', label: 'World' },
+                  ].map((r) => (
+                    <button
+                      key={r.key}
+                      type="button"
+                      aria-pressed={wireRegion === r.key}
+                      className={`wire-rail-filter-btn ${wireRegion === r.key ? 'active' : ''}`}
+                      onClick={() => setWireRegion(r.key)}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="wire-rail-list" tabIndex={0} aria-label="Scrollable live dispatches">
+                {wireLoading && wireItems.length === 0 ? (
+                  <div className="wire-rail-empty">
+                    <span>Gathering 24-hour dispatches across Tamil Nadu, India &amp; World…</span>
+                  </div>
+                ) : filteredWireItems.length === 0 ? (
+                  <div className="wire-rail-empty">
+                    <span>
+                      Zero noise, zero entertainment — browse full 24h regional headlines inside The Quiet Wire.
+                    </span>
+                    <Link to="/wire" className="wire-rail-open-link">
+                      Open Full Wire ↗
+                    </Link>
+                  </div>
+                ) : (
+                  filteredWireItems.map((item) => {
+                    const regionLabel = REGION_META[item.region]?.shortLabel || 'World';
+                    const timeLabel = formatRelativeTimestamp(item.publishedAt);
+                    const content = (
+                      <>
+                        <span className="wire-rail-headline">{item.headline}</span>
+                        {item.summary && (
+                          <span className="wire-rail-summary">{item.summary}</span>
+                        )}
+                        <span className="wire-rail-meta">
+                          <span>{regionLabel}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{item.sourceName}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{timeLabel}</span>
+                        </span>
+                      </>
+                    );
+
+                    return item.sourceUrl ? (
+                      <a
+                        key={item.id}
+                        href={item.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="wire-rail-item"
+                      >
+                        {content}
+                      </a>
+                    ) : (
+                      <Link key={item.id} to="/wire" className="wire-rail-item">
+                        {content}
+                      </Link>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="wire-rail-footer">
+                <span className="polymer-kicker">
+                  {filteredWireItems.length > 0
+                    ? `${filteredWireItems.length} POSTS · SCROLL FEED`
+                    : 'CIVIC · BUSINESS · TECH · SCIENCE'}
+                </span>
+                <Link to="/wire" className="wire-rail-open-link">
+                  Full Wire →
+                </Link>
+              </div>
+            </div>
+          </aside>
         </section>
 
         {/* Modular Resume & Quick Desk Bar */}
@@ -535,7 +662,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
           </section>
         )}
 
-        {/* Modular Checkerboard Wings (Soviet Mass Housing black/white block rhythm) */}
+        {/* Asymmetric Modular Dispatch Wings (Bauhaus / Swiss Exhibition Style) */}
         <section className="swiss-wings-grid" aria-label="Daily editions and puzzles">
           <Link to="/digest" className="swiss-wing-tile">
             <div className="wing-tile-top">
@@ -550,9 +677,9 @@ export default function Home({ user = null, onOpenSettings = null }) {
               variant="broadsheet"
               seed={specimenVisitSeed + 101}
               width={320}
-              height={96}
+              height={92}
               className="wing-tile-canvas"
-              ariaLabel="Animated broadsheet ink illustration"
+              ariaLabel="Animated broadsheet monochrome ink illustration"
             />
           </Link>
 
@@ -568,11 +695,11 @@ export default function Home({ user = null, onOpenSettings = null }) {
             <BitmapHalftone
               variant="grid"
               seed={specimenVisitSeed + 202}
+              inverted
               width={320}
-              height={96}
-              inverted={true}
+              height={92}
               className="wing-tile-canvas"
-              ariaLabel="Animated puzzle ink grid"
+              ariaLabel="Animated puzzle monochrome ink grid"
             />
           </Link>
 
@@ -589,9 +716,29 @@ export default function Home({ user = null, onOpenSettings = null }) {
               variant="waves"
               seed={specimenVisitSeed + 303}
               width={320}
-              height={96}
+              height={92}
               className="wing-tile-canvas"
-              ariaLabel="Animated ink wave illustration"
+              ariaLabel="Animated monochrome ink wave illustration"
+            />
+          </Link>
+
+          <Link to="/bitmaps" className="swiss-wing-tile swiss-wing-tile--inverted">
+            <div className="wing-tile-top">
+              <span className="wing-tile-num">04</span>
+              <span className="wing-tile-arrow">↗</span>
+            </div>
+            <div className="wing-tile-body">
+              <strong>DAILY ILLUSTRATIONS</strong>
+              <span>Unique animated plates · Non-repeating monochrome ink studies</span>
+            </div>
+            <BitmapHalftone
+              scene="bayer_lighthouse"
+              seed={specimenVisitSeed + 404}
+              inverted
+              width={320}
+              height={92}
+              className="wing-tile-canvas"
+              ariaLabel="Animated harbour beacon monochrome ink illustration"
             />
           </Link>
         </section>
@@ -660,33 +807,41 @@ export default function Home({ user = null, onOpenSettings = null }) {
           </div>
         )}
 
-        {/* Modular 2-Column Monograph Grid by Section */}
+        {/* Exposed Grid Genre Sections */}
         {!loading && !error && (
           <div className="swiss-catalog-stack">
             {groupedBooks.map(({ type, items }) => {
               const meta = SECTION_META[type] || { index: '00', title: 'Library', note: '' };
-              const gridClass = items.length === 1 ? 'swiss-book-grid swiss-book-grid--single' : 'swiss-book-grid';
               return (
                 <section key={type} id={`section-${type}`} className="swiss-genre-band">
-                  <div className="swiss-genre-rail">
-                    <div className="swiss-genre-index-box">{meta.index}</div>
-                    <h2 className="swiss-genre-title">{meta.title}</h2>
-                    {meta.note && <p className="swiss-genre-note">{meta.note}</p>}
-                    <div className="swiss-ruler-ticks" aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
-                      <span />
-                      <span />
-                      <span />
+                  <header className="swiss-genre-banner">
+                    <div className="swiss-genre-banner-head">
+                      <div className="swiss-genre-index-box">{meta.index}</div>
+                      <h2 className="swiss-genre-title-mega">{meta.title}</h2>
                     </div>
-                    <span className="swiss-genre-count">
-                      {String(items.length).padStart(2, '0')}{' '}
-                      {items.length === 1 ? 'COLLECTION' : 'COLLECTIONS'}
-                    </span>
-                  </div>
 
-                  <div className={gridClass}>
+                    <div className="swiss-genre-banner-meta">
+                      {meta.note && <p className="swiss-genre-note">{meta.note}</p>}
+                      <div className="swiss-genre-meta-foot">
+                        <div className="swiss-ruler-ticks" aria-hidden="true">
+                          <span />
+                          <span />
+                          <span />
+                          <span />
+                          <span />
+                          <span />
+                          <span />
+                          <span />
+                        </div>
+                        <span className="swiss-genre-count">
+                          {String(items.length).padStart(2, '0')}{' '}
+                          {items.length === 1 ? 'COLLECTION' : 'COLLECTIONS'}
+                        </span>
+                      </div>
+                    </div>
+                  </header>
+
+                  <div className="swiss-book-grid">
                     {items.map((book) => {
                       const visited = progressMap[book.key]?.visitedChapters?.length || 0;
                       return (

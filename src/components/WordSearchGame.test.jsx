@@ -230,4 +230,50 @@ describe('WordSearchGame end-to-end gameplay', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(screen.getByText('0 / 2')).toBeInTheDocument();
   });
+
+  it('preserves active guest board progress when transitioning from guest to signed-in user', async () => {
+    const words = ['KURAL', 'POETRY'];
+    const puzzle = buildWordSearchPuzzle('2026-12-10', words, 12);
+    const coords = puzzle.placements.KURAL;
+    const start = coords[0];
+    const end = coords[coords.length - 1];
+
+    const { rerender } = render(
+      <WordSearchGame
+        issueDate="2026-12-10"
+        themeTitle="Sign-In Preservation"
+        targetWords={words}
+        user={null}
+      />
+    );
+
+    const startBtn = screen.getByRole('gridcell', {
+      name: new RegExp(`Row ${start.row + 1} Column ${start.col + 1}:`),
+    });
+    const endBtn = screen.getByRole('gridcell', {
+      name: new RegExp(`Row ${end.row + 1} Column ${end.col + 1}:`),
+    });
+
+    fireEvent.pointerDown(startBtn, { button: 0 });
+    fireEvent.pointerUp(startBtn);
+    fireEvent.pointerDown(endBtn, { button: 0 });
+    fireEvent.pointerUp(endBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('1 / 2')).toBeInTheDocument();
+    });
+
+    const signedInUser = { uid: 'uid_signin_1', emailVerified: true, email: 'reader@mockpoet.com' };
+    rerender(
+      <WordSearchGame
+        issueDate="2026-12-10"
+        themeTitle="Sign-In Preservation"
+        targetWords={words}
+        user={signedInUser}
+        progressMap={{}}
+      />
+    );
+
+    expect(screen.getByText('1 / 2')).toBeInTheDocument();
+  });
 });

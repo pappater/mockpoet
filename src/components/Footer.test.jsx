@@ -29,10 +29,18 @@ describe('Footer', () => {
     fireEvent.click(screen.getByLabelText('Open settings'));
     expect(mockSettings).toHaveBeenCalledTimes(1);
 
-    // Full-width bottom Courtyard Pond with zoom controls
+    // Full-width bottom Courtyard Pond is collapsed until deep scroll to bottom
     const pondSection = screen.getByRole('region', { name: 'Courtyard pond illustration' });
     expect(pondSection).toBeInTheDocument();
+    expect(pondSection).toHaveClass('is-collapsed');
     expect(pondSection.querySelector('canvas')).toBeTruthy();
+
+    // Simulate deep bottom scroll
+    Object.defineProperty(document.documentElement, 'scrollHeight', { value: 2600, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true });
+    Object.defineProperty(window, 'scrollY', { value: 1680, configurable: true });
+    fireEvent.scroll(window);
+    expect(pondSection).toHaveClass('is-revealed');
 
     const zoomIn = screen.getByRole('button', { name: 'Zoom in pond' });
     const zoomOut = screen.getByRole('button', { name: 'Zoom out pond' });

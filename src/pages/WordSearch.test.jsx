@@ -13,10 +13,14 @@ vi.mock('../services/wordSearchCatalogService', async () => {
   };
 });
 
-vi.mock('../services/firestoreService', () => ({
-  loadAllWordSearchProgressFromFirestore: vi.fn(),
-  saveWordSearchProgressToFirestore: vi.fn().mockResolvedValue(true),
-}));
+vi.mock('../services/firestoreService', async () => {
+  const actual = await vi.importActual('../services/firestoreService');
+  return {
+    ...actual,
+    loadAllWordSearchProgressFromFirestore: vi.fn(),
+    saveWordSearchProgressToFirestore: vi.fn().mockResolvedValue(true),
+  };
+});
 
 describe('WordSearch page', () => {
   const baseCatalog = catalogService.buildDailyWordSearchCatalog();
@@ -101,5 +105,49 @@ describe('WordSearch page', () => {
       expect(activeBtns).toHaveLength(1);
       expect(screen.queryByRole('button', { name: /Play →/i })).not.toBeInTheDocument();
     });
+  });
+
+  it('preserves 11 completed guest puzzles when signing in without losing progress', async () => {
+    const guestMap = {};
+    for (let i = 0; i < 11; i += 1) {
+      const puz = baseCatalog[i];
+      guestMap[puz.date] = {
+        puzzleDate: puz.date,
+        foundWords: puz.words,
+        totalWords: puz.words.length,
+        completed: true,
+        elapsedSeconds: 45 + i,
+      };
+    }
+    localStorage.setItem('mockpoet_word_search_guest_v1', JSON.stringify(guestMap));
+
+    // Even before remote returns (or if remote resolves with merged map), 11 solved must not drop to 0
+    firestoreService.loadAllWordSearchProgressFromFirestore.mockResolvedValue(guestMap);
+
+    const { rerender } = render(
+      <MemoryRouter initialEntries={['/word-search']}>
+        <Routes>
+          <Route path="/word-search" element={<WordSearch user={null} authReady={true} />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(`11 / ${baseCatalog.length}`)).toBeInTheDocument();
+
+    const user = { uid: 'new_signed_in_user', emailVerified: true, email: 'reader@mockpoet.com' };
+    rerender(
+      <MemoryRouter initialEntries={['/word-search']}>
+        <Routes>
+          <Route path="/word-search" element={<WordSearch user={user} authReady={true} />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(`11 / ${baseCatalog.length}`)).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(firestoreService.loadAllWordSearchProgressFromFirestore).toHaveBeenCalledWith(user);
+    });
+    expect(screen.getByText(`11 / ${baseCatalog.length}`)).toBeInTheDocument();
   });
 });

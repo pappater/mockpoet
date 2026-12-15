@@ -278,6 +278,35 @@ function formatReadableDate(dateStr) {
   });
 }
 
+let monotonicSeedSeq = 1;
+const SEEN_SEEDS_STORAGE_KEY = 'mockpoet_seen_bitmap_seeds_v1';
+const MAX_PERSISTED_SEEDS = 240;
+const sessionUsedSeeds = new Set();
+
+function loadPersistedSeedHistory() {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(SEEN_SEEDS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((n) => Number.isFinite(Number(n))).map(Number) : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePersistedSeedHistory(list) {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(
+      SEEN_SEEDS_STORAGE_KEY,
+      JSON.stringify(list.slice(-MAX_PERSISTED_SEEDS))
+    );
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
 export function hashSeed(str) {
   let h = 2166136261 >>> 0;
   for (let i = 0; i < str.length; i += 1) {
@@ -287,9 +316,56 @@ export function hashSeed(str) {
   return (h >>> 0) % 100000;
 }
 
+function nextCryptoInt() {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    return arr[0];
+  }
+  return Math.floor(Math.random() * 0xffffffff);
+}
+
+/**
+ * Allocates a guaranteed unique, non-repeating seed across all canvases in the
+ * active session as well as recent browser visits.
+ */
+export function allocateUniqueBitmapSeed(baseSeed = 0) {
+  const persistedList = loadPersistedSeedHistory();
+  const persistedSet = new Set(persistedList);
+  const cleanBase = Math.abs(Math.floor(Number(baseSeed) || 0)) % 1000000;
+  const nowBits =
+    typeof performance !== 'undefined' && typeof performance.now === 'function'
+      ? Math.floor(performance.now() * 1000) >>> 0
+      : Date.now() >>> 0;
+
+  let candidate = 0;
+  for (let attempt = 0; attempt < 64; attempt += 1) {
+    monotonicSeedSeq += 1;
+    const entropy = nextCryptoInt();
+    const mixed =
+      (cleanBase ^ entropy ^ nowBits ^ Math.imul(monotonicSeedSeq + attempt, 2654435761)) >>> 0;
+    candidate = (mixed % 90000000) + 100000;
+    if (!sessionUsedSeeds.has(candidate) && !persistedSet.has(candidate)) {
+      break;
+    }
+  }
+
+  while (sessionUsedSeeds.has(candidate)) {
+    monotonicSeedSeq += 1;
+    candidate = ((candidate + monotonicSeedSeq * 7919) % 90000000) + 100000;
+  }
+
+  sessionUsedSeeds.add(candidate);
+  persistedList.push(candidate);
+  savePersistedSeedHistory(persistedList);
+  return candidate;
+}
+
+/**
+ * Generates a unique random seed per visit/call so illustrations always vary on visit.
+ */
 export function createUniqueVisitSeed(baseSeed = 0) {
-  const jitter = Math.floor(Math.random() * 900000) + 1000;
-  return (Math.abs(Number(baseSeed) || 0) + jitter + (Date.now() % 9973)) % 1000000;
+  return allocateUniqueBitmapSeed(baseSeed);
 }
 
 export function getTodayUtcDateStr(now = new Date()) {

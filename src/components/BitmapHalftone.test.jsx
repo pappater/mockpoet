@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import BitmapHalftone from './BitmapHalftone';
+import { allocateUniqueBitmapSeed } from '../services/bitmapCatalogService';
 
 const ALL_SCENES = [
   'bayer_broadcast',
@@ -188,6 +189,68 @@ describe('BitmapHalftone canvas geometry safety', () => {
     expect(canvas.width).toBeGreaterThanOrEqual(1280);
     for (const call of arcCalls) {
       expect(call[2]).toBeGreaterThan(0);
+    }
+  });
+
+  it('allocates strictly unique non-repeating bitmap seeds across rapid invocations', () => {
+    const seen = new Set();
+    for (let i = 0; i < 150; i += 1) {
+      const s = allocateUniqueBitmapSeed(42);
+      expect(Number.isInteger(s)).toBe(true);
+      expect(seen.has(s)).toBe(false);
+      seen.add(s);
+    }
+    expect(seen.size).toBe(150);
+  });
+
+  it('does not inflate canvas size recursively under high-DPR ResizeObserver updates', () => {
+    const originalDpr = window.devicePixelRatio;
+    const originalRO = window.ResizeObserver;
+    const originalRaf = window.requestAnimationFrame;
+    const originalCancelRaf = window.cancelAnimationFrame;
+
+    Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true });
+    let observerCb = null;
+    window.ResizeObserver = class MockRO {
+      constructor(cb) {
+        observerCb = cb;
+      }
+      observe() {}
+      disconnect() {}
+    };
+    window.requestAnimationFrame = (cb) => {
+      cb(performance.now());
+      return 1;
+    };
+    window.cancelAnimationFrame = vi.fn();
+
+    try {
+      const { container } = render(
+        <BitmapHalftone
+          scene="bayer_book"
+          seed={123}
+          width={420}
+          height={230}
+          animate={false}
+        />
+      );
+      const canvas = container.querySelector('canvas');
+      canvas.getBoundingClientRect = () => ({ width: 420, height: 224 });
+
+      observerCb?.([]);
+      const firstWidth = canvas.width;
+      const firstHeight = canvas.height;
+
+      // Subsequent observer callback with the same CSS box (< 2px change) must be a no-op
+      observerCb?.([]);
+      expect(canvas.width).toBe(firstWidth);
+      expect(canvas.height).toBe(firstHeight);
+      expect(firstHeight).toBe(448);
+    } finally {
+      Object.defineProperty(window, 'devicePixelRatio', { value: originalDpr, configurable: true });
+      window.ResizeObserver = originalRO;
+      window.requestAnimationFrame = originalRaf;
+      window.cancelAnimationFrame = originalCancelRaf;
     }
   });
 });

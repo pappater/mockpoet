@@ -5,7 +5,12 @@ import {
   buildDailyWordSearchCatalog,
   loadEnrichedWordSearchCatalog,
 } from '../services/wordSearchCatalogService';
-import { loadAllWordSearchProgressFromFirestore } from '../services/firestoreService';
+import {
+  WORD_SEARCH_PROGRESS_EVENT,
+  getCachedWordSearchProgress,
+  loadAllWordSearchProgressFromFirestore,
+  mergeWordSearchProgressMaps,
+} from '../services/firestoreService';
 import { computeWordSearchStreak } from '../utils/wordSearchGenerator';
 import './WordSearch.css';
 
@@ -36,12 +41,14 @@ function formatShortTime(totalSec) {
   return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
 }
 
-export default function WordSearch({ user = null, onOpenSettings = null }) {
+export default function WordSearch({ user = null, authReady = true, onOpenSettings = null }) {
   const { puzzleDate } = useParams();
   const navigate = useNavigate();
 
   const [puzzles, setPuzzles] = useState(() => buildDailyWordSearchCatalog());
-  const [progressMap, setProgressMap] = useState(() => (user ? {} : readGuestProgressMap()));
+  const [progressMap, setProgressMap] = useState(() =>
+    user?.uid ? getCachedWordSearchProgress(user) : readGuestProgressMap()
+  );
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -63,23 +70,49 @@ export default function WordSearch({ user = null, onOpenSettings = null }) {
 
   useEffect(() => {
     let cancelled = false;
-    if (!user?.uid) {
-      setProgressMap(readGuestProgressMap());
+    const uid = user?.uid;
+
+    if (!uid) {
+      if (authReady) {
+        setProgressMap(readGuestProgressMap());
+      }
       return undefined;
     }
-    loadAllWordSearchProgressFromFirestore(user)
-      .then((map) => {
-        if (!cancelled && map) {
-          setProgressMap(map);
-        }
-      })
-      .catch(() => {
-        // Error surfaced cleanly via firestoreService
-      });
+
+    const immediateCached = getCachedWordSearchProgress(user);
+    setProgressMap((prev) => mergeWordSearchProgressMaps(prev, immediateCached));
+
+    if (authReady || !user?.isCachedHint) {
+      loadAllWordSearchProgressFromFirestore(user)
+        .then((map) => {
+          if (!cancelled && map) {
+            setProgressMap((prev) => mergeWordSearchProgressMaps(map, prev));
+          }
+        })
+        .catch(() => {
+          // Error surfaced cleanly via firestoreService
+        });
+    }
+
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, authReady]);
+
+  useEffect(() => {
+    const onProgressChanged = (evt) => {
+      const eventUid = evt?.detail?.uid || null;
+      const eventMap = evt?.detail?.map;
+      if (!eventMap) return;
+      if (!user?.uid && !eventUid) {
+        setProgressMap((prev) => mergeWordSearchProgressMaps(eventMap, prev));
+      } else if (user?.uid && eventUid === user.uid) {
+        setProgressMap((prev) => mergeWordSearchProgressMaps(eventMap, prev));
+      }
+    };
+    window.addEventListener(WORD_SEARCH_PROGRESS_EVENT, onProgressChanged);
+    return () => window.removeEventListener(WORD_SEARCH_PROGRESS_EVENT, onProgressChanged);
+  }, [user?.uid]);
 
   const puzzleDates = useMemo(() => puzzles.map((p) => p.date), [puzzles]);
 

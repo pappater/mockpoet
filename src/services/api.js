@@ -54,16 +54,104 @@ export function normalizeChaptersData(data) {
 
 const DEFAULT_TIMEOUT_MS = 6500;
 
+const CHAPTER_PERSIST_PREFIX = 'mockpoet_chapters_cache_v1_';
+const CHAPTER_PERSIST_TTL_MS = 10 * 60 * 1000;
+const CONTENT_SESSION_PREFIX = 'mockpoet_content_cache_v1_';
+
 const chaptersCache = new Map();
 const inFlightChapters = new Map();
 const contentCache = new Map();
+const inFlightContent = new Map();
 const bundleCache = new Map();
+const inFlightBundles = new Map();
+const cacheResetListeners = new Set();
+
+export function registerCacheReset(fn) {
+  if (typeof fn === 'function') {
+    cacheResetListeners.add(fn);
+  }
+  return () => cacheResetListeners.delete(fn);
+}
+
+function readPersistentChapterCache(novelKey) {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(`${CHAPTER_PERSIST_PREFIX}${novelKey}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.data || !Number.isFinite(parsed.fetchedAt)) return null;
+    if (Date.now() - parsed.fetchedAt > CHAPTER_PERSIST_TTL_MS) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writePersistentChapterCache(novelKey, data) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(
+      `${CHAPTER_PERSIST_PREFIX}${novelKey}`,
+      JSON.stringify({ data, fetchedAt: Date.now() })
+    );
+  } catch {
+    // ignore storage quota limits
+  }
+}
+
+function readSessionContentCache(contentKey) {
+  if (typeof sessionStorage === 'undefined') return null;
+  try {
+    const val = sessionStorage.getItem(`${CONTENT_SESSION_PREFIX}${contentKey}`);
+    return typeof val === 'string' && val.length > 0 ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSessionContentCache(contentKey, text) {
+  if (typeof sessionStorage === 'undefined' || typeof text !== 'string' || text.length > 180000) return;
+  try {
+    sessionStorage.setItem(`${CONTENT_SESSION_PREFIX}${contentKey}`, text);
+  } catch {
+    // ignore sessionStorage quota limits
+  }
+}
+
+function clearStorageByPrefix(storage, prefix) {
+  if (!storage) return;
+  try {
+    const keys = [];
+    for (let i = 0; i < storage.length; i += 1) {
+      const k = storage.key(i);
+      if (k && k.startsWith(prefix)) keys.push(k);
+    }
+    keys.forEach((k) => storage.removeItem(k));
+  } catch {
+    // ignore
+  }
+}
 
 export function clearApiCaches() {
   chaptersCache.clear();
   inFlightChapters.clear();
   contentCache.clear();
+  inFlightContent.clear();
   bundleCache.clear();
+  inFlightBundles.clear();
+  if (typeof localStorage !== 'undefined') {
+    clearStorageByPrefix(localStorage, CHAPTER_PERSIST_PREFIX);
+  }
+  if (typeof sessionStorage !== 'undefined') {
+    clearStorageByPrefix(sessionStorage, CONTENT_SESSION_PREFIX);
+  }
+  cacheResetListeners.forEach((fn) => {
+    try {
+      fn();
+    } catch {
+      // ignore listener errors
+    }
+  });
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
@@ -229,9 +317,16 @@ async function fetchGistCatalogFallback(gistId, fallbackTitle = '') {
  */
 export async function fetchChaptersData(novelKey) {
   const cached = chaptersCache.get(novelKey);
-  if (cached && Date.now() - cached.fetchedAt < 120000) {
+  if (cached && Date.now() - cached.fetchedAt < CHAPTER_PERSIST_TTL_MS) {
     return cached.data;
   }
+
+  const persisted = readPersistentChapterCache(novelKey);
+  if (persisted?.data) {
+    chaptersCache.set(novelKey, persisted);
+    return persisted.data;
+  }
+
   if (inFlightChapters.has(novelKey)) {
     return inFlightChapters.get(novelKey);
   }
@@ -254,7 +349,9 @@ export async function fetchChaptersData(novelKey) {
           const rawData = await readJsonResponseSafely(response);
           const data = normalizeChaptersData(rawData);
           if (data && Array.isArray(data.chapters)) {
-            chaptersCache.set(novelKey, { data, fetchedAt: Date.now() });
+            const entry = { data, fetchedAt: Date.now() };
+            chaptersCache.set(novelKey, entry);
+            writePersistentChapterCache(novelKey, data);
             return data;
           }
         }
@@ -265,7 +362,9 @@ export async function fetchChaptersData(novelKey) {
       const apiFallback = await fetchGistCatalogFallback(novel.gist.id, novel.title);
       if (apiFallback) {
         const normalized = normalizeChaptersData(apiFallback);
-        chaptersCache.set(novelKey, { data: normalized, fetchedAt: Date.now() });
+        const entry = { data: normalized, fetchedAt: Date.now() };
+        chaptersCache.set(novelKey, entry);
+        writePersistentChapterCache(novelKey, normalized);
         return normalized;
       }
     }
@@ -277,7 +376,9 @@ export async function fetchChaptersData(novelKey) {
           const rawLocal = await readJsonResponseSafely(localRes);
           const localData = normalizeChaptersData(rawLocal);
           if (localData) {
-            chaptersCache.set(novelKey, { data: localData, fetchedAt: Date.now() });
+            const entry = { data: localData, fetchedAt: Date.now() };
+            chaptersCache.set(novelKey, entry);
+            writePersistentChapterCache(novelKey, localData);
             return localData;
           }
         }
@@ -297,53 +398,68 @@ export async function fetchChaptersData(novelKey) {
   }
 }
 
-async function fetchBundleEntry(novel, novelKey, bundle, filename) {
+async function loadBundleMap(novel, novelKey, bundle) {
   const cacheKey = `${novelKey}:${bundle}`;
-  const cached = bundleCache.get(cacheKey);
-  if (cached && typeof cached[filename] === 'string') {
-    return cached[filename];
+  if (bundleCache.has(cacheKey)) {
+    return bundleCache.get(cacheKey);
+  }
+  if (inFlightBundles.has(cacheKey)) {
+    return inFlightBundles.get(cacheKey);
   }
 
-  if (novel.gist?.id && novel.gist?.username) {
-    const remoteBundleUrl = `https://gist.githubusercontent.com/${novel.gist.username}/${novel.gist.id}/raw/${bundle}`;
-    try {
-      const remoteRes = await fetchWithTimeout(remoteBundleUrl, {}, DEFAULT_TIMEOUT_MS);
-      if (remoteRes.ok) {
-        const parsed = await readJsonResponseSafely(remoteRes);
-        if (parsed && typeof parsed === 'object') {
-          bundleCache.set(cacheKey, parsed);
-          if (typeof parsed[filename] === 'string') {
-            return parsed[filename];
+  const run = (async () => {
+    if (novel.gist?.id && novel.gist?.username) {
+      const remoteBundleUrl = `https://gist.githubusercontent.com/${novel.gist.username}/${novel.gist.id}/raw/${bundle}`;
+      try {
+        const remoteRes = await fetchWithTimeout(remoteBundleUrl, {}, DEFAULT_TIMEOUT_MS);
+        if (remoteRes.ok) {
+          const parsed = await readJsonResponseSafely(remoteRes);
+          if (parsed && typeof parsed === 'object') {
+            bundleCache.set(cacheKey, parsed);
+            return parsed;
           }
         }
+      } catch {
+        // Fall through to offline fallback or single-file lookup
       }
-    } catch {
-      // Fall through to offline fallback or single-file lookup
     }
-  }
 
-  const hasLocalPath = Boolean(
-    !novel.gistOnly && novel.localPath && novel.localPath.trim().length > 0
-  );
+    const hasLocalPath = Boolean(
+      !novel.gistOnly && novel.localPath && novel.localPath.trim().length > 0
+    );
 
-  if (!cached && hasLocalPath) {
-    const localBundleUrl = joinBasePath(`${novel.localPath}/${bundle}`);
-    try {
-      const localRes = await fetchWithTimeout(localBundleUrl, {}, 4500);
-      if (localRes.ok) {
-        const parsed = await readJsonResponseSafely(localRes);
-        if (parsed && typeof parsed === 'object') {
-          bundleCache.set(cacheKey, parsed);
-          if (typeof parsed[filename] === 'string') {
-            return parsed[filename];
+    if (hasLocalPath) {
+      const localBundleUrl = joinBasePath(`${novel.localPath}/${bundle}`);
+      try {
+        const localRes = await fetchWithTimeout(localBundleUrl, {}, 4500);
+        if (localRes.ok) {
+          const parsed = await readJsonResponseSafely(localRes);
+          if (parsed && typeof parsed === 'object') {
+            bundleCache.set(cacheKey, parsed);
+            return parsed;
           }
         }
+      } catch {
+        // Fall through to single-file lookup
       }
-    } catch {
-      // Fall through to single-file lookup
     }
-  }
 
+    return null;
+  })();
+
+  inFlightBundles.set(cacheKey, run);
+  try {
+    return await run;
+  } finally {
+    inFlightBundles.delete(cacheKey);
+  }
+}
+
+async function fetchBundleEntry(novel, novelKey, bundle, filename) {
+  const parsed = await loadBundleMap(novel, novelKey, bundle);
+  if (parsed && typeof parsed[filename] === 'string') {
+    return parsed[filename];
+  }
   return null;
 }
 
@@ -362,99 +478,123 @@ export async function fetchChapterContent(url, filename, novelKey, bundle = null
     return contentCache.get(contentKey);
   }
 
-  const novel = getNovelConfig(novelKey);
-
-  if (bundle) {
-    const bundledText = await fetchBundleEntry(novel, novelKey, bundle, filename);
-    if (typeof bundledText === 'string' && bundledText.trim().length > 0) {
-      contentCache.set(contentKey, bundledText);
-      return bundledText;
-    }
+  const sessionCached = readSessionContentCache(contentKey);
+  if (sessionCached) {
+    contentCache.set(contentKey, sessionCached);
+    return sessionCached;
   }
 
-  const candidateUrls = [];
-  if (url && url.trim().length > 0) {
-    candidateUrls.push(url.trim());
-  }
-  if (novel.gist?.id && novel.gist?.username && filename) {
-    const canonicalRaw = `https://gist.githubusercontent.com/${novel.gist.username}/${novel.gist.id}/raw/${encodeURIComponent(filename)}`;
-    if (!candidateUrls.includes(canonicalRaw)) {
-      candidateUrls.push(canonicalRaw);
-    }
+  if (inFlightContent.has(contentKey)) {
+    return inFlightContent.get(contentKey);
   }
 
-  let lastStatus = null;
-  for (const remoteUrl of candidateUrls) {
-    try {
-      const remoteRes = await fetchWithTimeout(remoteUrl, {}, DEFAULT_TIMEOUT_MS);
-      if (remoteRes.ok) {
-        const text = await remoteRes.text();
-        if (!isHtmlFallback(text) && text.trim().length > 0) {
-          contentCache.set(contentKey, text);
-          return text;
-        }
-      } else {
-        lastStatus = remoteRes.status;
+  const run = (async () => {
+    const novel = getNovelConfig(novelKey);
+
+    if (bundle) {
+      const bundledText = await fetchBundleEntry(novel, novelKey, bundle, filename);
+      if (typeof bundledText === 'string' && bundledText.trim().length > 0) {
+        contentCache.set(contentKey, bundledText);
+        writeSessionContentCache(contentKey, bundledText);
+        return bundledText;
       }
-    } catch {
-      // Try next candidate
     }
-  }
 
-  // Fallback to GitHub Gist API when raw URL fails
-  if (novel.gist?.id && filename) {
-    try {
-      const apiRes = await fetchWithTimeout(
-        `https://api.github.com/gists/${novel.gist.id}`,
-        {},
-        DEFAULT_TIMEOUT_MS
-      );
-      if (apiRes.ok) {
-        const meta = await readJsonResponseSafely(apiRes);
-        const fileObj = meta?.files?.[filename];
-        if (fileObj?.content && !isHtmlFallback(fileObj.content)) {
-          contentCache.set(contentKey, fileObj.content);
-          return fileObj.content;
+    const candidateUrls = [];
+    if (url && url.trim().length > 0) {
+      candidateUrls.push(url.trim());
+    }
+    if (novel.gist?.id && novel.gist?.username && filename) {
+      const canonicalRaw = `https://gist.githubusercontent.com/${novel.gist.username}/${novel.gist.id}/raw/${encodeURIComponent(filename)}`;
+      if (!candidateUrls.includes(canonicalRaw)) {
+        candidateUrls.push(canonicalRaw);
+      }
+    }
+
+    let lastStatus = null;
+    for (const remoteUrl of candidateUrls) {
+      try {
+        const remoteRes = await fetchWithTimeout(remoteUrl, {}, DEFAULT_TIMEOUT_MS);
+        if (remoteRes.ok) {
+          const text = await remoteRes.text();
+          if (!isHtmlFallback(text) && text.trim().length > 0) {
+            contentCache.set(contentKey, text);
+            writeSessionContentCache(contentKey, text);
+            return text;
+          }
+        } else {
+          lastStatus = remoteRes.status;
         }
-        if (fileObj?.raw_url) {
-          const rawRes = await fetchWithTimeout(fileObj.raw_url, {}, DEFAULT_TIMEOUT_MS);
-          if (rawRes.ok) {
-            const text = await rawRes.text();
-            if (!isHtmlFallback(text) && text.trim().length > 0) {
-              contentCache.set(contentKey, text);
-              return text;
+      } catch {
+        // Try next candidate
+      }
+    }
+
+    // Fallback to GitHub Gist API when raw URL fails
+    if (novel.gist?.id && filename) {
+      try {
+        const apiRes = await fetchWithTimeout(
+          `https://api.github.com/gists/${novel.gist.id}`,
+          {},
+          DEFAULT_TIMEOUT_MS
+        );
+        if (apiRes.ok) {
+          const meta = await readJsonResponseSafely(apiRes);
+          const fileObj = meta?.files?.[filename];
+          if (fileObj?.content && !isHtmlFallback(fileObj.content)) {
+            contentCache.set(contentKey, fileObj.content);
+            writeSessionContentCache(contentKey, fileObj.content);
+            return fileObj.content;
+          }
+          if (fileObj?.raw_url) {
+            const rawRes = await fetchWithTimeout(fileObj.raw_url, {}, DEFAULT_TIMEOUT_MS);
+            if (rawRes.ok) {
+              const text = await rawRes.text();
+              if (!isHtmlFallback(text) && text.trim().length > 0) {
+                contentCache.set(contentKey, text);
+                writeSessionContentCache(contentKey, text);
+                return text;
+              }
             }
           }
         }
+      } catch {
+        // Fall through to local fallback if available
       }
-    } catch {
-      // Fall through to local fallback if available
     }
-  }
 
-  const hasLocalPath = Boolean(
-    !novel.gistOnly && novel.localPath && novel.localPath.trim().length > 0
-  );
-  if (hasLocalPath && filename) {
-    const localUrl = joinBasePath(`${novel.localPath}/${filename}`);
-    try {
-      const localRes = await fetchWithTimeout(localUrl, {}, 4500);
-      if (localRes.ok) {
-        const text = await localRes.text();
-        if (!isHtmlFallback(text) && text.trim().length > 0) {
-          contentCache.set(contentKey, text);
-          return text;
+    const hasLocalPath = Boolean(
+      !novel.gistOnly && novel.localPath && novel.localPath.trim().length > 0
+    );
+    if (hasLocalPath && filename) {
+      const localUrl = joinBasePath(`${novel.localPath}/${filename}`);
+      try {
+        const localRes = await fetchWithTimeout(localUrl, {}, 4500);
+        if (localRes.ok) {
+          const text = await localRes.text();
+          if (!isHtmlFallback(text) && text.trim().length > 0) {
+            contentCache.set(contentKey, text);
+            writeSessionContentCache(contentKey, text);
+            return text;
+          }
         }
+      } catch {
+        // Fall through to error
       }
-    } catch {
-      // Fall through to error
     }
-  }
 
-  if (lastStatus) {
-    throw new Error('Unable to load this entry right now.');
+    if (lastStatus) {
+      throw new Error('Unable to load this entry right now.');
+    }
+    throw new Error('This entry is temporarily unavailable.');
+  })();
+
+  inFlightContent.set(contentKey, run);
+  try {
+    return await run;
+  } finally {
+    inFlightContent.delete(contentKey);
   }
-  throw new Error('This entry is temporarily unavailable.');
 }
 
 /**

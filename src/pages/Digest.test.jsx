@@ -13,24 +13,27 @@ vi.mock('../services/digestService', async () => {
   };
 });
 
-vi.mock('../services/firestoreService', () => ({
-  SUBSCRIBER_COUNT_EVENT: 'mockpoetSubscriberCountChanged',
-  isDigestAdminUser: vi.fn(() => false),
-  loadDigestSubscriberCount: vi.fn().mockResolvedValue(12),
-  reconcileDigestSubscriberCountFromFirestore: vi.fn().mockResolvedValue(null),
-  saveUserSettingsToFirestore: vi.fn().mockResolvedValue(true),
-  subscribeGuestEmailToFirestore: vi.fn().mockResolvedValue('reader@mockpoet.com'),
-  loadAllWordSearchProgressFromFirestore: vi.fn().mockResolvedValue({
-    '2026-12-06': {
-      puzzleDate: '2026-12-06',
-      foundWords: ['AFICIONADO', 'KURAL'],
-      totalWords: 8,
-      completed: false,
-      elapsedSeconds: 42,
-    },
-  }),
-  saveWordSearchProgressToFirestore: vi.fn().mockResolvedValue(true),
-}));
+vi.mock('../services/firestoreService', async () => {
+  const actual = await vi.importActual('../services/firestoreService');
+  return {
+    ...actual,
+    isDigestAdminUser: vi.fn(() => false),
+    loadDigestSubscriberCount: vi.fn().mockResolvedValue(12),
+    reconcileDigestSubscriberCountFromFirestore: vi.fn().mockResolvedValue(null),
+    saveUserSettingsToFirestore: vi.fn().mockResolvedValue(true),
+    subscribeGuestEmailToFirestore: vi.fn().mockResolvedValue('reader@mockpoet.com'),
+    loadAllWordSearchProgressFromFirestore: vi.fn().mockResolvedValue({
+      '2026-12-06': {
+        puzzleDate: '2026-12-06',
+        foundWords: ['AFICIONADO', 'KURAL'],
+        totalWords: 8,
+        completed: false,
+        elapsedSeconds: 42,
+      },
+    }),
+    saveWordSearchProgressToFirestore: vi.fn().mockResolvedValue(true),
+  };
+});
 
 const SAMPLE_ARCHIVE = {
   title: 'mockpoet Daily Digest Archive',

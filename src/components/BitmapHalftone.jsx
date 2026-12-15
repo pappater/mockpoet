@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { allocateUniqueBitmapSeed } from '../services/bitmapCatalogService';
 
 const BAYER_4X4 = [
   [0, 8, 2, 10],
@@ -9,6 +10,8 @@ const BAYER_4X4 = [
 
 const LOGICAL_W = 92;
 const LOGICAL_H = 76;
+const DEFAULT_BUF_W = 112;
+const DEFAULT_BUF_H = 84;
 
 const VARIANT_TO_SCENE = {
   specimen: 'bayer_book',
@@ -80,8 +83,8 @@ function createPondSimulation(seedNum, logicalW = LOGICAL_W, logicalH = LOGICAL_
     const x = 8 + rand() * Math.max(10, logicalW - 16);
     const y = 8 + rand() * Math.max(10, logicalH - 16);
     const angle = rand() * Math.PI * 2;
-    const isCarp = i < 4 && rand() > 0.4;
-    const speed = isCarp ? 4.2 + rand() * 2.4 : 6.2 + rand() * 6.5;
+    const isCarp = i < 4 && (i < 2 || rand() > 0.45);
+    const speed = isCarp ? 4.0 + rand() * 2.4 : 6.2 + rand() * 6.5;
     fishes.push({
       id: i,
       x,
@@ -89,8 +92,8 @@ function createPondSimulation(seedNum, logicalW = LOGICAL_W, logicalH = LOGICAL_
       angle,
       baseSpeed: speed,
       speed,
-      length: isCarp ? 4.2 + rand() * 1.1 : 2.3 + rand() * 1.6,
-      thickness: isCarp ? 1.18 : 0.62 + rand() * 0.36,
+      length: isCarp ? 4.3 + rand() * 1.2 : 2.3 + rand() * 1.6,
+      thickness: isCarp ? 1.2 : 0.62 + rand() * 0.36,
       depth: isCarp ? 0.92 : 0.42 + rand() * 0.54,
       swimPhase: rand() * Math.PI * 2,
       swimFreq: 7 + rand() * 5,
@@ -320,12 +323,13 @@ function drawPondScene(ctx, phase, sim, effectiveZoom) {
   }
   ctx.restore();
 
-  // Minimal floating botanical leaf pads (0 to 2 max)
-  for (const pad of sim.pads) {
+  // Minimal floating botanical leaf pads
+  for (let padIdx = 0; padIdx < sim.pads.length; padIdx += 1) {
+    const pad = sim.pads[padIdx];
     ctx.save();
     ctx.translate(pad.x, pad.y + Math.sin(phase * 0.8 + pad.x) * 0.25);
     ctx.rotate(pad.notchAngle + Math.sin(phase * 0.4 + pad.y) * 0.04);
-    ctx.fillStyle = '#9C9C9C';
+    ctx.fillStyle = '#A8A8A8';
     ctx.beginPath();
     ctx.moveTo(0, 0);
     safeArc(ctx, 0, 0, pad.r, 0.24, Math.PI * 2 - 0.24);
@@ -472,13 +476,13 @@ function drawPondScene(ctx, phase, sim, effectiveZoom) {
     ctx.restore();
   }
 
-  // Water surface ripples (expanding delicate concentric rings)
+  // Water surface ripples (expanding delicate concentric monochrome rings)
   for (const rip of sim.ripples) {
     const progress = clamp(rip.age / rip.maxAge, 0, 1);
-    const alpha = (1 - progress) * 0.42 * rip.strength;
+    const alpha = (1 - progress) * 0.5 * rip.strength;
     if (alpha <= 0.03) continue;
     ctx.strokeStyle = `rgba(0,0,0,${alpha.toFixed(2)})`;
-    ctx.lineWidth = Math.max(0.35, 0.72 / Math.sqrt(effectiveZoom));
+    ctx.lineWidth = Math.max(0.35, 0.65 / Math.sqrt(effectiveZoom));
     const r1 = 1.4 + progress * 14;
     ctx.beginPath();
     safeArc(ctx, rip.x, rip.y, r1, 0, Math.PI * 2);
@@ -494,12 +498,17 @@ function drawPondScene(ctx, phase, sim, effectiveZoom) {
 function buildSceneVariants(seedNum) {
   const rand = createRng(seedNum * 1013 + 7);
   return {
-    tiltOffset: (rand() - 0.5) * 0.18,
-    variantInt: Math.floor(rand() * 12),
-    countA: 3 + Math.floor(rand() * 5),
-    countB: 2 + Math.floor(rand() * 4),
-    ratioA: 0.7 + rand() * 0.6,
-    ratioB: 0.7 + rand() * 0.6,
+    tiltOffset: (rand() - 0.5) * 0.2,
+    variantInt: Math.floor(rand() * 48),
+    countA: 3 + Math.floor(rand() * 6),
+    countB: 2 + Math.floor(rand() * 6),
+    ratioA: 0.72 + rand() * 0.56,
+    ratioB: 0.72 + rand() * 0.56,
+    scaleFactor: 0.9 + rand() * 0.18,
+    panShiftX: (rand() - 0.5) * 7,
+    panShiftY: (rand() - 0.5) * 5,
+    ditherRowShift: Math.floor(rand() * 4),
+    ditherColShift: Math.floor(rand() * 4),
     flip: rand() > 0.5 ? 1 : -1,
     phaseShift: rand() * Math.PI * 2,
   };
@@ -535,8 +544,13 @@ function drawOffscreenScene(
   const logH = pondSim?.logicalH || LOGICAL_H;
 
   ctx.save();
-  // Map scene cleanly onto arbitrary buffer size + apply camera zoom/pan
+  // Map scene cleanly onto arbitrary buffer size + camera zoom/pan
   ctx.scale(bufW / logW, bufH / logH);
+  if (scene !== 'bayer_pond') {
+    ctx.translate(logW * 0.5 + v.panShiftX, logH * 0.5 + v.panShiftY);
+    ctx.scale(v.scaleFactor, v.scaleFactor);
+    ctx.translate(-logW * 0.5, -logH * 0.5);
+  }
   if (effectiveZoom > 1 || panX !== 0 || panY !== 0) {
     ctx.translate(logW * 0.5, logH * 0.5);
     ctx.scale(effectiveZoom, effectiveZoom);
@@ -1143,8 +1157,8 @@ export default function BitmapHalftone({
   printMode = 'crisp',
   width = 360,
   height = 240,
-  bufferWidth = LOGICAL_W,
-  bufferHeight = LOGICAL_H,
+  bufferWidth = DEFAULT_BUF_W,
+  bufferHeight = DEFAULT_BUF_H,
   inverted = false,
   animate = true,
   interactive = true,
@@ -1175,8 +1189,13 @@ export default function BitmapHalftone({
   });
 
   const resolvedScene = scene || VARIANT_TO_SCENE[variant] || 'bayer_book';
-  const bufW = Math.max(60, Math.min(280, Math.round(Number(bufferWidth) || LOGICAL_W)));
-  const bufH = Math.max(34, Math.min(130, Math.round(Number(bufferHeight) || LOGICAL_H)));
+  const uniqueInstanceSeed = useMemo(
+    () => allocateUniqueBitmapSeed((Number(seed) || 0) + resolvedScene.length * 131),
+    [resolvedScene, seed]
+  );
+
+  const bufW = Math.max(60, Math.min(320, Math.round(Number(bufferWidth) || DEFAULT_BUF_W)));
+  const bufH = Math.max(34, Math.min(176, Math.round(Number(bufferHeight) || DEFAULT_BUF_H)));
 
   useEffect(() => {
     zoomRef.current = clampedControlledZoom;
@@ -1214,19 +1233,19 @@ export default function BitmapHalftone({
     const bufferCtx = bufferCanvas.getContext('2d', { willReadFrequently: true });
     if (!bufferCtx) return undefined;
 
-    let paperColor = '#FAFAF7';
-    let inkColor = '#0E0E0E';
+    let paperColor = '#FFFFFF';
+    let inkColor = '#111111';
+
+    const safeSeed = uniqueInstanceSeed;
+    const sceneVariants = buildSceneVariants(safeSeed);
 
     const syncPalette = () => {
       const styles = getComputedStyle(document.documentElement);
-      const bgHex = styles.getPropertyValue('--surface-elevated').trim() || '#FAFAF7';
-      const fgHex = styles.getPropertyValue('--primary-color').trim() || '#0E0E0E';
+      const bgHex = styles.getPropertyValue('--surface-elevated').trim() || '#FFFFFF';
+      const fgHex = styles.getPropertyValue('--primary-color').trim() || '#111111';
       paperColor = inverted ? fgHex : bgHex;
       inkColor = inverted ? bgHex : fgHex;
     };
-
-    const safeSeed = Math.abs(Number(seed) || 0);
-    const sceneVariants = buildSceneVariants(safeSeed);
 
     let activeBufW = bufW;
     let activeBufH = bufH;
@@ -1234,23 +1253,40 @@ export default function BitmapHalftone({
     const activeLogH = LOGICAL_H;
 
     let pondSim = null;
+    let lastCssW = 0;
+    let lastCssH = 0;
+    let resizeRaf = null;
 
-    const syncSize = () => {
-      const rect = canvas.getBoundingClientRect?.();
+    const syncSize = (fromObserver = false) => {
+      const boxEl = canvas.parentElement || canvas;
+      const canvasRect = canvas.getBoundingClientRect?.();
+      const boxRect = boxEl.getBoundingClientRect?.();
+      const measuredW = canvasRect?.width > 0 ? canvasRect.width : boxRect?.width || 0;
+      const measuredH = canvasRect?.height > 0 ? canvasRect.height : boxRect?.height || 0;
+
+      if (fromObserver && measuredW > 0 && measuredH > 0) {
+        if (Math.abs(measuredW - lastCssW) < 2 && Math.abs(measuredH - lastCssH) < 2) {
+          return;
+        }
+      }
+
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const minW = Math.max(60, Number(width) || 0);
-      const minH = Math.max(60, Number(height) || 0);
-      const cssW = rect?.width || minW;
-      const cssH = rect?.height || minH;
-      const targetW = Math.max(minW, Math.floor(cssW * dpr));
-      const targetH = Math.max(minH, Math.floor(cssH * dpr));
+      const fallbackW = Math.max(60, Number(width) || 0);
+      const fallbackH = Math.max(60, Number(height) || 0);
+      const cssW = measuredW > 0 ? measuredW : fallbackW;
+      const cssH = measuredH > 0 ? measuredH : fallbackH;
+      lastCssW = cssW;
+      lastCssH = cssH;
+
+      const targetW = Math.max(60, Math.floor(cssW * dpr));
+      const targetH = Math.max(60, Math.floor(cssH * dpr));
       if (canvas.width !== targetW) canvas.width = targetW;
       if (canvas.height !== targetH) canvas.height = targetH;
 
       if (fullBleed) {
-        const cellTarget = cssW < 640 ? 4.8 : 5.6;
-        const nextBW = clamp(Math.round(cssW / cellTarget), 92, 260);
-        const nextBH = clamp(Math.round(cssH / cellTarget), 32, 76);
+        const cellTarget = cssW < 640 ? 4.2 : 4.8;
+        const nextBW = clamp(Math.round(cssW / cellTarget), 120, 320);
+        const nextBH = clamp(Math.round(cssH / cellTarget), 44, 108);
         const nextLW = Math.max(LOGICAL_W, Math.round(activeLogH * (cssW / Math.max(1, cssH))));
         if (bufferCanvas.width !== nextBW) bufferCanvas.width = nextBW;
         if (bufferCanvas.height !== nextBH) bufferCanvas.height = nextBH;
@@ -1269,11 +1305,17 @@ export default function BitmapHalftone({
     };
 
     syncPalette();
-    syncSize();
+    syncSize(false);
 
     let resizeObserver = null;
     if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(() => syncSize());
+      resizeObserver = new ResizeObserver(() => {
+        if (resizeRaf !== null) return;
+        resizeRaf = window.requestAnimationFrame(() => {
+          resizeRaf = null;
+          syncSize(true);
+        });
+      });
       resizeObserver.observe(canvas.parentElement ?? canvas);
     }
 
@@ -1351,27 +1393,34 @@ export default function BitmapHalftone({
       ctx.fillStyle = paperColor;
       ctx.fillRect(0, 0, viewW, viewH);
 
-      const pad = fullBleed ? 0 : Math.min(viewW, viewH) < 140 ? 6 : 16;
+      const pad = fullBleed ? 0 : Math.min(viewW, viewH) < 140 ? 6 : 14;
       const cell = fullBleed
         ? Math.max(0.5, Math.max(viewW / activeBufW, viewH / activeBufH))
         : Math.max(0.5, Math.min((viewW - pad) / activeBufW, (viewH - pad) / activeBufH));
       const originX = (viewW - activeBufW * cell) * 0.5;
       const originY = (viewH - activeBufH * cell) * 0.5;
       const boilTick = printMode === 'boil' ? Math.floor(phase * 12) : 0;
+      const isPondScene = resolvedScene === 'bayer_pond';
 
       ctx.fillStyle = inkColor;
 
       for (let row = 0; row < activeBufH; row += 1) {
         for (let col = 0; col < activeBufW; col += 1) {
-          let intensity = 1 - pixels[(row * activeBufW + col) * 4] / 255;
+          const pIdx = (row * activeBufW + col) * 4;
+          const rVal = pixels[pIdx];
+          const gVal = pixels[pIdx + 1];
+          const bVal = pixels[pIdx + 2];
+          const lum = 0.3 * rVal + 0.59 * gVal + 0.11 * bVal;
+          let intensity = 1 - lum / 255;
+
           const nx = (col / activeBufW) * 2 - 1;
           const ny = (row / activeBufH) * 2 - 1;
           const dist = Math.hypot(nx - smoothX, ny - smoothY);
 
-          if (ptr.active && resolvedScene !== 'bayer_pond') {
+          if (ptr.active && !isPondScene) {
             intensity += Math.sin(dist * 14 - phase * 5) * Math.exp(-dist * 2.5) * 0.16;
           }
-          if (shock > 0.03 && resolvedScene !== 'bayer_pond') {
+          if (shock > 0.03 && !isPondScene) {
             const waveFront = (1 - shock) * 1.4;
             const dWave = (dist - waveFront) * 10;
             intensity += Math.exp(-(dWave * dWave)) * shock * 0.35;
@@ -1380,28 +1429,30 @@ export default function BitmapHalftone({
             intensity += Math.sin(col * 3.1 + row * 2.7 + boilTick) * 0.05;
           }
 
-          const threshold = (BAYER_4X4[row & 3][col & 3] + 0.5) / 16;
-          const dithered = Math.max(0, Math.min(1, intensity + (threshold - 0.5) * 0.22));
-          if (dithered < 0.11) continue;
+          const bRow = (row + sceneVariants.ditherRowShift) & 3;
+          const bCol = (col + sceneVariants.ditherColShift) & 3;
+          const threshold = (BAYER_4X4[bRow][bCol] + 0.5) / 16;
+          const dithered = Math.max(0, Math.min(1, intensity + (threshold - 0.5) * 0.25));
+          if (dithered < 0.1) continue;
 
           const px = originX + col * cell;
           const py = originY + row * cell;
           const half = cell * 0.5;
 
-          if (dithered > 0.85) {
-            ctx.fillRect(px, py, cell * 0.95, cell * 0.95);
-          } else if (dithered > 0.54) {
+          if (dithered > 0.78) {
+            ctx.fillRect(px, py, cell * 0.96, cell * 0.96);
+          } else if (dithered > 0.48) {
             const arm = cell * 0.92;
-            const thick = Math.max(1.05, cell * 0.32);
+            const thick = Math.max(1.0, cell * 0.3);
             ctx.fillRect(px + (cell - thick) * 0.5, py + (cell - arm) * 0.5, thick, arm);
             ctx.fillRect(px + (cell - arm) * 0.5, py + (cell - thick) * 0.5, arm, thick);
-          } else if (dithered > 0.28) {
-            const radius = Math.max(0.3, cell * (0.2 + dithered * 0.34));
+          } else if (dithered > 0.24) {
+            const radius = Math.max(0.3, cell * (0.2 + dithered * 0.32));
             ctx.beginPath();
             safeArc(ctx, px + half, py + half, radius, 0, Math.PI * 2);
             ctx.fill();
           } else {
-            const micro = Math.max(1.0, cell * 0.22);
+            const micro = Math.max(0.9, cell * 0.22);
             ctx.fillRect(px + half - micro * 0.5, py + half - micro * 0.5, micro, micro);
           }
         }
@@ -1470,6 +1521,10 @@ export default function BitmapHalftone({
 
     return () => {
       stopLoop();
+      if (resizeRaf !== null) {
+        window.cancelAnimationFrame(resizeRaf);
+        resizeRaf = null;
+      }
       resizeObserver?.disconnect();
       intersectionObserver?.disconnect();
       themeObserver?.disconnect();
@@ -1477,7 +1532,7 @@ export default function BitmapHalftone({
       pondSimRef.current = null;
       renderNowRef.current = null;
     };
-  }, [resolvedScene, seed, printMode, width, height, bufW, bufH, fullBleed, inverted, animate]);
+  }, [resolvedScene, uniqueInstanceSeed, printMode, width, height, bufW, bufH, fullBleed, inverted, animate]);
 
   const getPointerCoords = (e) => ({
     cx: Number.isFinite(e?.clientX) ? e.clientX : 0,

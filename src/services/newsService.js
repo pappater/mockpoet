@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
 import { fetchDigestArchive } from './digestService';
+import { registerCacheReset } from './api';
 
 export const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 export const MAX_PER_SOURCE = 3;
@@ -754,68 +755,143 @@ export function curate24HourStream(rawItems, nowMs = Date.now(), options = {}) {
   return out;
 }
 
+const QUIET_WIRE_CACHE_KEY = 'mockpoet_quiet_wire_feed_v1';
+const QUIET_WIRE_TTL_MS = 5 * 60 * 1000;
+
+let cachedQuietWire = null;
+let inFlightQuietWire = null;
+
+export function clearQuietWireCache() {
+  cachedQuietWire = null;
+  inFlightQuietWire = null;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.removeItem(QUIET_WIRE_CACHE_KEY);
+    } catch {
+      // ignore
+    }
+  }
+}
+
+if (typeof registerCacheReset === 'function') {
+  registerCacheReset(clearQuietWireCache);
+}
+
+function readPersistentQuietWireCache() {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(QUIET_WIRE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.data || !Number.isFinite(parsed.fetchedAt)) return null;
+    if (Date.now() - parsed.fetchedAt > QUIET_WIRE_TTL_MS) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writePersistentQuietWireCache(data) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(
+      QUIET_WIRE_CACHE_KEY,
+      JSON.stringify({ data, fetchedAt: Date.now() })
+    );
+  } catch {
+    // ignore quota issues
+  }
+}
+
 export async function fetchQuietWireFeed({ forceRefresh = false } = {}) {
-  const nowMs = Date.now();
-  const [
-    gistPayload,
-    rssResults,
-    hnItems,
-    devtoItems,
-    mastoSci,
-    mastoTech,
-    mastoChennai,
-    spaceItems,
-    wikiItems,
-    digestItems,
-  ] = await Promise.all([
-    fetchGistLiveNews(forceRefresh, nowMs),
-    Promise.all(RSS_STREAM_FEEDS.map((cfg) => fetchRssStreamFeed(cfg, nowMs))),
-    fetchLiveHn24hStories(nowMs),
-    fetchLiveDevTo24h(nowMs),
-    fetchLiveMastodonTag('science', 'world', 'science', nowMs),
-    fetchLiveMastodonTag('technology', 'world', 'tech', nowMs),
-    fetchLiveMastodonTag('chennai', 'tamilNadu', 'civic', nowMs),
-    fetchLiveSpaceflight24h(nowMs),
-    fetchLiveWikiCurrentEvents24h(nowMs),
-    fetchRecentDigestBriefs24h(nowMs),
-  ]);
+  if (!forceRefresh) {
+    if (cachedQuietWire && Date.now() - cachedQuietWire.fetchedAt < QUIET_WIRE_TTL_MS) {
+      return cachedQuietWire.data;
+    }
+    const persisted = readPersistentQuietWireCache();
+    if (persisted?.data) {
+      cachedQuietWire = persisted;
+      return persisted.data;
+    }
+    if (inFlightQuietWire) {
+      return inFlightQuietWire;
+    }
+  }
 
-  const combined = [
-    ...(gistPayload?.items || []),
-    ...rssResults.flat(),
-    ...hnItems,
-    ...devtoItems,
-    ...mastoChennai,
-    ...mastoTech,
-    ...mastoSci,
-    ...spaceItems,
-    ...wikiItems,
-    ...digestItems,
-  ];
+  const run = (async () => {
+    const nowMs = Date.now();
+    const [
+      gistPayload,
+      rssResults,
+      hnItems,
+      devtoItems,
+      mastoSci,
+      mastoTech,
+      mastoChennai,
+      spaceItems,
+      wikiItems,
+      digestItems,
+    ] = await Promise.all([
+      fetchGistLiveNews(forceRefresh, nowMs),
+      Promise.all(RSS_STREAM_FEEDS.map((cfg) => fetchRssStreamFeed(cfg, nowMs))),
+      fetchLiveHn24hStories(nowMs),
+      fetchLiveDevTo24h(nowMs),
+      fetchLiveMastodonTag('science', 'world', 'science', nowMs),
+      fetchLiveMastodonTag('technology', 'world', 'tech', nowMs),
+      fetchLiveMastodonTag('chennai', 'tamilNadu', 'civic', nowMs),
+      fetchLiveSpaceflight24h(nowMs),
+      fetchLiveWikiCurrentEvents24h(nowMs),
+      fetchRecentDigestBriefs24h(nowMs),
+    ]);
 
-  const items = curate24HourStream(combined, nowMs);
+    const combined = [
+      ...(gistPayload?.items || []),
+      ...rssResults.flat(),
+      ...hnItems,
+      ...devtoItems,
+      ...mastoChennai,
+      ...mastoTech,
+      ...mastoSci,
+      ...spaceItems,
+      ...wikiItems,
+      ...digestItems,
+    ];
 
-  const counts = {
-    all: items.length,
-    tamilNadu: items.filter((it) => it.region === 'tamilNadu').length,
-    india: items.filter((it) => it.region === 'india').length,
-    world: items.filter((it) => it.region === 'world').length,
-  };
+    const items = curate24HourStream(combined, nowMs);
 
-  const uniqueSources = Array.from(new Set(items.map((it) => it.sourceName))).slice(0, 18);
-  const newestItemMs = items.reduce((maxMs, it) => {
-    const ts = parseTimestampMs(it.publishedAt);
-    return Number.isFinite(ts) && ts > maxMs ? ts : maxMs;
-  }, 0);
+    const counts = {
+      all: items.length,
+      tamilNadu: items.filter((it) => it.region === 'tamilNadu').length,
+      india: items.filter((it) => it.region === 'india').length,
+      world: items.filter((it) => it.region === 'world').length,
+    };
 
-  return {
-    title: 'The Quiet Wire',
-    subtitle: 'Live 24-hour Tamil Nadu, India, and world awareness stream—pulled from diverse publications with zero entertainment.',
-    updatedAt: newestItemMs ? new Date(newestItemMs).toISOString() : new Date(nowMs).toISOString(),
-    fetchedAt: new Date(nowMs).toISOString(),
-    counts,
-    sources: uniqueSources,
-    totalItems: items.length,
-    items,
-  };
+    const uniqueSources = Array.from(new Set(items.map((it) => it.sourceName))).slice(0, 18);
+    const newestItemMs = items.reduce((maxMs, it) => {
+      const ts = parseTimestampMs(it.publishedAt);
+      return Number.isFinite(ts) && ts > maxMs ? ts : maxMs;
+    }, 0);
+
+    const payload = {
+      title: 'The Quiet Wire',
+      subtitle: 'Live 24-hour Tamil Nadu, India, and world awareness stream—pulled from diverse publications with zero entertainment.',
+      updatedAt: newestItemMs ? new Date(newestItemMs).toISOString() : new Date(nowMs).toISOString(),
+      fetchedAt: new Date(nowMs).toISOString(),
+      counts,
+      sources: uniqueSources,
+      totalItems: items.length,
+      items,
+    };
+
+    cachedQuietWire = { data: payload, fetchedAt: Date.now() };
+    writePersistentQuietWireCache(payload);
+    return payload;
+  })();
+
+  inFlightQuietWire = run;
+  try {
+    return await run;
+  } finally {
+    inFlightQuietWire = null;
+  }
 }

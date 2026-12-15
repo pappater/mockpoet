@@ -1,4 +1,5 @@
 import { buildWordSearchSpecForIssue, fetchDigestArchive } from './digestService';
+import { registerCacheReset } from './api';
 import {
   CURATED_WORD_BANKS,
   EXTRA_UNIQUE_ENTRIES,
@@ -133,99 +134,150 @@ export function buildDailyWordSearchCatalog(now = new Date()) {
   return chronological.reverse();
 }
 
+let cachedEnrichedCatalog = null;
+let inFlightEnrichedLoad = null;
+
+export function clearWordSearchCatalogCache() {
+  cachedEnrichedCatalog = null;
+  inFlightEnrichedLoad = null;
+}
+
+if (typeof registerCacheReset === 'function') {
+  registerCacheReset(clearWordSearchCatalogCache);
+}
+
 /**
  * Merges optional digest edition wordSearch specs into the 50+ daily catalog while
  * enforcing zero repeated words across the entire archive and attaching full word meanings.
  */
-export async function loadEnrichedWordSearchCatalog(now = new Date()) {
-  const base = buildDailyWordSearchCatalog(now);
-  try {
-    const archive = await fetchDigestArchive();
-    const byDate = new Map();
-    for (const iss of archive?.issues || []) {
-      if (!iss?.date) continue;
-      const spec = buildWordSearchSpecForIssue(iss);
-      if (spec?.words?.length >= 4) {
-        byDate.set(iss.date, {
-          theme: spec.theme,
-          words: spec.words,
-          wordMeanings: spec.wordMeanings || {},
+export async function loadEnrichedWordSearchCatalog(now = null) {
+  const effectiveNow = now instanceof Date ? now : new Date();
+  const todayStr = getTodayUtcDateStr(effectiveNow);
+  const isCustomDate = now instanceof Date;
+
+  if (
+    !isCustomDate &&
+    cachedEnrichedCatalog &&
+    cachedEnrichedCatalog.dateStr === todayStr &&
+    Date.now() - cachedEnrichedCatalog.fetchedAt < 10 * 60 * 1000
+  ) {
+    return cachedEnrichedCatalog.data;
+  }
+
+  if (!isCustomDate && inFlightEnrichedLoad) {
+    return inFlightEnrichedLoad;
+  }
+
+  const run = (async () => {
+    const base = buildDailyWordSearchCatalog(effectiveNow);
+    try {
+      const archive = await fetchDigestArchive();
+      const byDate = new Map();
+      for (const iss of archive?.issues || []) {
+        if (!iss?.date) continue;
+        const spec = buildWordSearchSpecForIssue(iss);
+        if (spec?.words?.length >= 4) {
+          byDate.set(iss.date, {
+            theme: spec.theme,
+            words: spec.words,
+            wordMeanings: spec.wordMeanings || {},
+          });
+        }
+      }
+      if (!byDate.size) {
+        if (!isCustomDate) {
+          cachedEnrichedCatalog = { dateStr: todayStr, data: base, fetchedAt: Date.now() };
+        }
+        return base;
+      }
+
+      const reservePool = [
+        ...EXTRA_UNIQUE_ENTRIES,
+        ...CURATED_WORD_BANKS.flatMap((b) => b.entries),
+      ];
+      const globalUsed = new Set();
+      const chronological = [...base].reverse();
+
+      // Reserve priority issue words first (newest digest dates keep precedence if duplicate occurred in gist)
+      const enrichedWordsByDate = new Map();
+      const enrichedEntries = [...chronological]
+        .reverse()
+        .filter((p) => byDate.has(p.date));
+
+      for (const puz of enrichedEntries) {
+        const match = byDate.get(puz.date);
+        const { chosen, meanings } = takeUniqueWords(
+          match.words,
+          globalUsed,
+          8,
+          match.wordMeanings
+        );
+        enrichedWordsByDate.set(puz.date, {
+          theme: match.theme || puz.theme,
+          chosen,
+          meanings,
+          extraMeanings: match.wordMeanings,
         });
       }
-    }
-    if (!byDate.size) return base;
 
-    const reservePool = [
-      ...EXTRA_UNIQUE_ENTRIES,
-      ...CURATED_WORD_BANKS.flatMap((b) => b.entries),
-    ];
-    const globalUsed = new Set();
-    const chronological = [...base].reverse();
+      const dedupedChronological = chronological.map((puz) => {
+        const enriched = enrichedWordsByDate.get(puz.date);
+        if (enriched) {
+          const filled = fillRemainingUniqueWords(
+            enriched.chosen,
+            enriched.meanings,
+            globalUsed,
+            reservePool,
+            8,
+            enriched.extraMeanings
+          );
+          return {
+            ...puz,
+            theme: enriched.theme,
+            words: filled.words,
+            wordMeanings: filled.wordMeanings,
+          };
+        }
 
-    // Reserve priority issue words first (newest digest dates keep precedence if duplicate occurred in gist)
-    const enrichedWordsByDate = new Map();
-    const enrichedEntries = [...chronological]
-      .reverse()
-      .filter((p) => byDate.has(p.date));
-
-    for (const puz of enrichedEntries) {
-      const match = byDate.get(puz.date);
-      const { chosen, meanings } = takeUniqueWords(
-        match.words,
-        globalUsed,
-        8,
-        match.wordMeanings
-      );
-      enrichedWordsByDate.set(puz.date, {
-        theme: match.theme || puz.theme,
-        chosen,
-        meanings,
-        extraMeanings: match.wordMeanings,
-      });
-    }
-
-    const dedupedChronological = chronological.map((puz) => {
-      const enriched = enrichedWordsByDate.get(puz.date);
-      if (enriched) {
+        const { chosen, meanings } = takeUniqueWords(
+          puz.words,
+          globalUsed,
+          8,
+          puz.wordMeanings
+        );
         const filled = fillRemainingUniqueWords(
-          enriched.chosen,
-          enriched.meanings,
+          chosen,
+          meanings,
           globalUsed,
           reservePool,
           8,
-          enriched.extraMeanings
+          puz.wordMeanings
         );
         return {
           ...puz,
-          theme: enriched.theme,
           words: filled.words,
           wordMeanings: filled.wordMeanings,
         };
+      });
+
+      const finalCatalog = dedupedChronological.reverse();
+      if (!isCustomDate) {
+        cachedEnrichedCatalog = { dateStr: todayStr, data: finalCatalog, fetchedAt: Date.now() };
       }
+      return finalCatalog;
+    } catch {
+      return base;
+    }
+  })();
 
-      const { chosen, meanings } = takeUniqueWords(
-        puz.words,
-        globalUsed,
-        8,
-        puz.wordMeanings
-      );
-      const filled = fillRemainingUniqueWords(
-        chosen,
-        meanings,
-        globalUsed,
-        reservePool,
-        8,
-        puz.wordMeanings
-      );
-      return {
-        ...puz,
-        words: filled.words,
-        wordMeanings: filled.wordMeanings,
-      };
-    });
-
-    return dedupedChronological.reverse();
-  } catch {
-    return base;
+  if (!isCustomDate) {
+    inFlightEnrichedLoad = run;
+  }
+  try {
+    return await run;
+  } finally {
+    if (!isCustomDate) {
+      inFlightEnrichedLoad = null;
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import { fetchChaptersData } from './api';
+import { fetchChaptersData, registerCacheReset } from './api';
 import { getChapterSlug } from '../utils/slugify';
 import {
   CURATED_WORD_BANKS,
@@ -1486,62 +1486,170 @@ async function composeLiveGistBackedArchive() {
   return issues.reverse();
 }
 
+const DIGEST_ARCHIVE_CACHE_PREFIX = 'mockpoet_digest_archive_v1_';
+const DIGEST_ARCHIVE_TTL_MS = 15 * 60 * 1000;
+const KURAL_CACHE_TTL_MS = 60 * 60 * 1000;
+
+const digestArchiveMemoryCache = new Map();
+const inFlightDigestLoads = new Map();
+let kuralMemoryCache = null;
+let inFlightKuralLoad = null;
+
+export function clearDigestCaches() {
+  digestArchiveMemoryCache.clear();
+  inFlightDigestLoads.clear();
+  kuralMemoryCache = null;
+  inFlightKuralLoad = null;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(DIGEST_ARCHIVE_CACHE_PREFIX)) toRemove.push(k);
+      }
+      toRemove.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // ignore storage cleanup errors
+    }
+  }
+}
+
+if (typeof registerCacheReset === 'function') {
+  registerCacheReset(clearDigestCaches);
+}
+
+function readPersistentDigestCache(cacheKey) {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(`${DIGEST_ARCHIVE_CACHE_PREFIX}${cacheKey}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.data || !Number.isFinite(parsed.fetchedAt)) return null;
+    if (Date.now() - parsed.fetchedAt > DIGEST_ARCHIVE_TTL_MS) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writePersistentDigestCache(cacheKey, data) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(
+      `${DIGEST_ARCHIVE_CACHE_PREFIX}${cacheKey}`,
+      JSON.stringify({ data, fetchedAt: Date.now() })
+    );
+  } catch {
+    // ignore storage quota limits
+  }
+}
+
 /**
  * Loads consolidated MOCKPOET digest archive (last ~30-45 daily issues).
  * Single source of truth: GitHub Gist (`digestArchiveGistId`) with live Gist-backed
  * composition when `digestArchiveGistId` is not yet bootstrapped. Never reads repo JSON files.
  */
-export async function fetchDigestArchive() {
+export async function fetchDigestArchive({ forceRefresh = false } = {}) {
   const digestCfg = CONFIG.digest || {};
   const username = digestCfg.gistUsername || 'pappater';
   const archiveGistId = (digestCfg.digestArchiveGistId || '').trim();
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const cacheKey = `${archiveGistId || '__live__'}_${todayKey}`;
 
-  let remoteData = null;
-  if (archiveGistId) {
-    const remoteUrl = `https://gist.githubusercontent.com/${username}/${archiveGistId}/raw/digest_archive.json`;
-    remoteData = await fetchJsonSafe(remoteUrl);
+  if (!forceRefresh) {
+    const mem = digestArchiveMemoryCache.get(cacheKey);
+    if (mem && Date.now() - mem.fetchedAt < DIGEST_ARCHIVE_TTL_MS) {
+      return mem.data;
+    }
+    const persisted = readPersistentDigestCache(cacheKey);
+    if (persisted?.data) {
+      digestArchiveMemoryCache.set(cacheKey, persisted);
+      return persisted.data;
+    }
+    if (inFlightDigestLoads.has(cacheKey)) {
+      return inFlightDigestLoads.get(cacheKey);
+    }
   }
 
-  let issues = mergeAndSortIssues(
-    Array.isArray(remoteData?.issues) ? remoteData.issues : [],
-    []
-  );
+  const run = (async () => {
+    let remoteData = null;
+    if (archiveGistId) {
+      const remoteUrl = `https://gist.githubusercontent.com/${username}/${archiveGistId}/raw/digest_archive.json`;
+      remoteData = await fetchJsonSafe(remoteUrl);
+    }
 
-  if (issues.length === 0) {
-    issues = await composeLiveGistBackedArchive();
+    let issues = mergeAndSortIssues(
+      Array.isArray(remoteData?.issues) ? remoteData.issues : [],
+      []
+    );
+
+    if (issues.length === 0) {
+      issues = await composeLiveGistBackedArchive();
+    }
+
+    if (issues.length === 0) {
+      throw new Error('Digest archive is not available yet.');
+    }
+
+    const payload = {
+      title: 'mockpoet Daily Digest Archive',
+      masthead: 'MOCKPOET',
+      updatedAt: remoteData?.updatedAt || issues[0]?.date || '',
+      totalIssues: issues.length,
+      issues,
+    };
+
+    digestArchiveMemoryCache.set(cacheKey, { data: payload, fetchedAt: Date.now() });
+    writePersistentDigestCache(cacheKey, payload);
+    return payload;
+  })();
+
+  inFlightDigestLoads.set(cacheKey, run);
+  try {
+    return await run;
+  } finally {
+    inFlightDigestLoads.delete(cacheKey);
   }
-
-  if (issues.length === 0) {
-    throw new Error('Digest archive is not available yet.');
-  }
-
-  return {
-    title: 'mockpoet Daily Digest Archive',
-    masthead: 'MOCKPOET',
-    updatedAt: remoteData?.updatedAt || issues[0]?.date || '',
-    totalIssues: issues.length,
-    issues,
-  };
 }
 
 /**
  * Fetches all 1,330 Thirukkural couplets directly from the public Gist (or upstream raw URL).
  */
-export async function fetchThirukkuralCatalog() {
+export async function fetchThirukkuralCatalog({ forceRefresh = false } = {}) {
+  if (!forceRefresh && kuralMemoryCache && Date.now() - kuralMemoryCache.fetchedAt < KURAL_CACHE_TTL_MS) {
+    return kuralMemoryCache.data;
+  }
+  if (!forceRefresh && inFlightKuralLoad) {
+    return inFlightKuralLoad;
+  }
+
   const digestCfg = CONFIG.digest || {};
   const username = digestCfg.gistUsername || 'pappater';
   const kuralGistId = (digestCfg.thirukkuralGistId || '').trim();
 
-  if (kuralGistId) {
-    const data = await fetchJsonSafe(
-      `https://gist.githubusercontent.com/${username}/${kuralGistId}/raw/thirukkural.json`
-    );
-    if (data) return data;
-  }
+  const run = (async () => {
+    if (kuralGistId) {
+      const data = await fetchJsonSafe(
+        `https://gist.githubusercontent.com/${username}/${kuralGistId}/raw/thirukkural.json`
+      );
+      if (data) {
+        kuralMemoryCache = { data, fetchedAt: Date.now() };
+        return data;
+      }
+    }
 
-  const upstream = await fetchJsonSafe(UPSTREAM_THIRUKKURAL_URL);
-  if (!upstream) {
-    throw new Error('Could not load Thirukkural catalog from Gist.');
+    const upstream = await fetchJsonSafe(UPSTREAM_THIRUKKURAL_URL);
+    if (!upstream) {
+      throw new Error('Could not load Thirukkural catalog from Gist.');
+    }
+    kuralMemoryCache = { data: upstream, fetchedAt: Date.now() };
+    return upstream;
+  })();
+
+  inFlightKuralLoad = run;
+  try {
+    return await run;
+  } finally {
+    inFlightKuralLoad = null;
   }
-  return upstream;
 }

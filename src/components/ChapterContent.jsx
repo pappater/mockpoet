@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import TextToSpeech from './TextToSpeech';
 import DownloadButtons from './DownloadButtons';
 import DigestSubscribeBar from './DigestSubscribeBar';
-import BitmapHalftone from './BitmapHalftone';
 import { getTextStats } from '../services/api';
 import {
   getReaderPrefs,
@@ -764,58 +763,41 @@ export default function ChapterContent({
         }}
       >
         <header className="chapter-content-header">
-          <div className="chapter-header-top-split">
-            <div className="chapter-header-main">
-              {(bookTitle || chapterMeta?.difficulty || chapterMeta?.poetry_type || chapterMeta?.author_style) && (
-                <div className="checkerboard-header chapter-kicker-line">
-                  {bookTitle && <span className="checker-tile checker-tile--ink chapter-work-name">{bookTitle}</span>}
-                  {chapterMeta?.difficulty && (
-                    <span className={`checker-tile chapter-diff-badge level-${chapterMeta.difficulty}`}>
-                      {chapterMeta.difficulty.toUpperCase()} LEVEL
-                    </span>
-                  )}
-                  {(chapterMeta?.poetry_type || chapterMeta?.author_style) && (
-                    <span className="checker-tile chapter-style-note">
-                      {chapterMeta.poetry_type || chapterMeta.author_style}
-                    </span>
-                  )}
-                </div>
+          {(bookTitle || chapterMeta?.difficulty || chapterMeta?.poetry_type || chapterMeta?.author_style) && (
+            <div className="checkerboard-header chapter-kicker-line">
+              {bookTitle && <span className="checker-tile checker-tile--ink chapter-work-name">{bookTitle}</span>}
+              {chapterMeta?.difficulty && (
+                <span className={`checker-tile chapter-diff-badge level-${chapterMeta.difficulty}`}>
+                  {chapterMeta.difficulty.toUpperCase()} LEVEL
+                </span>
               )}
+              {(chapterMeta?.poetry_type || chapterMeta?.author_style) && (
+                <span className="checker-tile chapter-style-note">
+                  {chapterMeta.poetry_type || chapterMeta.author_style}
+                </span>
+              )}
+            </div>
+          )}
 
-              <h1 className="chapter-content-title">{title}</h1>
+          <h1 className="chapter-content-title">{title}</h1>
 
-              <div className="chapter-meta-strip">
-                {formattedDate && (
-                  <span className="chapter-published-date">Published {formattedDate}</span>
-                )}
-                {!loading && !error && content && (
+          <div className="chapter-meta-strip">
+            {formattedDate && (
+              <span className="chapter-published-date">Published {formattedDate}</span>
+            )}
+            {!loading && !error && content && (
+              <>
+                {formattedDate && <span className="kicker-sep" aria-hidden="true">·</span>}
+                <span>{stats.words.toLocaleString()} words</span>
+                <span className="kicker-sep" aria-hidden="true">·</span>
+                <span>{scrollProgress > 5 && scrollProgress < 98 ? `${minutesLeft} min left` : `${stats.minutes} min read`}</span>
+                {isPaged && (
                   <>
-                    {formattedDate && <span className="kicker-sep" aria-hidden="true">·</span>}
-                    <span>{stats.words.toLocaleString()} words</span>
                     <span className="kicker-sep" aria-hidden="true">·</span>
-                    <span>{scrollProgress > 5 && scrollProgress < 98 ? `${minutesLeft} min left` : `${stats.minutes} min read`}</span>
-                    {isPaged && (
-                      <>
-                        <span className="kicker-sep" aria-hidden="true">·</span>
-                        <span className="page-counter-badge">Page {currentPage + 1} of {pages.length}</span>
-                      </>
-                    )}
+                    <span className="page-counter-badge">Page {currentPage + 1} of {pages.length}</span>
                   </>
                 )}
-              </div>
-            </div>
-
-            {!isFocusMode && (
-              <div className="chapter-specimen-plate" aria-hidden="true">
-                <BitmapHalftone
-                  variant="waves"
-                  width={180}
-                  height={78}
-                  cellSize={4}
-                  className="chapter-specimen-canvas"
-                  ariaLabel="Animated monochrome wave illustration"
-                />
-              </div>
+              </>
             )}
           </div>
         </header>

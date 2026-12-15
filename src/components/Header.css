@@ -12,30 +12,28 @@ body.reader-zen-mode .floating-header {
 }
 
 .floating-header-inner {
-  max-width: 1280px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
   display: flex;
   justify-content: space-between;
   align-items: stretch;
-  border-left: 1px solid var(--grid-ink);
-  border-right: 1px solid var(--grid-ink);
 }
 
 .floating-header-left {
   display: flex;
   align-items: center;
-  padding: 11px 22px;
+  padding: 12px 24px;
   border-right: 1px solid var(--grid-ink);
   flex-shrink: 0;
 }
 
 .floating-title {
-  font-family: var(--font-brut);
-  font-size: 1.15rem;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: 1.24rem;
+  font-weight: 800;
   color: var(--primary-color);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
   white-space: nowrap;
   flex-shrink: 0;
   line-height: 1;
@@ -71,13 +69,13 @@ body.reader-zen-mode .floating-header {
 .digest-nav-trigger,
 .stray-wire-trigger {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--secondary-color);
   padding: 4px 0;
-  border-bottom: 1px solid transparent;
+  border-bottom: 1.5px solid transparent;
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
@@ -108,10 +106,10 @@ body.reader-zen-mode .floating-header {
 .header-cta-btn {
   font-family: var(--font-mono);
   font-size: 0.74rem;
-  font-weight: 500;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  padding: 11px 20px;
+  padding: 12px 20px;
   border-radius: 0;
   border-left: 1px solid var(--grid-ink);
   background: var(--primary-color);
@@ -123,7 +121,7 @@ body.reader-zen-mode .floating-header {
 }
 
 .header-cta-btn:hover {
-  background: var(--bg-color);
+  background: var(--surface-elevated);
   color: var(--primary-color);
 }
 

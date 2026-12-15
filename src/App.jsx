@@ -13,10 +13,11 @@ import WordSearch from './pages/WordSearch';
 import DailyBitmaps from './pages/DailyBitmaps';
 import NewsWire from './pages/NewsWire';
 import { useTheme } from './hooks/useTheme';
-import { initAuth } from './services/authService';
+import { getCachedAuthUserHint, initAuth } from './services/authService';
 import {
   isDigestAdminUser,
   reconcileDigestSubscriberCountFromFirestore,
+  resetWordSearchProgressCache,
 } from './services/firestoreService';
 import { initializeNotificationPolling } from './services/notificationService';
 import { getAvailableNovels, fetchChaptersData } from './services/api';
@@ -104,14 +105,21 @@ function AppContent() {
   const isWordSearchPage = location.pathname.startsWith('/word-search');
   const isBitmapsPage = location.pathname.startsWith('/bitmaps');
   const isNewsWirePage = location.pathname.startsWith('/wire') || location.pathname.startsWith('/news');
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => getCachedAuthUserHint());
+  const [authReady, setAuthReady] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMuseOpen, setIsMuseOpen] = useState(false);
   const secretBufferRef = useRef('');
 
   useEffect(() => {
-    const unsubscribe = initAuth(({ user: authUser }) => {
+    const unsubscribe = initAuth(({ user: authUser, authReady: ready = true }) => {
+      if (!authUser) {
+        resetWordSearchProgressCache();
+      }
       setUser(authUser || null);
+      if (ready) {
+        setAuthReady(true);
+      }
       if (authUser && isDigestAdminUser(authUser)) {
         reconcileDigestSubscriberCountFromFirestore(authUser).catch(() => {});
       }
@@ -194,19 +202,19 @@ function AppContent() {
           <Route path="/hourly" element={<Navigate to="/stray-ink" replace />} />
           <Route
             path="/digest"
-            element={<Digest user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+            element={<Digest user={user} authReady={authReady} onOpenSettings={() => setIsSettingsOpen(true)} />}
           />
           <Route
             path="/digest/:issueDate"
-            element={<Digest user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+            element={<Digest user={user} authReady={authReady} onOpenSettings={() => setIsSettingsOpen(true)} />}
           />
           <Route
             path="/word-search"
-            element={<WordSearch user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+            element={<WordSearch user={user} authReady={authReady} onOpenSettings={() => setIsSettingsOpen(true)} />}
           />
           <Route
             path="/word-search/:puzzleDate"
-            element={<WordSearch user={user} onOpenSettings={() => setIsSettingsOpen(true)} />}
+            element={<WordSearch user={user} authReady={authReady} onOpenSettings={() => setIsSettingsOpen(true)} />}
           />
           <Route
             path="/bitmaps"

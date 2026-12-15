@@ -3,12 +3,25 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Home from './Home';
 import * as api from '../services/api';
+import * as newsService from '../services/newsService';
 
-vi.mock('../services/api', () => ({
-  getAvailableNovels: vi.fn(),
-  fetchChaptersData: vi.fn(),
-  fetchChapterContent: vi.fn(),
-}));
+vi.mock('../services/api', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    getAvailableNovels: vi.fn(),
+    fetchChaptersData: vi.fn(),
+    fetchChapterContent: vi.fn(),
+  };
+});
+
+vi.mock('../services/newsService', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    fetchQuietWireFeed: vi.fn(),
+  };
+});
 
 describe('Home', () => {
   beforeEach(() => {
@@ -32,6 +45,21 @@ describe('Home', () => {
       ],
     });
     api.fetchChapterContent.mockResolvedValue('# Rain on the Veranda\n\nSoft drops tapped the tin roof.');
+    newsService.fetchQuietWireFeed.mockResolvedValue({
+      items: Array.from({ length: 8 }, (_, idx) => ({
+        id: `wire-${idx + 1}`,
+        region: idx % 2 === 0 ? 'tamilNadu' : 'world',
+        topic: 'civic',
+        headline:
+          idx === 0
+            ? 'Chennai metro phase two reaches coastal junction'
+            : `Global dispatch headline number ${idx + 1}`,
+        summary: `Concise dispatch note ${idx + 1}.`,
+        sourceName: 'The Hindu',
+        sourceUrl: `https://example.com/wire-${idx + 1}`,
+        publishedAt: new Date().toISOString(),
+      })),
+    });
   });
 
   it('renders Swiss brutalist grid hero with 1-bit bitmap canvas and zero img tags', async () => {
@@ -57,6 +85,11 @@ describe('Home', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('THE MORNING BROADSHEET')).toBeInTheDocument();
     expect(screen.getByText('STRAY INK NOTEBOOK')).toBeInTheDocument();
+    expect(screen.getByText('DAILY ILLUSTRATIONS')).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: /Live news wire dispatches/i })).toBeInTheDocument();
+    expect(screen.getByText(/Chennai metro phase two reaches coastal junction/i)).toBeInTheDocument();
+    expect(screen.getByText(/Global dispatch headline number 8/i)).toBeInTheDocument();
+    expect(screen.getByText(/8 POSTS · SCROLL FEED/i)).toBeInTheDocument();
     expect(screen.getByText(/KNOWLEDGE BASE/i)).toBeInTheDocument();
     expect(screen.getAllByText('PUBLISHED ENTRIES').length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(/SPECIMEN PLATE/i)).not.toBeInTheDocument();

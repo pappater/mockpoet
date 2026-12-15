@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useInRouterContext } from 'react-router-dom';
 import BitmapHalftone from './BitmapHalftone';
 import { createUniqueVisitSeed } from '../services/bitmapCatalogService';
@@ -15,6 +15,42 @@ export default function Footer({
   const hasRouter = useInRouterContext();
   const [pondZoom, setPondZoom] = useState(1);
   const [pondSeed] = useState(() => createUniqueVisitSeed(707));
+  const [pondRevealed, setPondRevealed] = useState(false);
+
+  useEffect(() => {
+    if (isReaderPage || typeof window === 'undefined') return undefined;
+
+    const checkDeepBottomScroll = () => {
+      const doc = document.documentElement;
+      const scrollHeight = Math.max(doc?.scrollHeight || 0, document.body?.scrollHeight || 0);
+      const viewportH = window.innerHeight || doc?.clientHeight || 0;
+      const scrollY = window.scrollY ?? window.pageYOffset ?? doc?.scrollTop ?? 0;
+
+      // Require actual downward scrolling on the page before revealing at the deep bottom
+      if (scrollHeight <= viewportH + 40) {
+        setPondRevealed(false);
+        return;
+      }
+
+      const remainingToBottom = scrollHeight - (scrollY + viewportH);
+      setPondRevealed((prev) => {
+        if (!prev) {
+          return scrollY > 120 && remainingToBottom <= 72;
+        }
+        // Hysteresis accounts for the 220px pond height added once expanded
+        return scrollY > 60 && remainingToBottom <= 360;
+      });
+    };
+
+    checkDeepBottomScroll();
+    window.addEventListener('scroll', checkDeepBottomScroll, { passive: true });
+    window.addEventListener('resize', checkDeepBottomScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', checkDeepBottomScroll);
+      window.removeEventListener('resize', checkDeepBottomScroll);
+    };
+  }, [isReaderPage]);
 
   if (isReaderPage) {
     return null;
@@ -126,12 +162,16 @@ export default function Footer({
         </div>
       </div>
 
-      <section className="footer-pond-band" aria-label="Courtyard pond illustration">
+      <section
+        className={`footer-pond-band ${pondRevealed ? 'is-revealed' : 'is-collapsed'}`}
+        aria-label="Courtyard pond illustration"
+      >
         <BitmapHalftone
           scene="bayer_pond"
           seed={pondSeed}
           fullBleed={true}
           zoomable={true}
+          animate={pondRevealed}
           zoom={pondZoom}
           onZoomChange={setPondZoom}
           width={1280}

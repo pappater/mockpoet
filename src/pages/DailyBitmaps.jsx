@@ -345,7 +345,7 @@ export default function DailyBitmaps() {
                   <div className="bitmap-card-canvas-wrap">
                     <BitmapHalftone
                       scene={plate.sceneKey}
-                      seed={plate.seed}
+                      seed={plate.seed + visitSeedOffset}
                       printMode={plate.printModeDefault}
                       width={260}
                       height={150}

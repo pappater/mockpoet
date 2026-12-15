@@ -38,18 +38,75 @@ function formatAuthError(error) {
   return error instanceof Error ? error : new Error('Google Sign-In could not be completed.');
 }
 
+const AUTH_HINT_KEY = 'mockpoet_auth_hint_v1';
+const VALID_UID_RE = /^[a-zA-Z0-9_-]+$/;
+
+function readCachedAuthHint() {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(AUTH_HINT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.uid !== 'string' || !VALID_UID_RE.test(parsed.uid)) {
+      return null;
+    }
+    return {
+      uid: parsed.uid,
+      email: typeof parsed.email === 'string' ? parsed.email : '',
+      displayName: typeof parsed.displayName === 'string' ? parsed.displayName : '',
+      photoURL: typeof parsed.photoURL === 'string' ? parsed.photoURL : '',
+      emailVerified: Boolean(parsed.emailVerified),
+      isCachedHint: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedAuthHint(user) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    if (!user?.uid || !VALID_UID_RE.test(user.uid)) {
+      localStorage.removeItem(AUTH_HINT_KEY);
+      return;
+    }
+    localStorage.setItem(
+      AUTH_HINT_KEY,
+      JSON.stringify({
+        uid: user.uid,
+        email: user.email || '',
+        displayName: user.displayName || '',
+        photoURL: user.photoURL || '',
+        emailVerified: Boolean(user.emailVerified),
+      })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function getCachedAuthUserHint() {
+  return readCachedAuthHint();
+}
+
+export function clearCachedAuthUserHint() {
+  writeCachedAuthHint(null);
+}
+
 export function initAuth(onAuthChange) {
   const firebaseAuth = getFirebaseAuth();
   if (!firebaseAuth) {
-    onAuthChange({ user: null });
+    onAuthChange({ user: null, authReady: true });
     return () => {};
   }
 
   return onAuthStateChanged(firebaseAuth, (user) => {
     if (user) {
-      onAuthChange({ user });
+      writeCachedAuthHint(user);
+      onAuthChange({ user, authReady: true });
     } else if (!isSigningIn) {
-      onAuthChange({ user: null });
+      writeCachedAuthHint(null);
+      onAuthChange({ user: null, authReady: true });
     }
   });
 }
@@ -63,6 +120,9 @@ export async function googleSignIn() {
   try {
     isSigningIn = true;
     const result = await signInWithPopup(firebaseAuth, provider);
+    if (result?.user) {
+      writeCachedAuthHint(result.user);
+    }
     return {
       user: result.user,
     };
@@ -74,6 +134,7 @@ export async function googleSignIn() {
 }
 
 export async function googleSignOut() {
+  writeCachedAuthHint(null);
   const firebaseAuth = getFirebaseAuth();
   if (firebaseAuth) {
     await signOut(firebaseAuth);

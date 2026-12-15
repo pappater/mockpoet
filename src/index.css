@@ -1,4 +1,4 @@
-/* Soft Monochrome Black & White Reading System */
+/* Crisp Monochrome Swiss Editorial Reading System */
 * {
   margin: 0;
   padding: 0;
@@ -7,34 +7,34 @@
 
 :root,
 [data-theme="light"] {
-  --bg-color: #F4F4F0;
-  --surface-color: #EAEAE4;
-  --surface-elevated: #FAFAF7;
-  --primary-color: #0E0E0E;
-  --text-color: #181818;
-  --secondary-color: #4D4D49;
-  --muted-color: #70706B;
-  --accent-color: #0E0E0E;
-  --accent-hover: #333330;
-  --accent-contrast: #F4F4F0;
-  --accent-tint: rgba(14, 14, 14, 0.06);
-  --grid-ink: #141414;
-  --secondary-bg: #EAEAE4;
-  --hover-bg: #E3E3DC;
-  --border-color: #D2D2CA;
-  --border-subtle: rgba(14, 14, 14, 0.12);
-  --border-strong: #141414;
-  --status-complete: #0E0E0E;
-  --status-complete-bg: rgba(14, 14, 14, 0.07);
-  --status-ongoing: #52524E;
-  --status-ongoing-bg: rgba(82, 82, 78, 0.08);
-  --shadow-color: rgba(14, 14, 14, 0.05);
-  --shadow-strong: rgba(14, 14, 14, 0.16);
+  --bg-color: #FAF9F6;
+  --surface-color: #F3F1EC;
+  --surface-elevated: #FFFFFF;
+  --primary-color: #111111;
+  --text-color: #1A1A1A;
+  --secondary-color: #4A4A48;
+  --muted-color: #6B6B68;
+  --accent-color: #111111;
+  --accent-hover: #000000;
+  --accent-contrast: #FAF9F6;
+  --accent-tint: rgba(17, 17, 17, 0.06);
+  --grid-ink: #1A1A1A;
+  --secondary-bg: #F3F1EC;
+  --hover-bg: #EBE9E2;
+  --border-color: #DCDAD3;
+  --border-subtle: rgba(17, 17, 17, 0.1);
+  --border-strong: #1A1A1A;
+  --status-complete: #111111;
+  --status-complete-bg: rgba(17, 17, 17, 0.08);
+  --status-ongoing: #555553;
+  --status-ongoing-bg: rgba(85, 85, 83, 0.08);
+  --shadow-color: rgba(17, 17, 17, 0.05);
+  --shadow-strong: rgba(17, 17, 17, 0.16);
 
-  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-brut: 'Archivo', 'DM Sans', sans-serif;
-  --font-display: 'Cormorant Garamond', Georgia, 'Noto Serif Tamil', serif;
-  --font-body: 'Source Serif 4', Georgia, 'Noto Serif Tamil', serif;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Serif Tamil', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-brut: 'Plus Jakarta Sans', 'Noto Serif Tamil', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Noto Serif Tamil', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Source Serif 4', 'Noto Serif Tamil', Georgia, serif;
   --font-mono: 'IBM Plex Mono', monospace;
 
   --spacing-xs: 4px;
@@ -46,28 +46,28 @@
 }
 
 [data-theme="dark"] {
-  --bg-color: #0F0F0E;
+  --bg-color: #111110;
   --surface-color: #181816;
-  --surface-elevated: #141412;
-  --primary-color: #F2F2ED;
-  --text-color: #DFDFD8;
-  --secondary-color: #A2A29B;
-  --muted-color: #7A7A73;
-  --accent-color: #F2F2ED;
+  --surface-elevated: #141413;
+  --primary-color: #F2F1EC;
+  --text-color: #E2E0D8;
+  --secondary-color: #A6A49C;
+  --muted-color: #7D7B74;
+  --accent-color: #F2F1EC;
   --accent-hover: #FFFFFF;
-  --accent-contrast: #0F0F0E;
-  --accent-tint: rgba(242, 242, 237, 0.1);
-  --grid-ink: #363631;
+  --accent-contrast: #111110;
+  --accent-tint: rgba(242, 241, 236, 0.09);
+  --grid-ink: #353430;
   --secondary-bg: #181816;
-  --hover-bg: #21211E;
-  --border-color: #2A2A26;
-  --border-subtle: rgba(242, 242, 237, 0.12);
-  --border-strong: #6A6A62;
-  --status-complete: #F2F2ED;
-  --status-complete-bg: rgba(242, 242, 237, 0.12);
-  --status-ongoing: #A2A29B;
-  --status-ongoing-bg: rgba(162, 162, 155, 0.12);
-  --shadow-color: rgba(0, 0, 0, 0.34);
+  --hover-bg: #22211E;
+  --border-color: #2B2A26;
+  --border-subtle: rgba(242, 241, 236, 0.1);
+  --border-strong: #6A6860;
+  --status-complete: #F2F1EC;
+  --status-complete-bg: rgba(242, 241, 236, 0.12);
+  --status-ongoing: #A6A49C;
+  --status-ongoing-bg: rgba(166, 164, 156, 0.12);
+  --shadow-color: rgba(0, 0, 0, 0.35);
   --shadow-strong: rgba(0, 0, 0, 0.6);
 }
 
@@ -92,7 +92,7 @@ a {
 }
 
 a:hover {
-  color: var(--accent-color);
+  color: var(--primary-color);
 }
 
 button {
@@ -110,7 +110,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--accent-color);
+  outline: 2px solid var(--primary-color);
   outline-offset: 2px;
 }
 

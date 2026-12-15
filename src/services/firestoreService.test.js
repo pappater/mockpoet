@@ -39,6 +39,10 @@ describe('firestoreService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    firestore.getDoc.mockReset();
+    firestore.getDocs.mockReset();
+    firestore.setDoc.mockReset();
+    firestore.updateDoc.mockReset();
     localStorage.clear();
     resetDigestSubscriberCountCache();
     firebaseMod.auth.currentUser = mockUser;
@@ -261,7 +265,6 @@ describe('firestoreService', () => {
       })
     );
 
-    firestore.getDoc.mockResolvedValueOnce({ exists: () => true });
     firestore.getDocs.mockResolvedValueOnce({
       forEach: (cb) =>
         cb({
@@ -285,5 +288,80 @@ describe('firestoreService', () => {
       totalWords: 8,
       completed: false,
     });
+  });
+
+  it('migrates all 11 completed guest puzzles when a brand-new user signs in, caches locally, and avoids redundant reloads', async () => {
+    const guestMap = {};
+    for (let i = 1; i <= 11; i += 1) {
+      const dateStr = `2026-12-${String(i).padStart(2, '0')}`;
+      guestMap[dateStr] = {
+        puzzleDate: dateStr,
+        foundWords: ['WORD1', 'WORD2'],
+        totalWords: 2,
+        completed: true,
+        elapsedSeconds: 40 + i,
+      };
+    }
+    localStorage.setItem('mockpoet_word_search_guest_v1', JSON.stringify(guestMap));
+
+    // Parent /users/{uid} does NOT exist yet on first sign-in, and each of 11 puzzle docs doesn't exist yet
+    firestore.getDoc.mockResolvedValue({ exists: () => false });
+    firestore.setDoc.mockResolvedValue(undefined);
+
+    const loaded = await loadAllWordSearchProgressFromFirestore(mockUser);
+
+    expect(Object.keys(loaded)).toHaveLength(11);
+    expect(loaded['2026-12-11']).toMatchObject({ completed: true, totalWords: 2 });
+
+    // Parent user doc + 11 wordSearch docs created in Firestore
+    const wsSetCalls = firestore.setDoc.mock.calls.filter(([ref]) =>
+      ref.path.startsWith(`users/${mockUser.uid}/wordSearch/`)
+    );
+    expect(wsSetCalls).toHaveLength(11);
+
+    // Guest store cleaned after successful migration; user persistent cache populated
+    expect(localStorage.getItem('mockpoet_word_search_guest_v1')).toBeNull();
+    expect(localStorage.getItem(`mockpoet_word_search_user_${mockUser.uid}_v1`)).toBeTruthy();
+
+    // Subsequent load hits memory cache without extra Firestore getDoc/getDocs reads
+    const getDocCallsBefore = firestore.getDoc.mock.calls.length;
+    const getDocsCallsBefore = firestore.getDocs.mock.calls.length;
+    const cachedSecondLoad = await loadAllWordSearchProgressFromFirestore(mockUser);
+    expect(Object.keys(cachedSecondLoad)).toHaveLength(11);
+    expect(firestore.getDoc.mock.calls.length).toBe(getDocCallsBefore);
+    expect(firestore.getDocs.mock.calls.length).toBe(getDocsCallsBefore);
+  });
+
+  it('writes synchronously to user cache and uses updateDoc fast-path for known puzzle docs', async () => {
+    firestore.getDoc
+      .mockResolvedValueOnce({ exists: () => true, data: () => ({ displayName: 'Test Reader' }) })
+      .mockResolvedValueOnce({ exists: () => false });
+
+    await saveWordSearchProgressToFirestore(
+      '2026-12-08',
+      { foundWords: ['ALPHA'], totalWords: 2, completed: false, elapsedSeconds: 12 },
+      mockUser
+    );
+
+    // Synchronous user cache was written immediately
+    const cachedRaw = localStorage.getItem(`mockpoet_word_search_user_${mockUser.uid}_v1`);
+    expect(cachedRaw).toContain('ALPHA');
+
+    // Second save to same puzzle skips extra getDoc and updates directly
+    const getDocCountAfterFirst = firestore.getDoc.mock.calls.length;
+    await saveWordSearchProgressToFirestore(
+      '2026-12-08',
+      { foundWords: ['ALPHA', 'BETA'], totalWords: 2, completed: true, elapsedSeconds: 25 },
+      mockUser
+    );
+    expect(firestore.getDoc.mock.calls.length).toBe(getDocCountAfterFirst);
+    expect(firestore.updateDoc).toHaveBeenCalledWith(
+      { path: `users/${mockUser.uid}/wordSearch/2026-12-08` },
+      expect.objectContaining({
+        foundWords: ['ALPHA', 'BETA'],
+        completed: true,
+        elapsedSeconds: 25,
+      })
+    );
   });
 });

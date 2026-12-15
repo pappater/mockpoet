@@ -8,6 +8,7 @@ import {
 import {
   SUBSCRIBER_COUNT_EVENT,
   isDigestAdminUser,
+  loadAllWordSearchProgressFromFirestore,
   loadDigestSubscriberCount,
   loadUserSettingsFromFirestore,
   reconcileDigestSubscriberCountFromFirestore,
@@ -129,6 +130,7 @@ export default function SettingsModal({ isOpen, onClose, user }) {
         if (!remote) {
           await persistToCloud(loaded, res.user);
         }
+        loadAllWordSearchProgressFromFirestore(res.user).catch(() => {});
         if (isDigestAdminUser(res.user)) {
           reconcileDigestSubscriberCountFromFirestore(res.user, { force: true }).catch(() => {});
         }

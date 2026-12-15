@@ -5,11 +5,10 @@
 }
 
 .bitmaps-shell {
-  max-width: 1280px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
   padding: 0 28px 56px;
-  border-left: 1px solid var(--grid-ink);
-  border-right: 1px solid var(--grid-ink);
   min-height: 100vh;
 }
 
@@ -26,9 +25,9 @@
 }
 
 .bitmaps-page-title {
-  font-family: var(--font-brut);
+  font-family: var(--font-display);
   font-size: clamp(2rem, 3.6vw, 2.75rem);
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.02;
   color: var(--primary-color);
@@ -250,8 +249,9 @@
 .bitmap-stage-title {
   font-family: var(--font-display);
   font-size: 1.65rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.15;
+  letter-spacing: -0.025em;
   color: var(--primary-color);
   margin: 0;
 }
@@ -360,9 +360,9 @@
 }
 
 .bitmaps-archive-heading {
-  font-family: var(--font-brut);
+  font-family: var(--font-display);
   font-size: 1.4rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--primary-color);
   margin: 0 0 4px;
@@ -486,7 +486,7 @@
 .bitmap-card-foot strong {
   font-family: var(--font-display);
   font-size: 1.05rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.25;
   color: var(--primary-color);
 }
