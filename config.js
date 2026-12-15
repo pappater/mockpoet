@@ -203,7 +203,7 @@ const CONFIG = {
       title: "Before It Had a Name",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'e77610338c1b1827911e06a5c2bce736'
       },
       localPath: 'docs/before-it-had-a-name',
       type: 'non_fiction',

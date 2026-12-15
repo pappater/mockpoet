@@ -226,7 +226,7 @@ export const CONFIG = {
       description: "A serialized non-fiction history of how unnamed breakthroughs—zero, double-entry ledgers, quarantine flags, musical temperament, and shipping containers—quietly reordered civilization.",
       gist: {
         username: 'pappater',
-        id: ''
+        id: 'e77610338c1b1827911e06a5c2bce736'
       },
       localPath: 'docs/before-it-had-a-name',
       type: 'non_fiction',
