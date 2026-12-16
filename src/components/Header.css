@@ -59,13 +59,6 @@ body.reader-zen-mode .floating-header {
   display: none;
 }
 
-.back-link {
-  margin-right: auto;
-  font-weight: 600;
-  color: var(--primary-color);
-}
-
-.back-link,
 .digest-nav-trigger,
 .stray-wire-trigger {
   font-family: var(--font-mono);
@@ -83,7 +76,6 @@ body.reader-zen-mode .floating-header {
   transition: color 0.15s ease, border-color 0.15s ease;
 }
 
-.back-link:hover,
 .digest-nav-trigger:hover,
 .stray-wire-trigger:hover,
 .digest-nav-trigger.is-active,
@@ -358,11 +350,6 @@ body.reader-zen-mode .floating-header {
     display: flex;
   }
 
-  .back-link {
-    margin-right: 4px;
-  }
-
-  .back-link,
   .digest-nav-trigger,
   .stray-wire-trigger {
     font-size: 0.72rem;

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Home from './Home';
 import * as api from '../services/api';
@@ -216,5 +216,27 @@ describe('Home', () => {
     expect(selectedNovels.length).toBeGreaterThanOrEqual(6);
     expect(selectedNovels.every((k) => k === 'paper_lantern')).toBe(true);
     setItemSpy.mockRestore();
+  });
+
+  it('searches chapter body content and renders matching entry snippet on Home', async () => {
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Rain on the Veranda')).toBeInTheDocument();
+    });
+
+    const searchInput = screen.getByLabelText('Search library');
+    fireEvent.change(searchInput, { target: { value: 'tin roof' } });
+
+    await waitFor(() => {
+      const resultsRegion = screen.getByRole('region', { name: 'Matching entries and content' });
+      expect(resultsRegion).toBeInTheDocument();
+      expect(within(resultsRegion).getByText(/Soft drops tapped the tin roof/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: 'Paper Lantern' })).toBeInTheDocument();
+    });
   });
 });

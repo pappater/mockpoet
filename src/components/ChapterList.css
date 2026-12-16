@@ -237,6 +237,27 @@
   color: var(--secondary-color);
 }
 
+.chapter-search-status {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-color);
+}
+
+.chapter-content-snippet {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--secondary-color);
+  margin-top: 2px;
+}
+
+.chapter-item.active .chapter-content-snippet {
+  color: var(--bg-color);
+  opacity: 0.9;
+}
+
 .chapter-list-empty {
   padding: 24px 12px;
   text-align: center;

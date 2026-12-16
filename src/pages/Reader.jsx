@@ -12,6 +12,7 @@ import {
 } from '../services/api';
 import { findChapterBySlug, getChapterSlug } from '../utils/slugify';
 import { recordReadingProgress, getReadingProgress } from '../utils/readingState';
+import { primeEntryTextCache } from '../services/searchService';
 import './Reader.css';
 
 function pickInitialChapter(data, slug, type, key) {
@@ -239,6 +240,7 @@ export default function Reader({ user = null, onOpenSettings = null }) {
           chapterData.bundle || null
         ));
         if (cancelled || reqSeq !== loadSeqRef.current) return;
+        primeEntryTextCache(novelKey, chapterData, content);
 
         const html = parseMarkdown(content, bookType);
         loadedChapterRef.current = { key: targetKey, content: html };
@@ -394,6 +396,7 @@ export default function Reader({ user = null, onOpenSettings = null }) {
   return (
     <div className={`reader-layout ${isFocusMode ? 'focus-mode' : ''}`}>
       <ChapterList
+        novelKey={novelKey}
         chapters={chaptersData?.chapters || []}
         currentChapter={activeChapterNum}
         onChapterSelect={handleChapterSelect}

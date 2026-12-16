@@ -685,12 +685,12 @@ async function fetchRecentDigestBriefs24h(nowMs = Date.now()) {
     if (!briefs || !latest?.date) return [];
 
     const out = [];
-    const pushList = (arr, region, topic) => {
+    const pushList = (arr, region, topic, sectionKey) => {
       for (let i = 0; i < (arr || []).length; i += 1) {
         const entry = arr[i];
         const norm = normalizeNewsItem(
           {
-            id: `digest-${region}-${latest.date}-${i}`,
+            id: `digest-${sectionKey}-${latest.date}-${i}`,
             region,
             topic,
             headline: entry?.headline,
@@ -707,11 +707,11 @@ async function fetchRecentDigestBriefs24h(nowMs = Date.now()) {
       }
     };
 
-    pushList(briefs.tamilNadu, 'tamilNadu', 'civic');
-    pushList(briefs.india, 'india', 'civic');
-    pushList(briefs.international, 'world', 'civic');
-    pushList(briefs.tech, 'world', 'tech');
-    pushList(briefs.ai, 'world', 'tech');
+    pushList(briefs.tamilNadu, 'tamilNadu', 'civic', 'tn');
+    pushList(briefs.india, 'india', 'civic', 'india');
+    pushList(briefs.international, 'world', 'civic', 'intl');
+    pushList(briefs.tech, 'world', 'tech', 'tech');
+    pushList(briefs.ai, 'world', 'tech', 'ai');
     return out;
   } catch {
     return [];
@@ -722,6 +722,7 @@ export function curate24HourStream(rawItems, nowMs = Date.now(), options = {}) {
   const maxPerSource = options.maxPerSource ?? MAX_PER_SOURCE;
   const maxTotal = options.maxTotal ?? MAX_STREAM_ITEMS;
 
+  const seenIds = new Set();
   const seenUrls = new Set();
   const seenTitles = new Set();
   const sourceCounts = new Map();
@@ -747,15 +748,24 @@ export function curate24HourStream(rawItems, nowMs = Date.now(), options = {}) {
     seenTitles.add(titleKey);
     sourceCounts.set(srcKey, srcUsed + 1);
 
+    const baseId = String(item.id || `${item.region || 'world'}-${titleKey}`).slice(0, 80);
+    let uniqueId = baseId;
+    let suffix = 2;
+    while (seenIds.has(uniqueId)) {
+      uniqueId = `${baseId}-${suffix}`;
+      suffix += 1;
+    }
+    seenIds.add(uniqueId);
+
     const { _ts, ...clean } = item;
     void _ts;
-    out.push(clean);
+    out.push({ ...clean, id: uniqueId });
   }
 
   return out;
 }
 
-const QUIET_WIRE_CACHE_KEY = 'mockpoet_quiet_wire_feed_v1';
+const QUIET_WIRE_CACHE_KEY = 'mockpoet_quiet_wire_feed_v2';
 const QUIET_WIRE_TTL_MS = 10 * 60 * 1000;
 const GIST_LIVE_FRESH_MS = 30 * 60 * 1000;
 

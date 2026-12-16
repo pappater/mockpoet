@@ -64,15 +64,15 @@ describe('Header', () => {
     expect(screen.queryByLabelText('Toggle theme')).not.toBeInTheDocument();
   });
 
-  it('shows ← Library alongside persistent cross-page links when showBack is true', () => {
+  it('relies on mockpoet brand link to return home instead of rendering a redundant Library link', () => {
     render(
       <BrowserRouter>
         <Header showBack={true} isDigestPage={true} />
       </BrowserRouter>
     );
-    const backLink = screen.getByLabelText('Back to Home');
-    expect(backLink).toBeInTheDocument();
-    expect(backLink).toHaveClass('back-link');
+    expect(screen.getByRole('link', { name: 'mockpoet' })).toHaveAttribute('href', '/');
+    expect(screen.queryByLabelText('Back to Home')).not.toBeInTheDocument();
+    expect(screen.queryByText(/← Library/i)).not.toBeInTheDocument();
     expect(screen.getByLabelText('Word Search')).toBeInTheDocument();
     expect(screen.getByLabelText('Daily Illustrations')).toBeInTheDocument();
     expect(screen.getByLabelText('Stray Ink')).toBeInTheDocument();

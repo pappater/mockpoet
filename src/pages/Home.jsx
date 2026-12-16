@@ -21,6 +21,14 @@ import {
   formatRelativeTimestamp,
   REGION_META,
 } from '../services/newsService';
+import {
+  extractMatchSnippet,
+  getCachedEntryText,
+  matchesQueryTerms,
+  primeEntryTextCache,
+  scanLibraryContent,
+} from '../services/searchService';
+import { POCKET_NOTES } from '../data/pocketNotes';
 import { getChapterSlug } from '../utils/slugify';
 import {
   getReadingProgress,
@@ -115,6 +123,8 @@ export default function Home({ user = null, onOpenSettings = null }) {
   const [wireItems, setWireItems] = useState(() => (Array.isArray(initialWire?.items) ? initialWire.items : []));
   const [wireLoading, setWireLoading] = useState(() => !initialWire);
   const [wireRegion, setWireRegion] = useState('all');
+  const [contentSearchVersion, setContentSearchVersion] = useState(0);
+  const [isScanningContent, setIsScanningContent] = useState(false);
   const catalogCount = useMemo(() => getAvailableNovels().length, []);
 
   useEffect(() => {
@@ -194,6 +204,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
               pickedBook.key,
               pickedChapter.bundle || null
             );
+            primeEntryTextCache(pickedBook.key, pickedChapter, md);
             const cleaned = md
               .replace(/<!--[\s\S]*?-->/g, '')
               .replace(/^#.*$/gm, '')
@@ -257,21 +268,117 @@ export default function Home({ user = null, onOpenSettings = null }) {
     return wireItems.filter((item) => item.region === wireRegion);
   }, [wireItems, wireRegion]);
 
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 3 || loading || books.length === 0) {
+      setIsScanningContent(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIsScanningContent(true);
+      try {
+        await scanLibraryContent({
+          books,
+          activeCategory,
+          perBookLimit: 4,
+          maxTotalFetches: 56,
+          concurrency: 4,
+          signal: controller.signal,
+          onBatchComplete: () => {
+            if (!controller.signal.aborted) {
+              setContentSearchVersion((v) => v + 1);
+            }
+          },
+        });
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsScanningContent(false);
+          setContentSearchVersion((v) => v + 1);
+        }
+      }
+    }, 280);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery, loading, books, activeCategory]);
+
   const filteredBooks = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.trim();
+    void contentSearchVersion;
     return books.filter((book) => {
       if (activeCategory !== 'all' && book.type !== activeCategory) {
         return false;
       }
       if (!q) return true;
-      return (
-        book.title.toLowerCase().includes(q) ||
-        (book.description || '').toLowerCase().includes(q) ||
-        (book.subgenre || '').toLowerCase().includes(q) ||
-        (book.language || '').toLowerCase().includes(q)
-      );
+      const collectionMeta = `${book.title} ${book.description || ''} ${book.subgenre || ''} ${book.language || ''}`;
+      if (matchesQueryTerms(collectionMeta, q)) return true;
+
+      const chapters = Array.isArray(book.rawChapters) ? book.rawChapters : [];
+      return chapters.some((ch) => {
+        const entryMeta = `${ch.chapter_name || ''} ${ch.poetry_type || ''} ${ch.author_style || ''} ${ch.topic || ''}`;
+        if (matchesQueryTerms(entryMeta, q)) return true;
+        const body = getCachedEntryText(book.key, ch);
+        return Boolean(body && matchesQueryTerms(body, q));
+      });
     });
-  }, [books, activeCategory, searchQuery]);
+  }, [books, activeCategory, searchQuery, contentSearchVersion]);
+
+  const searchMatches = useMemo(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      return { entries: [], notes: [], wire: [] };
+    }
+    void contentSearchVersion;
+
+    const entries = [];
+    for (const book of books) {
+      if (activeCategory !== 'all' && book.type !== activeCategory) continue;
+      const chapters = Array.isArray(book.rawChapters) ? book.rawChapters : [];
+      for (let i = chapters.length - 1; i >= 0; i -= 1) {
+        const ch = chapters[i];
+        const entryMeta = `${ch.chapter_name || ''} ${ch.poetry_type || ''} ${ch.author_style || ''} ${ch.topic || ''}`;
+        const cachedText = getCachedEntryText(book.key, ch);
+        const contentMatched = Boolean(cachedText && matchesQueryTerms(cachedText, q));
+        const metaMatched = matchesQueryTerms(entryMeta, q);
+        if (!contentMatched && !metaMatched) continue;
+
+        const fallbackMeta = [ch.author_style, ch.poetry_type, ch.topic]
+          .filter(Boolean)
+          .join(' · ');
+        entries.push({
+          bookKey: book.key,
+          bookTitle: book.title,
+          chapter: ch,
+          snippet: contentMatched ? extractMatchSnippet(cachedText, q, 140) : fallbackMeta,
+          matchedInContent: contentMatched,
+        });
+        if (entries.length >= 16) break;
+      }
+      if (entries.length >= 16) break;
+    }
+
+    const notes =
+      activeCategory === 'all' || activeCategory === 'quotes'
+        ? POCKET_NOTES.filter((note) =>
+            matchesQueryTerms(`${note.title} ${note.category} ${note.text} ${note.reflection}`, q)
+          ).slice(0, 3)
+        : [];
+
+    const wire =
+      activeCategory === 'all'
+        ? wireItems
+            .filter((item) =>
+              matchesQueryTerms(`${item.headline || ''} ${item.summary || ''} ${item.sourceName || ''}`, q)
+            )
+            .slice(0, 3)
+        : [];
+
+    return { entries: entries.slice(0, 12), notes, wire };
+  }, [books, activeCategory, searchQuery, contentSearchVersion, wireItems]);
 
   const groupedBooks = useMemo(() => {
     return SECTION_ORDER.reduce((acc, type) => {
@@ -815,13 +922,95 @@ export default function Home({ user = null, onOpenSettings = null }) {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search titles, Tamil, themes…"
+                placeholder="Search titles, entries, content…"
                 aria-label="Search library"
                 className="swiss-search-input"
               />
             </div>
           </div>
         </section>
+
+        {searchQuery.trim().length >= 2 &&
+          (searchMatches.entries.length > 0 ||
+            searchMatches.notes.length > 0 ||
+            searchMatches.wire.length > 0 ||
+            isScanningContent) && (
+            <section className="swiss-content-results" aria-label="Matching entries and content">
+              <div className="swiss-content-results-head">
+                <span className="polymer-kicker">
+                  CONTENT &amp; ENTRY MATCHES FOR &ldquo;{searchQuery.trim()}&rdquo;
+                </span>
+                {isScanningContent && (
+                  <span className="swiss-search-scanning">Searching recent entries…</span>
+                )}
+              </div>
+
+              {searchMatches.entries.length > 0 && (
+                <div className="swiss-content-results-grid">
+                  {searchMatches.entries.map((hit) => (
+                    <button
+                      key={`${hit.bookKey}:${hit.chapter.chapter}`}
+                      type="button"
+                      className="swiss-content-hit"
+                      onClick={() => openChapter(hit.bookKey, hit.chapter)}
+                    >
+                      <span className="swiss-content-hit-meta">
+                        {hit.bookTitle} · #{hit.chapter.chapter}
+                      </span>
+                      <strong className="swiss-content-hit-title">
+                        {hit.chapter.chapter_name || `Entry ${hit.chapter.chapter}`}
+                      </strong>
+                      {hit.snippet && (
+                        <span className="swiss-content-hit-snippet">{hit.snippet}</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {(searchMatches.notes.length > 0 || searchMatches.wire.length > 0) && (
+                <div className="swiss-content-secondary-hits">
+                  {searchMatches.notes.map((note) => (
+                    <button
+                      key={note.id}
+                      type="button"
+                      className="swiss-content-hit"
+                      onClick={() =>
+                        note.relatedKey ? navigate(`/reader/${note.relatedKey}`) : navigate('/digest')
+                      }
+                    >
+                      <span className="swiss-content-hit-meta">
+                        Pocket Note {note.roman} · {note.category}
+                      </span>
+                      <strong className="swiss-content-hit-title">{note.title}</strong>
+                      <span className="swiss-content-hit-snippet">
+                        {extractMatchSnippet(`${note.text} ${note.reflection}`, searchQuery, 120)}
+                      </span>
+                    </button>
+                  ))}
+                  {searchMatches.wire.map((item) => (
+                    <a
+                      key={item.id}
+                      href={item.sourceUrl || '/wire'}
+                      target={item.sourceUrl ? '_blank' : undefined}
+                      rel={item.sourceUrl ? 'noopener noreferrer' : undefined}
+                      className="swiss-content-hit"
+                    >
+                      <span className="swiss-content-hit-meta">
+                        The Quiet Wire · {item.sourceName}
+                      </span>
+                      <strong className="swiss-content-hit-title">{item.headline}</strong>
+                      {item.summary && (
+                        <span className="swiss-content-hit-snippet">
+                          {extractMatchSnippet(item.summary, searchQuery, 120)}
+                        </span>
+                      )}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
 
         {loading && (
           <div className="loading-message">
@@ -835,21 +1024,27 @@ export default function Home({ user = null, onOpenSettings = null }) {
           </div>
         )}
 
-        {!loading && !error && groupedBooks.length === 0 && (
-          <div className="empty-filter-state">
-            <p>No editions match &ldquo;{searchQuery}&rdquo;.</p>
-            <button
-              type="button"
-              className="swiss-btn-wire"
-              onClick={() => {
-                setSearchQuery('');
-                setActiveCategory('all');
-              }}
-            >
-              Reset filters
-            </button>
-          </div>
-        )}
+        {!loading &&
+          !error &&
+          groupedBooks.length === 0 &&
+          searchMatches.entries.length === 0 &&
+          searchMatches.notes.length === 0 &&
+          searchMatches.wire.length === 0 &&
+          !isScanningContent && (
+            <div className="empty-filter-state">
+              <p>No editions or content match &ldquo;{searchQuery}&rdquo;.</p>
+              <button
+                type="button"
+                className="swiss-btn-wire"
+                onClick={() => {
+                  setSearchQuery('');
+                  setActiveCategory('all');
+                }}
+              >
+                Reset filters
+              </button>
+            </div>
+          )}
 
         {/* Exposed Grid Genre Sections */}
         {!loading && !error && (

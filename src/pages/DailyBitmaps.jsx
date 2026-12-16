@@ -85,6 +85,8 @@ export default function DailyBitmaps() {
         p.title.toLowerCase().includes(q) ||
         p.sceneLabel.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
+        (p.caption || '').toLowerCase().includes(q) ||
+        (p.collectionTitle || '').toLowerCase().includes(q) ||
         p.date.includes(q) ||
         String(p.plateNumber).includes(q)
       );
@@ -320,7 +322,7 @@ export default function DailyBitmaps() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search plate, motif, date…"
+                placeholder="Search plate, motif, caption, date…"
                 aria-label="Search daily illustrations"
                 className="bitmaps-archive-search"
               />

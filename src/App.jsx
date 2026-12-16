@@ -186,7 +186,6 @@ function AppContent() {
       <NotificationPrompt />
       <Header
         onEasterEggTrigger={() => handleOpenPocketNotes()}
-        showBack={isReaderPage || isStrayInkPage || isDigestPage || isWordSearchPage || isBitmapsPage || isNewsWirePage}
         showMenu={isReaderPage}
         isNewsWirePage={isNewsWirePage}
         isStrayInkPage={isStrayInkPage}

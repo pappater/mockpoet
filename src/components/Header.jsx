@@ -4,7 +4,6 @@ import './Header.css';
 
 export default function Header({
   onEasterEggTrigger,
-  showBack = false,
   showMenu = false,
   isNewsWirePage = false,
   isStrayInkPage = false,
@@ -77,7 +76,7 @@ export default function Header({
       observer?.disconnect();
       window.removeEventListener('resize', syncHeight);
     };
-  }, [showBack, showMenu, mobileMenuOpen]);
+  }, [showMenu, mobileMenuOpen]);
 
   const handleBrandClick = () => {
     setMobileMenuOpen(false);
@@ -105,16 +104,6 @@ export default function Header({
         </div>
 
         <nav className="floating-header-nav" aria-label="Primary navigation">
-          {showBack && (
-            <Link
-              to="/"
-              className="back-link"
-              aria-label="Back to Home"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              ← Library
-            </Link>
-          )}
           <Link
             to="/wire"
             className={`digest-nav-trigger ${isNewsWirePage ? 'is-active' : ''}`}

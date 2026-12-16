@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import DigestSubscribeBar from '../components/DigestSubscribeBar';
 import BitmapHalftone from '../components/BitmapHalftone';
 import { fetchChaptersData, fetchChapterContent, parseMarkdown, getTextStats } from '../services/api';
+import { getCachedEntryText, matchesQueryTerms, primeEntryTextCache, scanCollectionEntries } from '../services/searchService';
 import './StrayInk.css';
 
 const DISPATCH_PAGE_SIZE = 25;
@@ -130,6 +131,7 @@ export default function StrayInk({ user = null, onOpenSettings = null }) {
   const [error, setError] = useState(null);
   const [copied, setCopied] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [contentVersion, setContentVersion] = useState(0);
   const [visibleCount, setVisibleCount] = useState(DISPATCH_PAGE_SIZE);
 
   useEffect(() => {
@@ -200,6 +202,7 @@ export default function StrayInk({ user = null, onOpenSettings = null }) {
           selectedEntry.bundle || null
         );
         if (cancelled) return;
+        primeEntryTextCache('stray_ink', selectedEntry, raw);
         setPoemPlain(extractPlainBody(raw));
         setPoemHtml(parseMarkdown(raw, 'poems'));
       } catch {
@@ -239,16 +242,48 @@ export default function StrayInk({ user = null, onOpenSettings = null }) {
     return formatted ? `${formatted} after previous` : '';
   }, [selectedEntry, olderEntry]);
 
+  useEffect(() => {
+    const q = searchQuery.trim();
+    const chapters = catalog?.chapters;
+    if (q.length < 3 || !Array.isArray(chapters) || chapters.length === 0) return undefined;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      scanCollectionEntries({
+        novelKey: 'stray_ink',
+        chapters,
+        maxEntries: 40,
+        concurrency: 4,
+        signal: controller.signal,
+        onBatchComplete: () => {
+          if (!controller.signal.aborted) {
+            setContentVersion((v) => v + 1);
+          }
+        },
+      }).then(() => {
+        if (!controller.signal.aborted) {
+          setContentVersion((v) => v + 1);
+        }
+      });
+    }, 240);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery, catalog]);
+
   const filteredDispatches = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.trim();
     if (!q) return chaptersNewestFirst;
+    void contentVersion;
     return chaptersNewestFirst.filter((entry) => {
-      const title = (entry.chapter_name || '').toLowerCase();
-      const form = (entry.poetry_type || '').toLowerCase();
-      const num = `#${entry.chapter}`;
-      return title.includes(q) || form.includes(q) || num.includes(q);
+      const meta = `${entry.chapter_name || ''} ${entry.poetry_type || ''} #${entry.chapter}`;
+      if (matchesQueryTerms(meta, q)) return true;
+      const body = getCachedEntryText('stray_ink', entry);
+      return Boolean(body && matchesQueryTerms(body, q));
     });
-  }, [chaptersNewestFirst, searchQuery]);
+  }, [chaptersNewestFirst, searchQuery, contentVersion]);
 
   const visibleDispatches = useMemo(
     () => filteredDispatches.slice(0, visibleCount),
@@ -444,7 +479,7 @@ export default function StrayInk({ user = null, onOpenSettings = null }) {
             </span>
           </div>
 
-          {chaptersNewestFirst.length > DISPATCH_PAGE_SIZE && (
+          {chaptersNewestFirst.length > 5 && (
             <div className="stray-archive-search-wrap">
               <input
                 type="search"
@@ -454,7 +489,7 @@ export default function StrayInk({ user = null, onOpenSettings = null }) {
                   setSearchQuery(e.target.value);
                   setVisibleCount(DISPATCH_PAGE_SIZE);
                 }}
-                placeholder="Filter by title, poetic form, or #number…"
+                placeholder="Filter by title, poetic form, verse content, or #number…"
                 aria-label="Filter dispatches"
               />
             </div>

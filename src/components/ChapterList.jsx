@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
 import DownloadButtons from './DownloadButtons';
+import {
+  extractMatchSnippet,
+  getCachedEntryText,
+  matchesQueryTerms,
+  scanCollectionEntries,
+} from '../services/searchService';
 import './ChapterList.css';
 
 export default function ChapterList({
+  novelKey = '',
   chapters,
   currentChapter,
   onChapterSelect,
@@ -17,6 +24,8 @@ export default function ChapterList({
   const listRef = useRef(null);
   const [filterText, setFilterText] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState('all');
+  const [contentVersion, setContentVersion] = useState(0);
+  const [scanningContent, setScanningContent] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -28,19 +37,68 @@ export default function ChapterList({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  const filteredChapters = useMemo(() => {
-    const q = filterText.trim().toLowerCase();
-    return (chapters || []).filter((ch) => {
+  useEffect(() => {
+    const q = filterText.trim();
+    if (!isOpen || !novelKey || q.length < 3 || !Array.isArray(chapters) || chapters.length === 0) {
+      setScanningContent(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setScanningContent(true);
+      try {
+        await scanCollectionEntries({
+          novelKey,
+          chapters,
+          maxEntries: 48,
+          concurrency: 4,
+          signal: controller.signal,
+          onBatchComplete: () => {
+            if (!controller.signal.aborted) {
+              setContentVersion((v) => v + 1);
+            }
+          },
+        });
+      } finally {
+        if (!controller.signal.aborted) {
+          setScanningContent(false);
+          setContentVersion((v) => v + 1);
+        }
+      }
+    }, 220);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [isOpen, novelKey, filterText, chapters]);
+
+  const { filteredChapters, snippetsByChapter } = useMemo(() => {
+    const q = filterText.trim();
+    void contentVersion;
+    const snippetMap = new Map();
+
+    const matched = (chapters || []).filter((ch) => {
       if ((bookType === 'essays' || bookType === 'tech_essays') && difficultyFilter !== 'all') {
         if ((ch.difficulty || 'medium') !== difficultyFilter) return false;
       }
       if (!q) return true;
-      const name = (ch.chapter_name || '').toLowerCase();
-      const num = String(ch.chapter);
-      const sub = (ch.poetry_type || ch.author_style || ch.topic || '').toLowerCase();
-      return name.includes(q) || num.includes(q) || sub.includes(q);
+      const meta = `${ch.chapter_name || ''} ${ch.chapter} ${ch.poetry_type || ''} ${ch.author_style || ''} ${ch.topic || ''}`;
+      if (matchesQueryTerms(meta, q)) return true;
+
+      if (novelKey) {
+        const body = getCachedEntryText(novelKey, ch);
+        if (body && matchesQueryTerms(body, q)) {
+          snippetMap.set(ch.chapter, extractMatchSnippet(body, q, 110));
+          return true;
+        }
+      }
+      return false;
     });
-  }, [chapters, filterText, difficultyFilter, bookType]);
+
+    return { filteredChapters: matched, snippetsByChapter: snippetMap };
+  }, [chapters, filterText, difficultyFilter, bookType, novelKey, contentVersion]);
 
   const handleChapterClick = (chapterNum) => {
     onChapterSelect(chapterNum);
@@ -109,7 +167,7 @@ export default function ChapterList({
               type="search"
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
-              placeholder={`Search ${chapters?.length || 0} entries…`}
+              placeholder={`Search ${chapters?.length || 0} titles & content…`}
               aria-label="Filter chapters"
               className="chapter-search-input"
             />
@@ -127,6 +185,10 @@ export default function ChapterList({
               </button>
             )}
           </div>
+
+          {scanningContent && (
+            <div className="chapter-search-status">Searching entry content…</div>
+          )}
 
           {(bookType === 'essays' || bookType === 'tech_essays') && (
             <div className="sidebar-difficulty-tabs" role="group" aria-label="Essay difficulty filter">
@@ -148,6 +210,7 @@ export default function ChapterList({
           {filteredChapters.map((chapter) => {
             const isActive = chapter.chapter === currentChapter;
             const isVisited = visitedChapters.includes(chapter.chapter);
+            const snippet = snippetsByChapter.get(chapter.chapter);
             return (
               <li
                 key={chapter.chapter}
@@ -168,6 +231,7 @@ export default function ChapterList({
                 <span className="chapter-name">
                   {chapter.chapter_name || getDefaultName(chapter.chapter)}
                 </span>
+                {snippet && <span className="chapter-content-snippet">{snippet}</span>}
               </li>
             );
           })}

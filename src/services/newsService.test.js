@@ -3,6 +3,7 @@ import {
   MAX_PER_SOURCE,
   TWENTY_FOUR_HOURS_MS,
   classifyTopic,
+  clearQuietWireCache,
   curate24HourStream,
   fetchQuietWireFeed,
   formatRelativeTimestamp,
@@ -11,9 +12,19 @@ import {
   resolveSourceLabel,
   splitAggregatorHeadline,
 } from './newsService';
+import { fetchDigestArchive } from './digestService';
+
+vi.mock('./digestService', async () => {
+  const actual = await vi.importActual('./digestService');
+  return {
+    ...actual,
+    fetchDigestArchive: vi.fn((...args) => actual.fetchDigestArchive(...args)),
+  };
+});
 
 describe('newsService (24h Twitter-style live stream)', () => {
   afterEach(() => {
+    clearQuietWireCache();
     vi.restoreAllMocks();
   });
 
@@ -178,5 +189,69 @@ describe('newsService (24h Twitter-style live stream)', () => {
     expect(feed.items.some((it) => it.sourceName === 'Ocean Telemetry')).toBe(true);
     expect(feed.items.every((it) => it.sourceName !== 'Wire Source')).toBe(true);
     expect(feed.sources.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('assigns unique IDs across world digest brief sections and disambiguates duplicate input IDs', async () => {
+    const todayIso = new Date(Date.now() - 2 * 3600 * 1000).toISOString().slice(0, 10);
+    vi.mocked(fetchDigestArchive).mockResolvedValueOnce({
+      issues: [
+        {
+          date: todayIso,
+          newsBriefs: {
+            international: [
+              { headline: 'North Sea wind grid link commissioned', sourceName: 'Reuters', sourceUrl: 'https://reuters.com/grid-1' },
+              { headline: 'Alpine rail tunnel opens freight bore', sourceName: 'AP News', sourceUrl: 'https://apnews.com/rail-2' },
+              { headline: 'Baltic port installs shore power berth', sourceName: 'BBC News', sourceUrl: 'https://bbc.com/port-3' },
+            ],
+            tech: [
+              { headline: 'RISC-V workstation board enters mass run', sourceName: 'Ars Technica', sourceUrl: 'https://arstechnica.com/riscv-1' },
+              { headline: 'Open font foundry releases variable serif', sourceName: 'DEV Community', sourceUrl: 'https://dev.to/type-2' },
+              { headline: 'Browser engine ships faster WebGPU shaders', sourceName: 'Hacker News', sourceUrl: 'https://news.ycombinator.com/gpu-3' },
+            ],
+            ai: [
+              { headline: 'Lightweight local transcription model open-sourced', sourceName: 'MIT Tech Review', sourceUrl: 'https://technologyreview.com/asr-1' },
+              { headline: 'Compiler verifier catches tensor shape bugs', sourceName: 'ACM Queue', sourceUrl: 'https://queue.acm.org/shape-2' },
+              { headline: 'Weather ensemble benchmark cuts forecast latency', sourceName: 'Nature', sourceUrl: 'https://nature.com/weather-3' },
+            ],
+          },
+        },
+      ],
+    });
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false });
+
+    const feed = await fetchQuietWireFeed({ forceRefresh: true });
+    const ids = feed.items.map((it) => it.id);
+    expect(ids.length).toBeGreaterThanOrEqual(9);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    const now = Date.now();
+    const curated = curate24HourStream(
+      [
+        {
+          id: 'dup-id-1',
+          region: 'world',
+          topic: 'tech',
+          headline: 'First unique story with colliding id',
+          sourceName: 'Source One',
+          sourceUrl: 'https://example.com/1',
+          publishedAt: new Date(now - 1000).toISOString(),
+          _ts: now - 1000,
+        },
+        {
+          id: 'dup-id-1',
+          region: 'world',
+          topic: 'science',
+          headline: 'Second unique story with colliding id',
+          sourceName: 'Source Two',
+          sourceUrl: 'https://example.com/2',
+          publishedAt: new Date(now - 2000).toISOString(),
+          _ts: now - 2000,
+        },
+      ],
+      now
+    );
+    expect(curated).toHaveLength(2);
+    expect(new Set(curated.map((it) => it.id)).size).toBe(2);
   });
 });
