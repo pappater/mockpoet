@@ -94,6 +94,28 @@
   gap: 20px;
 }
 
+.swiss-hero-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.swiss-skeleton-bar {
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  height: 22px;
+  width: 100%;
+}
+
+.swiss-skeleton-bar--title {
+  height: 44px;
+  width: 78%;
+}
+
+.swiss-skeleton-bar--line.short {
+  width: 62%;
+}
+
 .swiss-hero-title {
   font-family: var(--font-display);
   font-size: clamp(2.3rem, 4.3vw, 3.6rem);

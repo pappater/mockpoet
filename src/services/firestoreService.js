@@ -46,7 +46,7 @@ function sanitizeLanguage(value) {
 
 function sanitizeIntervalMinutes(value) {
   const num = Number(value);
-  if (!Number.isFinite(num)) return 120;
+  if (!Number.isFinite(num)) return 60;
   return Math.min(10080, Math.max(15, Math.round(num)));
 }
 

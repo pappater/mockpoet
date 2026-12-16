@@ -118,7 +118,12 @@ function getDispatchLinkTarget(item) {
   return { internal: null, external: raw || null };
 }
 
-export default function Digest({ user = null, authReady = true, onOpenSettings = null }) {
+export default function Digest({
+  user = null,
+  authReady = true,
+  onOpenSettings = null,
+  onOpenPocketNotes = null,
+}) {
   const { issueDate } = useParams();
   const navigate = useNavigate();
 
@@ -262,6 +267,7 @@ export default function Digest({ user = null, authReady = true, onOpenSettings =
   const quote = activeIssue?.quote || {};
   const latlong = activeIssue?.latlong || {};
   const newsBriefs = activeIssue?.newsBriefs || {};
+  const pocketNote = activeIssue?.pocketNote || null;
   const posterShowcase = activeIssue?.posterShowcase || {};
   const wordSearchSpec = useMemo(
     () => (activeIssue ? buildWordSearchSpecForIssue(activeIssue) : null),
@@ -688,6 +694,44 @@ export default function Digest({ user = null, authReady = true, onOpenSettings =
                   )}
                 </div>
               </section>
+
+              {/* 7A. Pocket Note of the Day */}
+              {pocketNote && pocketNote.text && (
+                <section className="broadsheet-pocket-note" aria-label="Pocket Note of the Day">
+                  <div className="broadsheet-pocket-head">
+                    <div>
+                      <p className="broadsheet-frontpage-kicker">
+                        Pocket Note &middot; No. {pocketNote.roman || 'I'} &middot; {pocketNote.category || 'Note'}
+                      </p>
+                      <h3 className="broadsheet-frontpage-title">
+                        {pocketNote.title || 'Pocket Note'}
+                      </h3>
+                    </div>
+                    <div className="broadsheet-pocket-links">
+                      {pocketNote.relatedKey && (
+                        <Link to={`/reader/${pocketNote.relatedKey}`} className="broadsheet-inline-link">
+                          {pocketNote.relatedLabel || 'Read collection'} &rarr;
+                        </Link>
+                      )}
+                      {onOpenPocketNotes && (
+                        <button
+                          type="button"
+                          className="broadsheet-pocket-browse-btn"
+                          onClick={() => onOpenPocketNotes(pocketNote.id)}
+                        >
+                          All Pocket Notes &#10087;
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <blockquote className="broadsheet-pocket-quote">
+                    &ldquo;{pocketNote.text}&rdquo;
+                  </blockquote>
+                  {pocketNote.reflection && (
+                    <p className="broadsheet-pocket-reflection">{pocketNote.reflection}</p>
+                  )}
+                </section>
+              )}
 
               {/* 7B. Daily Briefing & Almanac */}
               {hasBriefingDesk && (

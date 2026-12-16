@@ -121,12 +121,29 @@
   gap: 8px;
 }
 
+.studio-dock-inner > .studio-cluster:first-child {
+  width: 100%;
+  justify-content: space-between;
+}
+
 .studio-tools-drawer {
-  display: contents;
+  display: none;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 8px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border-color);
+}
+
+.studio-tools-drawer.is-open {
+  display: flex;
 }
 
 .studio-mobile-tools-btn {
-  display: none;
+  display: inline-flex;
   margin-left: auto;
   border-color: var(--grid-ink);
 }
@@ -1016,18 +1033,11 @@
   }
 
   .studio-tools-drawer {
-    display: none;
-    width: 100%;
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
     padding-top: 10px;
     margin-top: 6px;
-    border-top: 1px solid var(--border-color);
-  }
-
-  .studio-tools-drawer.is-open {
-    display: flex;
   }
 
   .reader-polymer-strip {

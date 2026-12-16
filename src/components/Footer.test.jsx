@@ -1,45 +1,52 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import Footer from './Footer';
 
 describe('Footer', () => {
-  it('renders Tumblr, Settings, and Theme toggle clubbed together on home page', () => {
-    const mockToggle = vi.fn();
-    const mockSettings = vi.fn();
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
-    render(
-      <Footer
-        isReaderPage={false}
-        theme="light"
-        onThemeToggle={mockToggle}
-        onOpenSettings={mockSettings}
-      />
-    );
+  it('keeps footer minimal without duplicated header menus and requires multiple deep pulls or toggle to reveal pond', () => {
+    vi.useFakeTimers();
+    const onEasterEgg = vi.fn();
 
-    expect(screen.getByLabelText('Email Digest')).toHaveAttribute('href', '/digest');
-    expect(screen.getByLabelText('Word Search')).toHaveAttribute('href', '/word-search');
+    render(<Footer isReaderPage={false} onEasterEggTrigger={onEasterEgg} />);
+
     expect(screen.getByLabelText('Follow us on Tumblr')).toHaveAttribute(
       'href',
       'https://mockpoet.tumblr.com/'
     );
+    expect(screen.queryByLabelText('Email Digest')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Word Search')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Toggle theme')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Open settings')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText('Toggle theme'));
-    expect(mockToggle).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByLabelText('Open Pocket Notes'));
+    expect(onEasterEgg).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByLabelText('Open settings'));
-    expect(mockSettings).toHaveBeenCalledTimes(1);
-
-    // Full-width bottom Courtyard Pond is collapsed until deep scroll to bottom
     const pondSection = screen.getByRole('region', { name: 'Courtyard pond illustration' });
     expect(pondSection).toBeInTheDocument();
     expect(pondSection).toHaveClass('is-collapsed');
     expect(pondSection.querySelector('canvas')).toBeTruthy();
 
-    // Simulate deep bottom scroll
+    // Arriving at bottom via scroll alone must NOT auto-open the pond
     Object.defineProperty(document.documentElement, 'scrollHeight', { value: 2600, configurable: true });
     Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true });
     Object.defineProperty(window, 'scrollY', { value: 1680, configurable: true });
     fireEvent.scroll(window);
+    expect(pondSection).toHaveClass('is-collapsed');
+
+    // Three deliberate downward pulls at bottom reveal the pond
+    fireEvent.wheel(window, { deltaY: 120 });
+    expect(pondSection).toHaveClass('is-collapsed');
+
+    vi.advanceTimersByTime(220);
+    fireEvent.wheel(window, { deltaY: 120 });
+    expect(pondSection).toHaveClass('is-collapsed');
+
+    vi.advanceTimersByTime(220);
+    fireEvent.wheel(window, { deltaY: 120 });
     expect(pondSection).toHaveClass('is-revealed');
 
     const zoomIn = screen.getByRole('button', { name: 'Zoom in pond' });
@@ -50,6 +57,10 @@ describe('Footer', () => {
     expect(resetZoom).toHaveTextContent('1.5×');
     fireEvent.click(zoomOut);
     expect(resetZoom).toHaveTextContent('1.0×');
+
+    // Explicit Hide pond button collapses it again
+    fireEvent.click(screen.getByRole('button', { name: 'Hide courtyard pond' }));
+    expect(pondSection).toHaveClass('is-collapsed');
   });
 
   it('hides footer in reader or hourly mode', () => {

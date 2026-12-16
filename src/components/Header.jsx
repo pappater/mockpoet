@@ -13,16 +13,45 @@ export default function Header({
   isBitmapsPage = false,
   onMenuToggle,
   onRandomRead,
+  user = null,
+  theme = 'light',
+  onThemeToggle = null,
+  onOpenSettings = null,
 }) {
   const location = useLocation();
   const headerRef = useRef(null);
+  const accountWrapRef = useRef(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const clickCountRef = useRef(0);
   const clickTimerRef = useRef(null);
 
   useEffect(() => {
     setMobileMenuOpen(false);
+    setAccountMenuOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!accountMenuOpen || typeof document === 'undefined') return undefined;
+
+    const handlePointerDown = (e) => {
+      if (accountWrapRef.current && !accountWrapRef.current.contains(e.target)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setAccountMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [accountMenuOpen]);
 
   useEffect(() => {
     const el = headerRef.current;
@@ -52,6 +81,7 @@ export default function Header({
 
   const handleBrandClick = () => {
     setMobileMenuOpen(false);
+    setAccountMenuOpen(false);
     if (location.pathname !== '/' || !onEasterEggTrigger) return;
     clickCountRef.current += 1;
     clearTimeout(clickTimerRef.current);
@@ -143,6 +173,7 @@ export default function Header({
               type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
+                setAccountMenuOpen(false);
                 onRandomRead();
               }}
               className="header-cta-btn"
@@ -150,10 +181,132 @@ export default function Header({
               Random read ↗
             </button>
           )}
+          <div className="header-account-wrap" ref={accountWrapRef}>
+            <button
+              type="button"
+              className={`header-account-btn ${accountMenuOpen ? 'is-open' : ''}`}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setAccountMenuOpen((prev) => !prev);
+              }}
+              aria-expanded={accountMenuOpen}
+              aria-haspopup="menu"
+              aria-label="Account and preferences"
+              title={
+                user
+                  ? `${user.displayName || user.email} — Account & Preferences`
+                  : 'Account & Preferences'
+              }
+            >
+              {user?.photoURL ? (
+                <img
+                  src={user.photoURL}
+                  alt=""
+                  className="header-account-avatar"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                  className="header-account-icon"
+                >
+                  <circle cx="8" cy="5.25" r="2.75" stroke="currentColor" strokeWidth="1.5" />
+                  <path
+                    d="M2.5 14C2.5 11.2 4.96 9.5 8 9.5C11.04 9.5 13.5 11.2 13.5 14"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                </svg>
+              )}
+            </button>
+
+            {accountMenuOpen && (
+              <div className="header-account-menu" role="menu" aria-label="Account and preferences menu">
+                <div className="header-account-identity">
+                  <span className="header-account-kicker">
+                    {user ? 'Signed in' : 'Reader account'}
+                  </span>
+                  <strong className="header-account-name">
+                    {user ? user.displayName || user.email || 'Reader' : 'Guest reader'}
+                  </strong>
+                  {user?.email && user?.displayName && (
+                    <span className="header-account-email">{user.email}</span>
+                  )}
+                </div>
+
+                {onOpenSettings && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="header-account-item"
+                    aria-label="Open settings"
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      onOpenSettings();
+                    }}
+                  >
+                    <span>{user ? 'Account & Digest Settings' : 'Sign in & Preferences'}</span>
+                    <span className="header-account-meta">↗</span>
+                  </button>
+                )}
+
+                {onThemeToggle && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="header-account-item"
+                    aria-label="Toggle theme"
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      onThemeToggle();
+                    }}
+                  >
+                    <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+                    <span className="header-account-meta">{theme === 'dark' ? 'SUN' : 'INK'}</span>
+                  </button>
+                )}
+
+                {onEasterEggTrigger && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="header-account-item"
+                    aria-label="Open Pocket Notes"
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      onEasterEggTrigger();
+                    }}
+                  >
+                    <span>Pocket Notes</span>
+                    <span className="header-account-meta">❧</span>
+                  </button>
+                )}
+
+                <a
+                  href="https://mockpoet.tumblr.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  role="menuitem"
+                  className="header-account-item"
+                  onClick={() => setAccountMenuOpen(false)}
+                >
+                  <span>Tumblr</span>
+                  <span className="header-account-meta">↗</span>
+                </a>
+              </div>
+            )}
+          </div>
           <button
             type="button"
             className={`mobile-menu-toggle ${mobileMenuOpen ? 'active' : ''}`}
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            onClick={() => {
+              setAccountMenuOpen(false);
+              setMobileMenuOpen((prev) => !prev);
+            }}
             aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           >

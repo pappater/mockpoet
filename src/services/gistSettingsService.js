@@ -17,7 +17,7 @@ export const DEFAULT_USER_SETTINGS = {
     enabled: false,
     language: 'both', // 'english' | 'tamil' | 'both'
     contentTypes: ['quotes', 'poems', 'short_stories', 'essays'],
-    intervalMinutes: 120,
+    intervalMinutes: 60,
   },
   emailDigest: {
     optedIn: false,

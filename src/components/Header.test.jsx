@@ -131,4 +131,39 @@ describe('Header', () => {
     expect(screen.getByLabelText('Daily Illustrations')).toBeInTheDocument();
     expect(screen.getByLabelText('Stray Ink')).toBeInTheDocument();
   });
+
+  it('opens top-right Account and preferences menu for Settings, Theme toggle, and Pocket Notes', () => {
+    const onOpenSettings = vi.fn();
+    const onThemeToggle = vi.fn();
+    const onEasterEggTrigger = vi.fn();
+
+    render(
+      <BrowserRouter>
+        <Header
+          theme="light"
+          onOpenSettings={onOpenSettings}
+          onThemeToggle={onThemeToggle}
+          onEasterEggTrigger={onEasterEggTrigger}
+        />
+      </BrowserRouter>
+    );
+
+    const accountBtn = screen.getByRole('button', { name: 'Account and preferences' });
+    expect(accountBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByLabelText('Open settings')).not.toBeInTheDocument();
+
+    fireEvent.click(accountBtn);
+    expect(accountBtn).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Open settings' }));
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(accountBtn);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Toggle theme' }));
+    expect(onThemeToggle).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(accountBtn);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Open Pocket Notes' }));
+    expect(onEasterEggTrigger).toHaveBeenCalledTimes(1);
+  });
 });

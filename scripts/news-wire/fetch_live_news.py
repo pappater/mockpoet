@@ -540,10 +540,72 @@ def deduplicate_and_cap(items: List[dict], region_limits: Dict[str, int]) -> Lis
     return ordered
 
 
-def optionally_polish_with_gemini(items: List[dict]) -> List[dict]:
+def _configured_news_wire_gist_id() -> str:
+    return (
+        (os.environ.get("NEWS_WIRE_GIST_ID") or "").strip()
+        or _lookup_config_gist_id(ROOT_DIR, "", config_key="newsWire")
+    )
+
+
+def _fetch_existing_live_news_payload(gist_id: str) -> Optional[dict]:
+    if not gist_id:
+        return None
+    raw_url = f"https://gist.githubusercontent.com/pappater/{gist_id}/raw/live-news.json"
+    req = urllib.request.Request(raw_url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def _item_signature_list(items: List[dict]) -> List[Tuple[str, str, str, str]]:
+    return [
+        (
+            str(it.get("id") or ""),
+            str(it.get("headline") or ""),
+            str(it.get("summary") or ""),
+            str(it.get("topic") or ""),
+        )
+        for it in (items or [])
+    ]
+
+
+def optionally_polish_with_gemini(
+    items: List[dict],
+    existing_items_by_id: Optional[Dict[str, dict]] = None,
+) -> List[dict]:
     api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
-    if not api_key or not items:
+    if not items:
         return items
+
+    cached_map = existing_items_by_id or {}
+    reused: Dict[str, dict] = {}
+    to_polish: List[dict] = []
+
+    for it in items:
+        item_id = str(it.get("id") or "")
+        prev = cached_map.get(item_id)
+        if (
+            prev
+            and prev.get("headline") == it.get("headline")
+            and len(clean_text(prev.get("summary") or "")) >= 18
+        ):
+            merged = dict(it)
+            merged["summary"] = clean_text(prev["summary"])
+            prev_topic = str(prev.get("topic") or "").strip().lower()
+            if prev_topic in ("civic", "business", "tech", "science"):
+                merged["topic"] = prev_topic
+            reused[item_id] = merged
+        else:
+            to_polish.append(it)
+
+    if not api_key or not to_polish:
+        if reused and not to_polish:
+            print("INFO: Reused existing polished summaries for all curated items; skipping Gemini call.")
+        return [reused.get(str(it.get("id") or ""), it) for it in items]
+
     try:
         from gist_sync_helper import generate_text_with_gemini
 
@@ -554,7 +616,7 @@ def optionally_polish_with_gemini(items: List[dict]) -> List[dict]:
                 "headline": it["headline"],
                 "summary": it["summary"],
             }
-            for it in items
+            for it in to_polish
         ]
         prompt = (
             "You are curating 'The Quiet Wire', a sharp, live 24-hour Twitter-like awareness feed.\n"
@@ -570,12 +632,16 @@ def optionally_polish_with_gemini(items: List[dict]) -> List[dict]:
         )
         match = re.search(r"\[[\s\S]*\]", raw or "")
         if not match:
-            return items
+            return [reused.get(str(it.get("id") or ""), it) for it in items]
         polished_rows = json.loads(match.group(0))
         by_id = {str(r.get("id")): r for r in polished_rows if isinstance(r, dict)}
         out = []
         for it in items:
-            patch = by_id.get(str(it["id"]))
+            item_id = str(it.get("id") or "")
+            if item_id in reused:
+                out.append(reused[item_id])
+                continue
+            patch = by_id.get(item_id)
             updated = dict(it)
             if patch:
                 new_summary = clean_text(patch.get("summary") or "")
@@ -588,11 +654,18 @@ def optionally_polish_with_gemini(items: List[dict]) -> List[dict]:
         return out
     except Exception as exc:
         print(f"INFO: Keeping raw summaries cleanly (Gemini polish skipped: {exc})")
-        return items
+        return [reused.get(str(it.get("id") or ""), it) for it in items]
 
 
-def build_live_news_payload(now_utc: Optional[datetime] = None, allow_gemini: bool = True) -> dict:
+def build_live_news_payload(
+    now_utc: Optional[datetime] = None,
+    allow_gemini: bool = True,
+    existing_payload: Optional[dict] = None,
+) -> dict:
     now = now_utc or datetime.now(timezone.utc)
+    if existing_payload is None:
+        existing_payload = _fetch_existing_live_news_payload(_configured_news_wire_gist_id())
+
     collected: List[dict] = []
     for feed in RSS_FEEDS:
         collected.extend(fetch_rss_feed(feed, now))
@@ -601,8 +674,13 @@ def build_live_news_payload(now_utc: Optional[datetime] = None, allow_gemini: bo
     collected.extend(fetch_spaceflight_news(now))
 
     curated = deduplicate_and_cap(collected, REGION_LIMITS)
+    existing_by_id = {
+        str(row.get("id") or ""): row
+        for row in ((existing_payload or {}).get("items") or [])
+        if isinstance(row, dict) and row.get("id")
+    }
     if allow_gemini:
-        curated = optionally_polish_with_gemini(curated)
+        curated = optionally_polish_with_gemini(curated, existing_items_by_id=existing_by_id)
 
     counts = {
         "tamilNadu": sum(1 for it in curated if it["region"] == "tamilNadu"),
@@ -640,15 +718,26 @@ def _sync_news_wire_gist_id_in_configs(gist_id: str) -> None:
         print(f"Updated {rel_path} (newsWire.gist.id = {gist_id})")
 
 
-def publish_live_news_to_gist(payload: dict) -> Optional[str]:
+def publish_live_news_to_gist(payload: dict, existing_payload: Optional[dict] = None) -> Optional[str]:
     gist_token = (os.environ.get("GIST_TOKEN") or "").strip()
-    gist_id = (
-        (os.environ.get("NEWS_WIRE_GIST_ID") or "").strip()
-        or _lookup_config_gist_id(ROOT_DIR, "", config_key="newsWire")
-    )
+    gist_id = _configured_news_wire_gist_id()
     if not gist_token:
         print("INFO: GIST_TOKEN not set; skipping remote Gist upload.")
         return gist_id or None
+
+    if existing_payload and gist_id:
+        same_items = _item_signature_list(payload.get("items") or []) == _item_signature_list(
+            existing_payload.get("items") or []
+        )
+        if same_items:
+            prev_ts = existing_payload.get("updatedAt")
+            try:
+                prev_dt = datetime.fromisoformat(str(prev_ts).replace("Z", "+00:00"))
+                if datetime.now(timezone.utc) - prev_dt < timedelta(hours=2):
+                    print(f"INFO: live-news.json unchanged on Gist {gist_id}; skipping Gist write.")
+                    return gist_id
+            except Exception:
+                pass
 
     from github import Github
 
@@ -677,11 +766,12 @@ def publish_live_news_to_gist(payload: dict) -> Optional[str]:
 
 
 def main() -> int:
-    payload = build_live_news_payload()
+    existing_payload = _fetch_existing_live_news_payload(_configured_news_wire_gist_id())
+    payload = build_live_news_payload(existing_payload=existing_payload)
     if payload["totalItems"] == 0:
         print("WARNING: Fetched 0 live news items; refusing to overwrite Gist with empty feed.")
         return 0
-    publish_live_news_to_gist(payload)
+    publish_live_news_to_gist(payload, existing_payload=existing_payload)
     return 0
 
 

@@ -55,8 +55,10 @@ export function normalizeChaptersData(data) {
 const DEFAULT_TIMEOUT_MS = 6500;
 
 const CHAPTER_PERSIST_PREFIX = 'mockpoet_chapters_cache_v1_';
-const CHAPTER_PERSIST_TTL_MS = 10 * 60 * 1000;
+const CHAPTER_PERSIST_TTL_MS = 30 * 60 * 1000;
 const CONTENT_SESSION_PREFIX = 'mockpoet_content_cache_v1_';
+const HOME_SNAPSHOT_KEY = 'mockpoet_home_snapshot_v1';
+const HOME_SNAPSHOT_TTL_MS = 30 * 60 * 1000;
 
 const chaptersCache = new Map();
 const inFlightChapters = new Map();
@@ -132,6 +134,86 @@ function clearStorageByPrefix(storage, prefix) {
   }
 }
 
+export function getCachedChaptersDataSync(novelKey) {
+  if (!novelKey) return null;
+  const cached = chaptersCache.get(novelKey);
+  if (cached && cached.data && Date.now() - cached.fetchedAt < CHAPTER_PERSIST_TTL_MS) {
+    return cached.data;
+  }
+  const persisted = readPersistentChapterCache(novelKey);
+  if (persisted?.data) {
+    chaptersCache.set(novelKey, persisted);
+    return persisted.data;
+  }
+  return null;
+}
+
+export function getCachedChapterContentSync(url, filename, novelKey) {
+  if (!novelKey) return null;
+  const contentKey = `${novelKey}:${filename || url || ''}`;
+  if (contentCache.has(contentKey)) {
+    return contentCache.get(contentKey);
+  }
+  const sessionCached = readSessionContentCache(contentKey);
+  if (sessionCached) {
+    contentCache.set(contentKey, sessionCached);
+    return sessionCached;
+  }
+  return null;
+}
+
+export function getCachedHomeSnapshot(todayIso) {
+  if (typeof localStorage === 'undefined' || !todayIso) return null;
+  try {
+    const raw = localStorage.getItem(HOME_SNAPSHOT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.date !== todayIso || !Array.isArray(parsed.books)) return null;
+    if (!Number.isFinite(parsed.savedAt) || Date.now() - parsed.savedAt > HOME_SNAPSHOT_TTL_MS) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCachedHomeSnapshot(todayIso, books, dailySpotlight = null) {
+  if (typeof localStorage === 'undefined' || !todayIso || !Array.isArray(books)) return;
+  try {
+    localStorage.setItem(
+      HOME_SNAPSHOT_KEY,
+      JSON.stringify({
+        date: todayIso,
+        savedAt: Date.now(),
+        books,
+        dailySpotlight,
+      })
+    );
+  } catch {
+    // ignore storage quota limits
+  }
+}
+
+export async function mapWithConcurrency(items, concurrency = 6, worker) {
+  const list = Array.isArray(items) ? items : [];
+  if (list.length === 0) return [];
+  const results = new Array(list.length);
+  let nextIndex = 0;
+  const workerCount = Math.min(Math.max(1, concurrency), list.length);
+
+  async function runWorker() {
+    while (nextIndex < list.length) {
+      const idx = nextIndex;
+      nextIndex += 1;
+      results[idx] = await worker(list[idx], idx);
+    }
+  }
+
+  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+  return results;
+}
+
 export function clearApiCaches() {
   chaptersCache.clear();
   inFlightChapters.clear();
@@ -141,6 +223,11 @@ export function clearApiCaches() {
   inFlightBundles.clear();
   if (typeof localStorage !== 'undefined') {
     clearStorageByPrefix(localStorage, CHAPTER_PERSIST_PREFIX);
+    try {
+      localStorage.removeItem(HOME_SNAPSHOT_KEY);
+    } catch {
+      // ignore
+    }
   }
   if (typeof sessionStorage !== 'undefined') {
     clearStorageByPrefix(sessionStorage, CONTENT_SESSION_PREFIX);

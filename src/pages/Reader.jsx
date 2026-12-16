@@ -2,30 +2,76 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import ChapterList from '../components/ChapterList';
 import ChapterContent from '../components/ChapterContent';
-import { fetchChaptersData, fetchChapterContent, parseMarkdown, getBookType } from '../services/api';
+import {
+  fetchChaptersData,
+  fetchChapterContent,
+  parseMarkdown,
+  getBookType,
+  getCachedChaptersDataSync,
+  getCachedChapterContentSync,
+} from '../services/api';
 import { findChapterBySlug, getChapterSlug } from '../utils/slugify';
 import { recordReadingProgress, getReadingProgress } from '../utils/readingState';
 import './Reader.css';
 
+function pickInitialChapter(data, slug, type, key) {
+  const chapters = Array.isArray(data?.chapters) ? data.chapters : [];
+  if (chapters.length === 0) return null;
+  if (slug) {
+    return findChapterBySlug(chapters, slug) || chapters[0];
+  }
+  const saved = getReadingProgress()[key];
+  if (
+    type === 'poems' ||
+    type === 'short_stories' ||
+    type === 'essays' ||
+    type === 'tech_essays' ||
+    type === 'editorial' ||
+    type === 'quotes'
+  ) {
+    return chapters[chapters.length - 1];
+  }
+  if (saved?.chapterNum) {
+    return chapters.find((c) => c.chapter === saved.chapterNum) || chapters[0];
+  }
+  return chapters[0];
+}
+
 export default function Reader({ user = null, onOpenSettings = null }) {
   const { novelKey: urlNovelKey, chapterSlug } = useParams();
   const navigate = useNavigate();
-  const [chaptersData, setChaptersData] = useState(null);
-  const [currentChapter, setCurrentChapter] = useState(null);
-  const [chapterContent, setChapterContent] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [retryToken, setRetryToken] = useState(0);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isFocusMode, setIsFocusMode] = useState(false);
-  const [visitedChapters, setVisitedChapters] = useState([]);
 
   const novelKey = urlNovelKey || sessionStorage.getItem('selectedNovel') || 'weight_of_promises';
   const bookType = getBookType(novelKey);
 
+  const initialCache = (() => {
+    const data = getCachedChaptersDataSync(novelKey);
+    if (!data) return null;
+    const ch = pickInitialChapter(data, chapterSlug, bookType, novelKey);
+    const md = ch ? getCachedChapterContentSync(ch.url, ch.filename, novelKey) : null;
+    return {
+      data,
+      chapterNum: ch?.chapter ?? null,
+      html: md ? parseMarkdown(md, bookType) : '',
+    };
+  })();
+
+  const [chaptersData, setChaptersData] = useState(() => initialCache?.data || null);
+  const [currentChapter, setCurrentChapter] = useState(() => initialCache?.chapterNum ?? null);
+  const [chapterContent, setChapterContent] = useState(() => initialCache?.html || '');
+  const [loading, setLoading] = useState(() => !(initialCache?.html));
+  const [error, setError] = useState(null);
+  const [retryToken, setRetryToken] = useState(0);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isFocusMode, setIsFocusMode] = useState(false);
+  const [visitedChapters, setVisitedChapters] = useState(() => getReadingProgress()[novelKey]?.visitedChapters || []);
+
   const chapterSlugRef = useRef(chapterSlug);
   chapterSlugRef.current = chapterSlug;
-  const loadedChapterRef = useRef({ key: '', content: '' });
+  const loadedChapterRef = useRef({
+    key: initialCache?.html ? `${novelKey}:${initialCache.chapterNum}` : '',
+    content: initialCache?.html || '',
+  });
   const loadSeqRef = useRef(0);
 
   useEffect(() => {
@@ -61,6 +107,34 @@ export default function Reader({ user = null, onOpenSettings = null }) {
   // Load work metadata once per novelKey (or explicit retry)
   useEffect(() => {
     let cancelled = false;
+    const cachedSyncData = retryToken === 0 ? getCachedChaptersDataSync(novelKey) : null;
+
+    if (cachedSyncData) {
+      const ch = pickInitialChapter(cachedSyncData, chapterSlugRef.current, bookType, novelKey);
+      const cachedMd = ch ? getCachedChapterContentSync(ch.url, ch.filename, novelKey) : null;
+      const savedSync = getReadingProgress()[novelKey];
+      setVisitedChapters(savedSync?.visitedChapters || []);
+      setChaptersData(cachedSyncData);
+      document.title = `${cachedSyncData.novel_title} — mockpoet`;
+      if (ch) {
+        setCurrentChapter(ch.chapter);
+        if (cachedMd) {
+          const parsedHtml = parseMarkdown(cachedMd, bookType);
+          loadedChapterRef.current = { key: `${novelKey}:${ch.chapter}`, content: parsedHtml };
+          setChapterContent(parsedHtml);
+          setLoading(false);
+        }
+        if (!chapterSlugRef.current) {
+          navigateToChapter(ch, true);
+        }
+      } else {
+        setLoading(false);
+      }
+      return () => {
+        cancelled = true;
+      };
+    }
+
     setChaptersData(null);
     setCurrentChapter(null);
     setChapterContent('');
@@ -80,36 +154,14 @@ export default function Reader({ user = null, onOpenSettings = null }) {
           setVisitedChapters([]);
         }
 
-        const chapters = Array.isArray(data?.chapters) ? data.chapters : [];
-        let selectedChapter = null;
-        const activeSlug = chapterSlugRef.current;
-
-        if (activeSlug && chapters.length > 0) {
-          selectedChapter = findChapterBySlug(chapters, activeSlug) || chapters[0];
-        } else if (chapters.length > 0) {
-          if (
-            bookType === 'poems' ||
-            bookType === 'short_stories' ||
-            bookType === 'essays' ||
-            bookType === 'tech_essays' ||
-            bookType === 'editorial' ||
-            bookType === 'quotes'
-          ) {
-            selectedChapter = chapters[chapters.length - 1];
-          } else if (saved?.chapterNum) {
-            selectedChapter =
-              chapters.find((c) => c.chapter === saved.chapterNum) || chapters[0];
-          } else {
-            selectedChapter = chapters[0];
-          }
-        }
+        const selectedChapter = pickInitialChapter(data, chapterSlugRef.current, bookType, novelKey);
 
         setChaptersData(data);
         document.title = `${data.novel_title} — mockpoet`;
 
         if (selectedChapter) {
           setCurrentChapter(selectedChapter.chapter);
-          if (!activeSlug) {
+          if (!chapterSlugRef.current) {
             navigateToChapter(selectedChapter, true);
           }
         } else {
@@ -165,19 +217,27 @@ export default function Reader({ user = null, onOpenSettings = null }) {
       const targetKey = `${novelKey}:${chapterData.chapter}`;
       const alreadyDisplayed =
         loadedChapterRef.current.key === targetKey && Boolean(loadedChapterRef.current.content);
+      const syncMd = !alreadyDisplayed
+        ? getCachedChapterContentSync(chapterData.url, chapterData.filename, novelKey)
+        : null;
 
       try {
-        if (!alreadyDisplayed) {
+        if (syncMd) {
+          const cachedHtml = parseMarkdown(syncMd, bookType);
+          loadedChapterRef.current = { key: targetKey, content: cachedHtml };
+          setChapterContent(cachedHtml);
+          setLoading(false);
+        } else if (!alreadyDisplayed) {
           setLoading(true);
         }
         setError(null);
 
-        const content = await fetchChapterContent(
+        const content = syncMd || (await fetchChapterContent(
           chapterData.url,
           chapterData.filename,
           novelKey,
           chapterData.bundle || null
-        );
+        ));
         if (cancelled || reqSeq !== loadSeqRef.current) return;
 
         const html = parseMarkdown(content, bookType);

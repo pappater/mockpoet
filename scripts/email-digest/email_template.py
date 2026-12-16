@@ -477,6 +477,33 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
     )
     bitmap_row_html = render_bayer_bitmap_email_html(bitmap_spec, site_url=base_url)
 
+    from sources import get_pocket_note_for_date
+
+    pocket_note = issue.get("pocketNote")
+    if not isinstance(pocket_note, dict) or not pocket_note.get("text"):
+        pocket_note = get_pocket_note_for_date(issue_date)
+
+    pn_roman = _e(pocket_note.get("roman") or "I")
+    pn_category = _e(pocket_note.get("category") or "Pocket Note")
+    pn_title = _e(pocket_note.get("title") or "Quiet Reading Note")
+    pn_text = _e(pocket_note.get("text") or "")
+    pn_reflection = _e(pocket_note.get("reflection") or "")
+    pn_related_key = str(pocket_note.get("relatedKey") or "").strip()
+    pn_related_label = _e(pocket_note.get("relatedLabel") or "Library")
+    pn_related_url = _u(f"{base_url}/reader/{pn_related_key}" if pn_related_key else base_url, safe_site_url)
+
+    pocket_note_html = (
+        '<tr><td style="padding:22px 24px;border-bottom:1px solid #141414;background:#FAFAF7;">'
+        '<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-bottom:8px;"><tr>'
+        f'<td align="left" style="font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:10.5px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#0E0E0E;">POCKET NOTE &middot; NO. {pn_roman} &middot; {pn_category}</td>'
+        f'<td align="right"><a href="{pn_related_url}" style="font-family:\'IBM Plex Mono\',Consolas,monospace;font-size:10.5px;font-weight:600;color:#0E0E0E;text-decoration:underline;">{pn_related_label} &rarr;</a></td>'
+        '</tr></table>'
+        f'<p style="margin:0 0 8px;font-family:\'Archivo\',-apple-system,BlinkMacSystemFont,sans-serif;font-size:18px;font-weight:700;letter-spacing:-0.015em;color:#0E0E0E;">{pn_title}</p>'
+        f'<p style="margin:0 0 10px;padding-left:14px;border-left:2px solid #0E0E0E;font-family:Georgia,\'Times New Roman\',serif;font-size:14.5px;line-height:1.65;color:#141414;">&ldquo;{pn_text}&rdquo;</p>'
+        + (f'<p style="margin:0;font-family:Georgia,\'Times New Roman\',serif;font-size:12.5px;line-height:1.55;color:#4D4D49;">{pn_reflection}</p>' if pn_reflection else '')
+        + '</td></tr>'
+    )
+
     def render_document(almanac_html, frontpage_html):
         raw_doc = f"""<!doctype html>
 <html>
@@ -672,6 +699,9 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
       </td>
     </tr>
 
+    <!-- 7B. POCKET NOTE OF THE DAY -->
+    {pocket_note_html}
+
     {almanac_html}
 
     <!-- 8. INVERTED FOOTER SHOWCASE (SHARP 0PX CORNERS, APT PICTURE TITLES) -->
@@ -787,6 +817,9 @@ def build_digest_email_plain(issue, site_url="https://pappater.github.io/mockpoe
             f"BOOK LINES: {bl.get('line', '')} - {bl.get('source', '')}",
             f"QUOTE: {qt.get('text', '')} - {qt.get('author', '')}",
             f"LATLONG: {ll.get('place', '')} ({ll.get('latlong', '')})",
+            "",
+            f"POCKET NOTE ({(issue.get('pocketNote') or {}).get('title', 'Note')}): {(issue.get('pocketNote') or {}).get('text', '')}",
+            (issue.get("pocketNote") or {}).get("reflection", ""),
         ]
     )
     if news_briefs:

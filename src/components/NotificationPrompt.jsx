@@ -65,9 +65,9 @@ export default function NotificationPrompt() {
   return (
     <aside className="notification-banner" role="dialog" aria-label="Daily reading reminders">
       <div className="notification-banner-content">
-        <strong className="notification-banner-title">Daily Reading Editions</strong>
+        <strong className="notification-banner-title">Hourly Literary Dispatches</strong>
         <p className="notification-banner-message">
-          Enable subtle reminders for new daily short stories, Tamil &amp; English poetry, essays, and drama scenes.
+          Enable subtle hourly reminders for Pocket Notes, short Tamil &amp; English verses, micro-stories, and essays.
         </p>
       </div>
       <div className="notification-banner-actions">

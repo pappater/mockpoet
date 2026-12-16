@@ -3,13 +3,21 @@ import { Link, useNavigate } from 'react-router-dom';
 import BookCard from '../components/BookCard';
 import DigestSubscribeBar from '../components/DigestSubscribeBar';
 import BitmapHalftone from '../components/BitmapHalftone';
-import { getAvailableNovels, fetchChaptersData, fetchChapterContent } from '../services/api';
+import {
+  getAvailableNovels,
+  fetchChaptersData,
+  fetchChapterContent,
+  getCachedHomeSnapshot,
+  saveCachedHomeSnapshot,
+  mapWithConcurrency,
+} from '../services/api';
 import {
   buildDailyBitmapForDate,
   createUniqueVisitSeed,
 } from '../services/bitmapCatalogService';
 import {
   fetchQuietWireFeed,
+  getCachedQuietWireSync,
   formatRelativeTimestamp,
   REGION_META,
 } from '../services/newsService';
@@ -22,6 +30,7 @@ import {
 import {
   filterStandaloneCollections,
   getTodaysPickCandidates,
+  TODAYS_PICK_POOL_KEYS,
 } from '../utils/collectionFilters';
 
 import './Home.css';
@@ -87,20 +96,24 @@ const CATEGORY_TABS = [
 
 export default function Home({ user = null, onOpenSettings = null }) {
   const navigate = useNavigate();
-  const [books, setBooks] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const initialSnapshot = useMemo(() => getCachedHomeSnapshot(todayIso), [todayIso]);
+  const initialWire = useMemo(() => getCachedQuietWireSync(), []);
+
+  const [books, setBooks] = useState(() => initialSnapshot?.books || []);
+  const [loading, setLoading] = useState(() => !(initialSnapshot?.books?.length > 0));
   const [error, setError] = useState(null);
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [dailySpotlight, setDailySpotlight] = useState(null);
+  const [dailySpotlight, setDailySpotlight] = useState(() => initialSnapshot?.dailySpotlight || null);
   const [showBookmarks, setShowBookmarks] = useState(false);
 
   const [progressMap, setProgressMap] = useState({});
   const [recentRead, setRecentRead] = useState(null);
   const [bookmarks, setBookmarks] = useState([]);
   const [specimenVisitSeed, setSpecimenVisitSeed] = useState(() => createUniqueVisitSeed(41));
-  const [wireItems, setWireItems] = useState([]);
-  const [wireLoading, setWireLoading] = useState(true);
+  const [wireItems, setWireItems] = useState(() => (Array.isArray(initialWire?.items) ? initialWire.items : []));
+  const [wireLoading, setWireLoading] = useState(() => !initialWire);
   const [wireRegion, setWireRegion] = useState('all');
   const catalogCount = useMemo(() => getAvailableNovels().length, []);
 
@@ -112,42 +125,54 @@ export default function Home({ user = null, onOpenSettings = null }) {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+
     async function loadBooks() {
       try {
-        setLoading(true);
-        const novels = getAvailableNovels();
-        const results = await Promise.all(
-          novels.map(async (novel) => {
-            try {
-              const data = await fetchChaptersData(novel.key);
-              const rawChapters = Array.isArray(data.chapters) ? data.chapters : [];
-              const syncedCount = rawChapters.length || Number(data.total_chapters || 0);
-              return {
-                key: novel.key,
-                title: data.novel_title || novel.title,
-                description: novel.description || '',
-                chapters: syncedCount,
-                plannedChapters: data.planned_chapters || null,
-                lastUpdated: data.last_updated,
-                type: novel.type || 'novel',
-                isNonFiction: novel.type === 'non_fiction',
-                isShortStories: novel.type === 'short_stories',
-                isPoems: novel.type === 'poems',
-                isEssays: novel.type === 'essays',
-                isDrama: novel.type === 'drama',
-                isQuotes: novel.type === 'quotes',
-                genre: data.genre,
-                subgenre: data.subgenre || novel.subgenre || '',
-                language: data.language || novel.language || 'English',
-                completed: Boolean(data.completed),
-                rawChapters,
-              };
-            } catch (err) {
-              console.error(`Failed to load data for ${novel.title}:`, err);
-              return null;
-            }
-          })
-        );
+        if (!initialSnapshot?.books?.length) {
+          setLoading(true);
+        }
+        const rawNovels = getAvailableNovels();
+        // Prioritize Today's Pick eligible standalone collections first so spotlight resolves early
+        const novels = [...rawNovels].sort((a, b) => {
+          const aPri = TODAYS_PICK_POOL_KEYS.includes(a.key) ? 0 : 1;
+          const bPri = TODAYS_PICK_POOL_KEYS.includes(b.key) ? 0 : 1;
+          return aPri - bPri;
+        });
+
+        const toBookRecord = async (novel) => {
+          try {
+            const data = await fetchChaptersData(novel.key);
+            const rawChapters = Array.isArray(data.chapters) ? data.chapters : [];
+            const syncedCount = rawChapters.length || Number(data.total_chapters || 0);
+            return {
+              key: novel.key,
+              title: data.novel_title || novel.title,
+              description: novel.description || '',
+              chapters: syncedCount,
+              plannedChapters: data.planned_chapters || null,
+              lastUpdated: data.last_updated,
+              type: novel.type || 'novel',
+              isNonFiction: novel.type === 'non_fiction',
+              isShortStories: novel.type === 'short_stories',
+              isPoems: novel.type === 'poems',
+              isEssays: novel.type === 'essays',
+              isDrama: novel.type === 'drama',
+              isQuotes: novel.type === 'quotes',
+              genre: data.genre,
+              subgenre: data.subgenre || novel.subgenre || '',
+              language: data.language || novel.language || 'English',
+              completed: Boolean(data.completed),
+              rawChapters,
+            };
+          } catch (err) {
+            console.error(`Failed to load data for ${novel.title}:`, err);
+            return null;
+          }
+        };
+
+        const results = await mapWithConcurrency(novels, 6, toBookRecord);
+        if (cancelled) return;
 
         const bookData = results.filter(Boolean);
         if (bookData.length === 0) {
@@ -155,6 +180,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
         }
         setBooks(bookData);
 
+        let nextSpotlight = null;
         const spotlightPool = getTodaysPickCandidates(bookData);
         if (spotlightPool.length > 0) {
           const daySeed = Math.floor(Date.now() / 86400000);
@@ -179,21 +205,32 @@ export default function Home({ user = null, onOpenSettings = null }) {
           } catch {
             // fallback to description
           }
-          setDailySpotlight({
+          nextSpotlight = {
             book: pickedBook,
             chapter: pickedChapter,
             excerpt,
-          });
+          };
+          if (!cancelled) {
+            setDailySpotlight(nextSpotlight);
+          }
         }
+        saveCachedHomeSnapshot(todayIso, bookData, nextSpotlight);
       } catch (err) {
-        setError(err.message);
+        if (!cancelled && !initialSnapshot?.books?.length) {
+          setError(err.message);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
     loadBooks();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [initialSnapshot, todayIso]);
 
   useEffect(() => {
     let cancelled = false;
@@ -205,7 +242,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
         }
       })
       .catch(() => {
-        if (!cancelled) {
+        if (!cancelled && !initialWire) {
           setWireItems([]);
           setWireLoading(false);
         }
@@ -213,7 +250,7 @@ export default function Home({ user = null, onOpenSettings = null }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialWire]);
 
   const filteredWireItems = useMemo(() => {
     if (wireRegion === 'all') return wireItems;
@@ -334,8 +371,6 @@ export default function Home({ user = null, onOpenSettings = null }) {
     }
   };
 
-  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
-
   return (
     <main className="swiss-frame">
       {/* Vertical Left Margin Colophon Spine (Soviet Mass Housing inspired) */}
@@ -396,16 +431,25 @@ export default function Home({ user = null, onOpenSettings = null }) {
                   </button>
                 </div>
               </>
+            ) : loading ? (
+              <div className="swiss-hero-skeleton" aria-busy="true" aria-label="Preparing today's edition">
+                <div className="checkerboard-header">
+                  <span className="checker-tile checker-tile--ink">TODAY&apos;S EDITION</span>
+                  <span className="checker-tile">{todayIso}</span>
+                </div>
+                <div className="swiss-skeleton-bar swiss-skeleton-bar--title" />
+                <div className="swiss-skeleton-bar swiss-skeleton-bar--line" />
+                <div className="swiss-skeleton-bar swiss-skeleton-bar--line short" />
+              </div>
             ) : (
               <>
                 <div className="checkerboard-header">
-                  <span className="checker-tile checker-tile--ink">READING ROOM</span>
+                  <span className="checker-tile checker-tile--ink">TODAY&apos;S EDITION</span>
                   <span className="checker-tile">ENGLISH &amp; TAMIL</span>
                 </div>
-                <h1 className="swiss-hero-title">Stories, poetry, essays &amp; stage craft.</h1>
+                <h1 className="swiss-hero-title">mockpoet Reading Room</h1>
                 <p className="swiss-hero-excerpt">
-                  An independent literary press publishing serialized fiction, bilingual poetry,
-                  quiet essays, and daily word puzzles in crisp monochrome print.
+                  Browse today&apos;s editions, daily illustrations, essays, and bilingual verse below.
                 </p>
                 <div className="swiss-hero-actions">
                   <button type="button" className="swiss-btn-solid" onClick={handleSurpriseMe}>

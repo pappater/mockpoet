@@ -6,6 +6,7 @@ import {
   EXTRA_UNIQUE_ENTRIES,
   lookupWordMeaning,
 } from '../data/wordSearchGlossary';
+import { getPocketNoteForDate } from '../data/pocketNotes';
 
 const UPSTREAM_NICHE_QUOTES_URL =
   'https://raw.githubusercontent.com/pappater/niche/main/public/quotes.json';
@@ -930,6 +931,7 @@ function normalizeIssue(raw) {
     trendingWeb: sanitizeTrendingWeb(raw.trendingWeb),
     websiteOfTheDay: website,
     newsBriefs: sanitizeNewsBriefs(raw.newsBriefs, dateStr),
+    pocketNote: raw.pocketNote && raw.pocketNote.text ? raw.pocketNote : getPocketNoteForDate(dateStr),
   };
   normalized.wordSearch = buildWordSearchSpecForIssue(normalized);
   return normalized;

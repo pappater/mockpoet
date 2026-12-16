@@ -35,6 +35,7 @@ from sources import (  # noqa: E402
     fetch_world_frontpage_links,
     generate_news_briefs,
     generate_words_of_the_day,
+    get_pocket_note_for_date,
     select_curated_images,
     select_kural_of_the_day,
     select_latlong,
@@ -234,6 +235,7 @@ def build_issue_for_date(dt, issue_number, existing_issues, use_gemini=True):
     trending_web = fetch_world_frontpage_links(rng, limit=6)
     word_search = build_daily_word_search_spec(date_str, words, rng)
     daily_bitmap = build_daily_bitmap_spec(date_str, issue_number)
+    pocket_note = get_pocket_note_for_date(date_str)
 
     return {
         "issueNumber": issue_number,
@@ -241,6 +243,7 @@ def build_issue_for_date(dt, issue_number, existing_issues, use_gemini=True):
         "dateLabel": format_ordinal_date(dt),
         "masthead": "MOCKPOET",
         "dailyBitmap": daily_bitmap,
+        "pocketNote": pocket_note,
         "heroImages": curated["heroImages"],
         "words": {
             "english": words["english"],
@@ -288,6 +291,8 @@ def save_archive_to_gist(
 
     for iss in ordered:
         iss["masthead"] = "MOCKPOET"
+        if not isinstance(iss.get("pocketNote"), dict) or not iss["pocketNote"].get("text"):
+            iss["pocketNote"] = get_pocket_note_for_date(iss.get("date", ""))
         if isinstance(iss.get("websiteOfTheDay"), dict):
             iss["websiteOfTheDay"].pop("moreUrl", None)
         for img_list_key in ("heroImages", "triptychImages"):
@@ -333,36 +338,48 @@ def save_archive_to_gist(
             from github import Github, InputFileContent
 
             gh = Github(gist_token)
-            files = {
-                "digest_archive.json": InputFileContent(encoded),
-                "README.md": InputFileContent(
-                    "# MOCKPOET Daily Digest Archive\n\n"
-                    f"Single source of truth Gist holding the latest {len(ordered)} daily editions for mockpoet.\n"
-                ),
-            }
-            if latest_issue and latest_issue.get("date"):
-                files[f"issue_{latest_issue['date']}.json"] = InputFileContent(
-                    json.dumps(latest_issue, indent=2, ensure_ascii=False)
-                )
+            archive_unchanged = False
+            if gist_obj is not None and "digest_archive.json" in gist_obj.files:
+                try:
+                    existing_raw = json.loads(gist_obj.files["digest_archive.json"].content or "{}")
+                    if existing_raw.get("issues") == ordered:
+                        archive_unchanged = True
+                except Exception:
+                    archive_unchanged = False
 
-            if gist_obj is not None:
-                gist_obj.edit(
-                    description=f"MOCKPOET Daily Digest Archive ({len(ordered)} issues)",
-                    files=files,
-                )
+            if archive_unchanged:
+                print(f"INFO: Digest archive on Gist {archive_gist_id} unchanged; skipping Gist write.")
             else:
-                created = gh.get_user().create_gist(
-                    public=True,
-                    files=files,
-                    description=f"MOCKPOET Daily Digest Archive ({len(ordered)} issues)",
-                )
-                archive_gist_id = created.id
-                sync_digest_config_key("digestArchiveGistId", archive_gist_id)
-                payload["archiveGistId"] = archive_gist_id
-                encoded = json.dumps(payload, indent=2, ensure_ascii=False)
-                CACHE_ARCHIVE_PATH.write_text(encoded, encoding="utf-8")
-                created.edit(files={"digest_archive.json": InputFileContent(encoded)})
-                print(f"Created public Digest Archive Gist: {archive_gist_id}")
+                files = {
+                    "digest_archive.json": InputFileContent(encoded),
+                    "README.md": InputFileContent(
+                        "# MOCKPOET Daily Digest Archive\n\n"
+                        f"Single source of truth Gist holding the latest {len(ordered)} daily editions for mockpoet.\n"
+                    ),
+                }
+                if latest_issue and latest_issue.get("date"):
+                    files[f"issue_{latest_issue['date']}.json"] = InputFileContent(
+                        json.dumps(latest_issue, indent=2, ensure_ascii=False)
+                    )
+
+                if gist_obj is not None:
+                    gist_obj.edit(
+                        description=f"MOCKPOET Daily Digest Archive ({len(ordered)} issues)",
+                        files=files,
+                    )
+                else:
+                    created = gh.get_user().create_gist(
+                        public=True,
+                        files=files,
+                        description=f"MOCKPOET Daily Digest Archive ({len(ordered)} issues)",
+                    )
+                    archive_gist_id = created.id
+                    sync_digest_config_key("digestArchiveGistId", archive_gist_id)
+                    payload["archiveGistId"] = archive_gist_id
+                    encoded = json.dumps(payload, indent=2, ensure_ascii=False)
+                    CACHE_ARCHIVE_PATH.write_text(encoded, encoding="utf-8")
+                    created.edit(files={"digest_archive.json": InputFileContent(encoded)})
+                    print(f"Created public Digest Archive Gist: {archive_gist_id}")
         except Exception as exc:
             print(f"WARNING: Could not update Digest Archive Gist ({exc}); cached only in temp dir.")
     else:

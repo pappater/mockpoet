@@ -1,54 +1,136 @@
-import { useState, useEffect } from 'react';
-import { Link, useInRouterContext } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
 import BitmapHalftone from './BitmapHalftone';
 import { createUniqueVisitSeed } from '../services/bitmapCatalogService';
 import './Footer.css';
 
+const REQUIRED_BOTTOM_PULLS = 3;
+
 export default function Footer({
   isReaderPage = false,
-  theme = 'light',
-  user = null,
-  onThemeToggle,
-  onOpenSettings,
   onEasterEggTrigger,
 }) {
-  const hasRouter = useInRouterContext();
   const [pondZoom, setPondZoom] = useState(1);
   const [pondSeed] = useState(() => createUniqueVisitSeed(707));
   const [pondRevealed, setPondRevealed] = useState(false);
+  const [pullProgress, setPullProgress] = useState(0);
+
+  const pondRevealedRef = useRef(false);
+  const pullCountRef = useRef(0);
+  const lastPullTimeRef = useRef(0);
+  const touchStartYRef = useRef(null);
+
+  useEffect(() => {
+    pondRevealedRef.current = pondRevealed;
+  }, [pondRevealed]);
 
   useEffect(() => {
     if (isReaderPage || typeof window === 'undefined') return undefined;
 
-    const checkDeepBottomScroll = () => {
+    const getScrollMetrics = () => {
       const doc = document.documentElement;
       const scrollHeight = Math.max(doc?.scrollHeight || 0, document.body?.scrollHeight || 0);
       const viewportH = window.innerHeight || doc?.clientHeight || 0;
       const scrollY = window.scrollY ?? window.pageYOffset ?? doc?.scrollTop ?? 0;
+      const remainingToBottom = scrollHeight - (scrollY + viewportH);
+      return { scrollHeight, viewportH, scrollY, remainingToBottom };
+    };
 
-      // Require actual downward scrolling on the page before revealing at the deep bottom
-      if (scrollHeight <= viewportH + 40) {
-        setPondRevealed(false);
+    const resetPulls = () => {
+      if (pullCountRef.current !== 0) {
+        pullCountRef.current = 0;
+        setPullProgress(0);
+      }
+    };
+
+    const registerBottomPull = () => {
+      if (pondRevealedRef.current) return;
+      const { scrollHeight, viewportH, scrollY, remainingToBottom } = getScrollMetrics();
+      if (scrollHeight <= viewportH + 40 || scrollY <= 80 || remainingToBottom > 64) {
         return;
       }
 
-      const remainingToBottom = scrollHeight - (scrollY + viewportH);
-      setPondRevealed((prev) => {
-        if (!prev) {
-          return scrollY > 120 && remainingToBottom <= 72;
-        }
-        // Hysteresis accounts for the 220px pond height added once expanded
-        return scrollY > 60 && remainingToBottom <= 360;
-      });
+      const now = Date.now();
+      if (now - lastPullTimeRef.current < 140) {
+        return;
+      }
+      if (lastPullTimeRef.current && now - lastPullTimeRef.current > 5000) {
+        pullCountRef.current = 0;
+      }
+
+      lastPullTimeRef.current = now;
+      pullCountRef.current += 1;
+      const nextCount = Math.min(REQUIRED_BOTTOM_PULLS, pullCountRef.current);
+      setPullProgress(nextCount);
+
+      if (pullCountRef.current >= REQUIRED_BOTTOM_PULLS) {
+        setPondRevealed(true);
+      }
     };
 
-    checkDeepBottomScroll();
-    window.addEventListener('scroll', checkDeepBottomScroll, { passive: true });
-    window.addEventListener('resize', checkDeepBottomScroll, { passive: true });
+    const handleScroll = () => {
+      const { scrollHeight, viewportH, scrollY, remainingToBottom } = getScrollMetrics();
+      if (scrollHeight <= viewportH + 40) {
+        resetPulls();
+        if (pondRevealedRef.current) {
+          setPondRevealed(false);
+        }
+        return;
+      }
+
+      if (!pondRevealedRef.current) {
+        if (remainingToBottom > 120) {
+          resetPulls();
+        }
+        return;
+      }
+
+      if (scrollY <= 40 || remainingToBottom > 380) {
+        resetPulls();
+        setPondRevealed(false);
+      }
+    };
+
+    const handleWheel = (e) => {
+      if (e.deltaY > 10) {
+        registerBottomPull();
+      }
+    };
+
+    const handleTouchStart = (e) => {
+      touchStartYRef.current = e.touches?.[0]?.clientY ?? null;
+    };
+
+    const handleTouchMove = (e) => {
+      if (touchStartYRef.current == null) return;
+      const currentY = e.touches?.[0]?.clientY;
+      if (typeof currentY !== 'number') return;
+      if (touchStartYRef.current - currentY > 24) {
+        registerBottomPull();
+        touchStartYRef.current = currentY;
+      }
+    };
+
+    const handleKeyDown = (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      if (['ArrowDown', 'PageDown', 'End', ' '].includes(e.key)) {
+        registerBottomPull();
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll, { passive: true });
+    window.addEventListener('wheel', handleWheel, { passive: true });
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+    window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      window.removeEventListener('scroll', checkDeepBottomScroll);
-      window.removeEventListener('resize', checkDeepBottomScroll);
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+      window.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isReaderPage]);
 
@@ -60,52 +142,18 @@ export default function Footer({
     setPondZoom((prev) => Math.max(1, Math.min(4, Math.round((prev + delta) * 10) / 10)));
   };
 
+  const togglePond = () => {
+    pullCountRef.current = 0;
+    setPullProgress(0);
+    setPondRevealed((prev) => !prev);
+  };
+
   return (
     <footer className="app-footer">
       <div className="footer-inner">
         <span className="footer-wordmark">mockpoet</span>
 
         <div className="footer-utility-club">
-          {hasRouter ? (
-            <>
-              <Link
-                to="/digest"
-                className="footer-club-item"
-                aria-label="Email Digest"
-                title="MOCKPOET Daily Email Digest"
-              >
-                Email Digest
-              </Link>
-              <Link
-                to="/word-search"
-                className="footer-club-item"
-                aria-label="Word Search"
-                title="Daily Word Search puzzles"
-              >
-                Word Search
-              </Link>
-            </>
-          ) : (
-            <>
-              <a
-                href="/digest"
-                className="footer-club-item"
-                aria-label="Email Digest"
-                title="MOCKPOET Daily Email Digest"
-              >
-                Email Digest
-              </a>
-              <a
-                href="/word-search"
-                className="footer-club-item"
-                aria-label="Word Search"
-                title="Daily Word Search puzzles"
-              >
-                Word Search
-              </a>
-            </>
-          )}
-
           <a
             href="https://mockpoet.tumblr.com/"
             target="_blank"
@@ -116,45 +164,28 @@ export default function Footer({
             Tumblr
           </a>
 
-          {onOpenSettings && (
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="footer-club-btn"
-              aria-label="Open settings"
-              title="Account, Quote Notifications & Email Digest"
-            >
-              {user?.photoURL && (
-                <img
-                  src={user.photoURL}
-                  alt={user.displayName || 'Account'}
-                  className="footer-user-avatar"
-                  referrerPolicy="no-referrer"
-                />
-              )}
-              <span>{user ? 'Account' : 'Settings'}</span>
-            </button>
-          )}
-
-          {onThemeToggle && (
-            <button
-              type="button"
-              onClick={onThemeToggle}
-              className="footer-club-btn"
-              aria-label="Toggle theme"
-              title={theme === 'dark' ? 'Switch to Light theme' : 'Switch to Dark theme'}
-            >
-              {theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={togglePond}
+            className="footer-club-btn footer-pond-toggle"
+            aria-expanded={pondRevealed}
+            aria-label={pondRevealed ? 'Hide courtyard pond' : 'Reveal courtyard pond'}
+            title="Reveal the animated courtyard pond (or pull down 3× at page bottom)"
+          >
+            {pondRevealed
+              ? 'Hide pond ⌃'
+              : pullProgress > 0
+                ? `Courtyard pond (${pullProgress}/${REQUIRED_BOTTOM_PULLS}) ⌄`
+                : 'Courtyard pond ⌄'}
+          </button>
 
           {onEasterEggTrigger && (
             <button
               type="button"
               className="footer-secret-fleuron"
               onClick={onEasterEggTrigger}
-              aria-label="Open secret typewriter note"
-              title="❧"
+              aria-label="Open Pocket Notes"
+              title="Pocket Notes"
             >
               ❧
             </button>

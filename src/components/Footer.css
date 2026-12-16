@@ -55,8 +55,12 @@
 .footer-user-avatar {
   width: 18px;
   height: 18px;
-  border-radius: 50%;
+  border-radius: 0;
   object-fit: cover;
+}
+
+.footer-pond-toggle {
+  font-variant-numeric: tabular-nums;
 }
 
 .footer-secret-fleuron {

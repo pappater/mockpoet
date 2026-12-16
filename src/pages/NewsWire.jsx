@@ -3,6 +3,7 @@ import {
   REGION_META,
   TOPIC_META,
   fetchQuietWireFeed,
+  getCachedQuietWireSync,
   formatRelativeTimestamp,
 } from '../services/newsService';
 import './NewsWire.css';
@@ -10,7 +11,7 @@ import './NewsWire.css';
 const SAVED_STORAGE_KEY = 'mockpoet_quiet_wire_saved_v1';
 const DISMISSED_STORAGE_KEY = 'mockpoet_quiet_wire_dismissed_v1';
 const PAGE_SIZE = 15;
-const AUTO_POLL_INTERVAL_MS = 120 * 1000;
+const AUTO_POLL_INTERVAL_MS = 10 * 60 * 1000;
 
 function loadStoredArray(key) {
   try {
@@ -31,9 +32,10 @@ function saveStoredArray(key, value) {
 }
 
 export default function NewsWire() {
-  const [feed, setFeed] = useState(null);
+  const initialWire = useMemo(() => getCachedQuietWireSync(), []);
+  const [feed, setFeed] = useState(initialWire);
   const [pendingFeed, setPendingFeed] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialWire);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
 
@@ -50,7 +52,7 @@ export default function NewsWire() {
   const loadFeed = useCallback(async ({ forceRefresh = false } = {}) => {
     if (forceRefresh) {
       setRefreshing(true);
-    } else {
+    } else if (!feedRef.current) {
       setLoading(true);
     }
     setError('');
@@ -70,9 +72,10 @@ export default function NewsWire() {
     loadFeed({ forceRefresh: false });
   }, [loadFeed]);
 
-  // Background check every 2 minutes for new 24h stories without disrupting scroll
+  // Background check every 10 minutes (only when tab is visible)
   useEffect(() => {
     const timer = setInterval(async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       try {
         const fresh = await fetchQuietWireFeed({ forceRefresh: true });
         const currentIds = new Set((feedRef.current?.items || []).map((i) => i.id));

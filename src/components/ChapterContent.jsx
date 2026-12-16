@@ -151,7 +151,7 @@ export default function ChapterContent({
   // Interactive studio UI state
   const [showAppearance, setShowAppearance] = useState(false);
   const [showNotesDrawer, setShowNotesDrawer] = useState(false);
-  const [showMobileTools, setShowMobileTools] = useState(false);
+  const [showTools, setShowTools] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
   const [selectedBlockIndex, setSelectedBlockIndex] = useState(null);
   const [activeTtsBlock, setActiveTtsBlock] = useState(null);
@@ -289,7 +289,7 @@ export default function ChapterContent({
     prefs.fontSize,
     prefs.lineHeight,
     prefs.measure,
-    showMobileTools,
+    showTools,
     isFocusMode,
   ]);
 
@@ -523,16 +523,16 @@ export default function ChapterContent({
 
               <button
                 type="button"
-                className={`studio-btn studio-mobile-tools-btn ${showMobileTools ? 'active' : ''}`}
-                onClick={() => setShowMobileTools((prev) => !prev)}
-                aria-expanded={showMobileTools}
-                aria-label={showMobileTools ? 'Hide reader tools' : 'Show reader tools'}
+                className={`studio-btn studio-mobile-tools-btn ${showTools ? 'active' : ''}`}
+                onClick={() => setShowTools((prev) => !prev)}
+                aria-expanded={showTools}
+                aria-label={showTools ? 'Hide reader tools' : 'Show reader tools'}
               >
-                {showMobileTools ? 'Hide tools' : 'Tools ▾'}
+                {showTools ? 'Hide tools' : 'Tools ▾'}
               </button>
             </div>
 
-            <div className={`studio-tools-drawer ${showMobileTools ? 'is-open' : ''}`}>
+            <div className={`studio-tools-drawer ${showTools ? 'is-open' : ''}`}>
               {/* Center cluster: Scroll vs Book Pages & Voice Listening */}
               <div className="studio-cluster studio-center-cluster">
               {pages.length > 1 && (
@@ -719,36 +719,6 @@ export default function ChapterContent({
               )}
             </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Swiss Chapter Technical Spec Strip */}
-      {!isFocusMode && (
-        <div className="reader-polymer-strip">
-          <div className="reader-polymer-cell">
-            <span className="polymer-kicker">COLLECTION</span>
-            <strong>{bookTitle || 'MOCKPOET EDITION'}</strong>
-          </div>
-          <div className="reader-polymer-cell">
-            <span className="polymer-kicker">ENTRY INDEX</span>
-            <strong>
-              {totalChapters > 1
-                ? `${String(currentPosition).padStart(2, '0')} / ${String(totalChapters).padStart(2, '0')}`
-                : 'EDITION 01'}
-            </strong>
-          </div>
-          <div className="reader-polymer-cell">
-            <span className="polymer-kicker">PACE / LENGTH</span>
-            <strong>
-              {!loading && !error && content
-                ? `${stats.words.toLocaleString()} WORDS · ${stats.minutes}M`
-                : 'PREPARING'}
-            </strong>
-          </div>
-          <div className="reader-polymer-cell">
-            <span className="polymer-kicker">PUBLISHED</span>
-            <strong>{formattedDate || 'ARCHIVE EDITION'}</strong>
           </div>
         </div>
       )}

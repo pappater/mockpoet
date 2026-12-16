@@ -109,6 +109,7 @@ function AppContent() {
   const [authReady, setAuthReady] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMuseOpen, setIsMuseOpen] = useState(false);
+  const [museNoteId, setMuseNoteId] = useState(null);
   const secretBufferRef = useRef('');
 
   useEffect(() => {
@@ -138,12 +139,24 @@ function AppContent() {
       secretBufferRef.current = next;
       if (next.endsWith('muse')) {
         secretBufferRef.current = '';
+        setMuseNoteId(null);
         setIsMuseOpen(true);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  const handleOpenPocketNotes = (noteId = null) => {
+    setMuseNoteId(typeof noteId === 'string' ? noteId : null);
+    setIsMuseOpen(true);
+  };
+
+  const handleOpenCollectionFromMuse = (collectionKey) => {
+    if (!collectionKey) return;
+    sessionStorage.setItem('selectedNovel', collectionKey);
+    navigate(`/reader/${collectionKey}`);
+  };
 
   const handleOpenRandomFromEgg = async () => {
     try {
@@ -172,7 +185,7 @@ function AppContent() {
     <>
       <NotificationPrompt />
       <Header
-        onEasterEggTrigger={() => setIsMuseOpen(true)}
+        onEasterEggTrigger={() => handleOpenPocketNotes()}
         showBack={isReaderPage || isStrayInkPage || isDigestPage || isWordSearchPage || isBitmapsPage || isNewsWirePage}
         showMenu={isReaderPage}
         isNewsWirePage={isNewsWirePage}
@@ -181,6 +194,10 @@ function AppContent() {
         isWordSearchPage={isWordSearchPage}
         isBitmapsPage={isBitmapsPage}
         onRandomRead={handleOpenRandomFromEgg}
+        user={user}
+        theme={theme}
+        onThemeToggle={toggleTheme}
+        onOpenSettings={() => setIsSettingsOpen(true)}
         onMenuToggle={() => {
           const event = new CustomEvent('toggleChapterList');
           window.dispatchEvent(event);
@@ -202,11 +219,25 @@ function AppContent() {
           <Route path="/hourly" element={<Navigate to="/stray-ink" replace />} />
           <Route
             path="/digest"
-            element={<Digest user={user} authReady={authReady} onOpenSettings={() => setIsSettingsOpen(true)} />}
+            element={
+              <Digest
+                user={user}
+                authReady={authReady}
+                onOpenSettings={() => setIsSettingsOpen(true)}
+                onOpenPocketNotes={handleOpenPocketNotes}
+              />
+            }
           />
           <Route
             path="/digest/:issueDate"
-            element={<Digest user={user} authReady={authReady} onOpenSettings={() => setIsSettingsOpen(true)} />}
+            element={
+              <Digest
+                user={user}
+                authReady={authReady}
+                onOpenSettings={() => setIsSettingsOpen(true)}
+                onOpenPocketNotes={handleOpenPocketNotes}
+              />
+            }
           />
           <Route
             path="/word-search"
@@ -243,11 +274,7 @@ function AppContent() {
       </AppErrorBoundary>
       <Footer
         isReaderPage={isReaderPage || isStrayInkPage}
-        theme={theme}
-        user={user}
-        onThemeToggle={toggleTheme}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-        onEasterEggTrigger={() => setIsMuseOpen(true)}
+        onEasterEggTrigger={() => handleOpenPocketNotes()}
       />
       <SettingsModal
         isOpen={isSettingsOpen}
@@ -256,7 +283,12 @@ function AppContent() {
       />
       <SecretMuseModal
         isOpen={isMuseOpen}
-        onClose={() => setIsMuseOpen(false)}
+        onClose={() => {
+          setIsMuseOpen(false);
+          setMuseNoteId(null);
+        }}
+        initialNoteId={museNoteId}
+        onOpenCollection={handleOpenCollectionFromMuse}
         onRandomRead={handleOpenRandomFromEgg}
         onOpenStrayInk={() => navigate('/stray-ink')}
       />

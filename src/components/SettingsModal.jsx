@@ -467,12 +467,13 @@ export default function SettingsModal({ isOpen, onClose, user }) {
                   <label className="settings-field">
                     <span>Frequency</span>
                     <select
-                      value={String(settings.notifications?.intervalMinutes || 120)}
+                      value={String(settings.notifications?.intervalMinutes || 60)}
                       onChange={(e) =>
                         updateNotificationField('intervalMinutes', Number(e.target.value))
                       }
                     >
                       <option value="30">Every 30 minutes</option>
+                      <option value="60">Every 1 hour</option>
                       <option value="120">Every 2 hours</option>
                       <option value="240">Every 4 hours</option>
                       <option value="1440">Daily</option>

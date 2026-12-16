@@ -329,10 +329,18 @@ def sync_collection(gh: Github, cfg: dict) -> bool:
         for md_path in sorted(docs_dir.glob(f"{file_prefix}*.md")):
             upload_files[md_path.name] = md_path.read_text(encoding="utf-8")
 
-    if upload_files:
-        gist.edit(files=sanitize_gist_files(upload_files))
+    changed_upload_files: Dict[str, str] = {}
+    for fname, content in upload_files.items():
+        existing_gfile = gist.files.get(fname)
+        if existing_gfile is not None and not existing_gfile.truncated and existing_gfile.content == content:
+            continue
+        changed_upload_files[fname] = content
 
-    refreshed = gh.get_gist(gist_id)
+    if changed_upload_files:
+        gist.edit(files=sanitize_gist_files(changed_upload_files))
+        refreshed = gh.get_gist(gist_id)
+    else:
+        refreshed = gist
 
     merged_by_num: Dict[int, dict] = {}
     filename_to_num: Dict[str, int] = {}
@@ -345,9 +353,10 @@ def sync_collection(gh: Github, cfg: dict) -> bool:
                 filename_to_num[item["filename"]] = item["chapter"]
 
     # Also merge any newer metadata already recorded in Gist's chapters.json
+    existing_gist_meta: dict = {}
     if "chapters.json" in refreshed.files:
-        gist_meta = _parse_gist_json_safely(refreshed.files["chapters.json"].content or "{}")
-        for item in gist_meta.get("chapters") or []:
+        existing_gist_meta = _parse_gist_json_safely(refreshed.files["chapters.json"].content or "{}")
+        for item in existing_gist_meta.get("chapters") or []:
             if isinstance(item, dict) and isinstance(item.get("chapter"), int):
                 num = item["chapter"]
                 merged_by_num[num] = {**merged_by_num.get(num, {}), **item}
@@ -380,31 +389,58 @@ def sync_collection(gh: Github, cfg: dict) -> bool:
     ordered_chapters: List[dict] = [merged_by_num[k] for k in sorted(merged_by_num.keys())]
     meta["gist_id"] = gist_id
     meta["total_chapters"] = len(ordered_chapters)
-    meta["last_updated"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S UTC")
     meta["chapters"] = ordered_chapters
 
+    def _strip_timestamp_key(obj: dict, ts_key: str) -> dict:
+        if not isinstance(obj, dict):
+            return {}
+        return {k: v for k, v in obj.items() if k != ts_key}
+
+    catalog_changed = _strip_timestamp_key(existing_gist_meta, "last_updated") != _strip_timestamp_key(meta, "last_updated")
+    if catalog_changed:
+        meta["last_updated"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S UTC")
+    elif existing_gist_meta.get("last_updated"):
+        meta["last_updated"] = existing_gist_meta["last_updated"]
+    else:
+        meta["last_updated"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S UTC")
+
     catalog_json = json.dumps(meta, indent=2, ensure_ascii=cfg["ensure_ascii"])
-    gist_catalog_patch = {"chapters.json": catalog_json}
+    gist_catalog_patch: Dict[str, str] = {}
+    if catalog_changed or "chapters.json" not in refreshed.files:
+        gist_catalog_patch["chapters.json"] = catalog_json
+
     if slug == "world-frontpage" and ordered_chapters:
         latest_edition = ordered_chapters[-1]
         if latest_edition.get("items"):
-            gist_catalog_patch["trending_latest.json"] = json.dumps(
-                {
-                    "edition": latest_edition.get("chapter"),
-                    "title": latest_edition.get("chapter_name", "The World Frontpage"),
-                    "updatedAt": meta["last_updated"],
-                    "items": latest_edition["items"],
-                },
-                indent=2,
-                ensure_ascii=False,
-            )
-    refreshed.edit(files=sanitize_gist_files(gist_catalog_patch))
+            existing_trending = {}
+            if "trending_latest.json" in refreshed.files and not refreshed.files["trending_latest.json"].truncated:
+                existing_trending = _parse_gist_json_safely(refreshed.files["trending_latest.json"].content or "{}")
+            trending_candidate = {
+                "edition": latest_edition.get("chapter"),
+                "title": latest_edition.get("chapter_name", "The World Frontpage"),
+                "updatedAt": meta["last_updated"],
+                "items": latest_edition["items"],
+            }
+            if _strip_timestamp_key(existing_trending, "updatedAt") != _strip_timestamp_key(trending_candidate, "updatedAt"):
+                gist_catalog_patch["trending_latest.json"] = json.dumps(
+                    trending_candidate,
+                    indent=2,
+                    ensure_ascii=False,
+                )
 
-    save_text(docs_dir / "chapters.json", catalog_json)
-    save_text(public_docs_dir / "chapters.json", catalog_json)
+    if gist_catalog_patch:
+        refreshed.edit(files=sanitize_gist_files(gist_catalog_patch))
+
+    existing_local_catalog = load_text(docs_dir / "chapters.json")
+    if existing_local_catalog != catalog_json:
+        save_text(docs_dir / "chapters.json", catalog_json)
+    existing_public_catalog = load_text(public_docs_dir / "chapters.json")
+    if existing_public_catalog != catalog_json:
+        save_text(public_docs_dir / "chapters.json", catalog_json)
     sync_config_gist_id(ROOT_DIR, cfg["config_key"], gist_id)
 
-    print(f"✓ Synced {slug} -> https://gist.github.com/{gist_id} ({len(ordered_chapters)} entries)")
+    status_label = "Synced" if (changed_upload_files or gist_catalog_patch) else "Unchanged"
+    print(f"✓ {status_label} {slug} -> https://gist.github.com/{gist_id} ({len(ordered_chapters)} entries)")
     return True
 
 

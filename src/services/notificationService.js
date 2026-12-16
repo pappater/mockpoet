@@ -110,7 +110,7 @@ export function getHoursSinceLastNotification() {
 
 export function shouldSendNotification() {
   const settings = getUserSettings();
-  const intervalHours = Math.max(0.25, (settings.notifications?.intervalMinutes || 120) / 60);
+  const intervalHours = Math.max(0.25, (settings.notifications?.intervalMinutes || 60) / 60);
   return areNotificationsEnabled() && getHoursSinceLastNotification() >= intervalHours;
 }
 
@@ -129,9 +129,9 @@ export function initializeNotificationPolling() {
   }
 
   const settings = getUserSettings();
-  const intervalMs = Math.max(15, settings.notifications?.intervalMinutes || 120) * 60 * 1000;
+  const intervalMs = Math.max(15, settings.notifications?.intervalMinutes || 60) * 60 * 1000;
   pollingTimerId = setInterval(() => {
-    if (areNotificationsEnabled()) {
+    if (areNotificationsEnabled() && shouldSendNotification()) {
       triggerQuoteNotification().catch(() => {});
     }
   }, intervalMs);

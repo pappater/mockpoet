@@ -5,8 +5,8 @@
   z-index: 900;
   max-width: 390px;
   background: var(--surface-elevated);
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border: 1px solid var(--grid-ink);
+  border-radius: 0;
   padding: 16px 18px;
   box-shadow: 0 12px 32px var(--shadow-strong);
   display: flex;
@@ -53,7 +53,7 @@
   font-size: 0.82rem;
   font-weight: 600;
   padding: 7px 14px;
-  border-radius: 6px;
+  border-radius: 0;
 }
 
 .notification-btn-allow {

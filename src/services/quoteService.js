@@ -1,22 +1,31 @@
 import { fetchChaptersData, fetchChapterContent } from './api';
 import { getChapterSlug } from '../utils/slugify';
+import { POCKET_NOTES } from '../data/pocketNotes';
 
 const SOURCE_MAP = {
   quotes: [
     { key: 'pocket_wisdom', language: 'both' },
+    { key: 'pocket_notes', language: 'english', virtual: 'pocketNotes' },
   ],
   poems: [
     { key: 'tamil_poetry', language: 'tamil' },
+    { key: 'thinai_thuligal', language: 'tamil' },
     { key: 'salt_and_amber', language: 'english' },
     { key: 'hydrogen_jukebox', language: 'english' },
     { key: 'of_old_man', language: 'english' },
+    { key: 'wandering_minstrel', language: 'english' },
+    { key: 'stray_ink', language: 'both' },
   ],
   short_stories: [
     { key: 'paper_lantern', language: 'english' },
     { key: 'flying_banana', language: 'english' },
+    { key: 'unedited_hour', language: 'english' },
   ],
   essays: [
     { key: 'curious_ledger', language: 'english' },
+    { key: 'tech_ledger', language: 'english' },
+    { key: 'morning_editorial', language: 'english' },
+    { key: 'everyday_manual', language: 'english' },
   ],
 };
 
@@ -72,6 +81,17 @@ export async function getQuoteForNotification({
   }
 
   const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+
+  if (chosen.virtual === 'pocketNotes' && POCKET_NOTES.length > 0) {
+    const note = POCKET_NOTES[Math.floor(Math.random() * POCKET_NOTES.length)];
+    return {
+      title: `Pocket Note · ${note.title}`,
+      body: note.text,
+      novelKey: 'pocket_notes',
+      pocketNoteId: note.id,
+    };
+  }
+
   const meta = await fetchChaptersData(chosen.key);
   let chapters = meta.chapters || [];
 

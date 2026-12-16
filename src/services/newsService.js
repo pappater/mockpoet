@@ -756,7 +756,8 @@ export function curate24HourStream(rawItems, nowMs = Date.now(), options = {}) {
 }
 
 const QUIET_WIRE_CACHE_KEY = 'mockpoet_quiet_wire_feed_v1';
-const QUIET_WIRE_TTL_MS = 5 * 60 * 1000;
+const QUIET_WIRE_TTL_MS = 10 * 60 * 1000;
+const GIST_LIVE_FRESH_MS = 30 * 60 * 1000;
 
 let cachedQuietWire = null;
 let inFlightQuietWire = null;
@@ -791,6 +792,18 @@ function readPersistentQuietWireCache() {
   }
 }
 
+export function getCachedQuietWireSync() {
+  if (cachedQuietWire && Date.now() - cachedQuietWire.fetchedAt < QUIET_WIRE_TTL_MS) {
+    return cachedQuietWire.data;
+  }
+  const persisted = readPersistentQuietWireCache();
+  if (persisted?.data) {
+    cachedQuietWire = persisted;
+    return persisted.data;
+  }
+  return null;
+}
+
 function writePersistentQuietWireCache(data) {
   if (typeof localStorage === 'undefined') return;
   try {
@@ -805,13 +818,9 @@ function writePersistentQuietWireCache(data) {
 
 export async function fetchQuietWireFeed({ forceRefresh = false } = {}) {
   if (!forceRefresh) {
-    if (cachedQuietWire && Date.now() - cachedQuietWire.fetchedAt < QUIET_WIRE_TTL_MS) {
-      return cachedQuietWire.data;
-    }
-    const persisted = readPersistentQuietWireCache();
-    if (persisted?.data) {
-      cachedQuietWire = persisted;
-      return persisted.data;
+    const syncHit = getCachedQuietWireSync();
+    if (syncHit) {
+      return syncHit;
     }
     if (inFlightQuietWire) {
       return inFlightQuietWire;
@@ -820,42 +829,56 @@ export async function fetchQuietWireFeed({ forceRefresh = false } = {}) {
 
   const run = (async () => {
     const nowMs = Date.now();
-    const [
-      gistPayload,
-      rssResults,
-      hnItems,
-      devtoItems,
-      mastoSci,
-      mastoTech,
-      mastoChennai,
-      spaceItems,
-      wikiItems,
-      digestItems,
-    ] = await Promise.all([
-      fetchGistLiveNews(forceRefresh, nowMs),
-      Promise.all(RSS_STREAM_FEEDS.map((cfg) => fetchRssStreamFeed(cfg, nowMs))),
-      fetchLiveHn24hStories(nowMs),
-      fetchLiveDevTo24h(nowMs),
-      fetchLiveMastodonTag('science', 'world', 'science', nowMs),
-      fetchLiveMastodonTag('technology', 'world', 'tech', nowMs),
-      fetchLiveMastodonTag('chennai', 'tamilNadu', 'civic', nowMs),
-      fetchLiveSpaceflight24h(nowMs),
-      fetchLiveWikiCurrentEvents24h(nowMs),
-      fetchRecentDigestBriefs24h(nowMs),
-    ]);
+    const gistPayload = await fetchGistLiveNews(forceRefresh, nowMs);
+    const gistUpdatedMs = parseTimestampMs(gistPayload?.updatedAt);
+    const gistIsFreshAndRich = Boolean(
+      !forceRefresh &&
+      Array.isArray(gistPayload?.items) &&
+      gistPayload.items.length >= 12 &&
+      Number.isFinite(gistUpdatedMs) &&
+      nowMs - gistUpdatedMs < GIST_LIVE_FRESH_MS
+    );
 
-    const combined = [
-      ...(gistPayload?.items || []),
-      ...rssResults.flat(),
-      ...hnItems,
-      ...devtoItems,
-      ...mastoChennai,
-      ...mastoTech,
-      ...mastoSci,
-      ...spaceItems,
-      ...wikiItems,
-      ...digestItems,
-    ];
+    let combined = [...(gistPayload?.items || [])];
+    if (gistIsFreshAndRich) {
+      const digestItems = await fetchRecentDigestBriefs24h(nowMs);
+      combined.push(...digestItems);
+    } else {
+      const [
+        rssResults,
+        hnItems,
+        devtoItems,
+        mastoSci,
+        mastoTech,
+        mastoChennai,
+        spaceItems,
+        wikiItems,
+        digestItems,
+      ] = await Promise.all([
+        Promise.all(RSS_STREAM_FEEDS.map((cfg) => fetchRssStreamFeed(cfg, nowMs))),
+        fetchLiveHn24hStories(nowMs),
+        fetchLiveDevTo24h(nowMs),
+        fetchLiveMastodonTag('science', 'world', 'science', nowMs),
+        fetchLiveMastodonTag('technology', 'world', 'tech', nowMs),
+        fetchLiveMastodonTag('chennai', 'tamilNadu', 'civic', nowMs),
+        fetchLiveSpaceflight24h(nowMs),
+        fetchLiveWikiCurrentEvents24h(nowMs),
+        fetchRecentDigestBriefs24h(nowMs),
+      ]);
+
+      combined = [
+        ...combined,
+        ...rssResults.flat(),
+        ...hnItems,
+        ...devtoItems,
+        ...mastoChennai,
+        ...mastoTech,
+        ...mastoSci,
+        ...spaceItems,
+        ...wikiItems,
+        ...digestItems,
+      ];
+    }
 
     const items = curate24HourStream(combined, nowMs);
 
