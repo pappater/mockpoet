@@ -4,9 +4,9 @@
   "subgenre": "Modern Verse",
   "difficulty": "medium",
   "update_frequency": "Updated daily",
-  "last_updated": "2026-12-13 05:27:13 UTC",
+  "last_updated": "2026-12-17 18:58:39 UTC",
   "completed": false,
-  "total_chapters": 12,
+  "total_chapters": 17,
   "gist_id": "a6d1d75647e261d3c71ad9b3ef9defcb",
   "chapters": [
     {
@@ -116,6 +116,51 @@
       "chapter_name": "The Landing at Low Water",
       "published_date": "2026-12-13 05:27:13 UTC",
       "poet_style": "Elizabeth Bishop"
+    },
+    {
+      "chapter": 13,
+      "filename": "poem_013.md",
+      "url": "https://gist.githubusercontent.com/pappater/a6d1d75647e261d3c71ad9b3ef9defcb/raw/32f06e4535d35196c2dae8f67378c146b616003a/poem_013.md",
+      "gist_url": "https://gist.github.com/a6d1d75647e261d3c71ad9b3ef9defcb#poem_013.md",
+      "chapter_name": "The Bread and the Tide",
+      "published_date": "2026-12-14 04:42:58 UTC",
+      "poet_style": "Pablo Neruda"
+    },
+    {
+      "chapter": 14,
+      "filename": "poem_014.md",
+      "url": "https://gist.githubusercontent.com/pappater/a6d1d75647e261d3c71ad9b3ef9defcb/raw/73c6bdaafa8caf9c8aaf71fc038657b04e2b1c59/poem_014.md",
+      "gist_url": "https://gist.github.com/a6d1d75647e261d3c71ad9b3ef9defcb#poem_014.md",
+      "chapter_name": "Nocturne of the Bitter Water",
+      "published_date": "2026-12-15 11:02:55 UTC",
+      "poet_style": "Federico Garc\u00eda Lorca"
+    },
+    {
+      "chapter": 15,
+      "filename": "poem_015.md",
+      "url": "https://gist.githubusercontent.com/pappater/a6d1d75647e261d3c71ad9b3ef9defcb/raw/0fb2c260e5688a9338a8720c11571c517bb03409/poem_015.md",
+      "gist_url": "https://gist.github.com/a6d1d75647e261d3c71ad9b3ef9defcb#poem_015.md",
+      "chapter_name": "The Inner Turning",
+      "published_date": "2026-12-16 07:01:27 UTC",
+      "poet_style": "Rainer Maria Rilke"
+    },
+    {
+      "chapter": 16,
+      "filename": "poem_016.md",
+      "url": "https://gist.githubusercontent.com/pappater/a6d1d75647e261d3c71ad9b3ef9defcb/raw/f45b696e2ee89bba409d5acf10787514d1f56279/poem_016.md",
+      "gist_url": "https://gist.github.com/a6d1d75647e261d3c71ad9b3ef9defcb#poem_016.md",
+      "chapter_name": "An Address Written in Snow",
+      "published_date": "2026-12-16 21:58:52 UTC",
+      "poet_style": "Agha Shahid Ali"
+    },
+    {
+      "chapter": 17,
+      "filename": "poem_017.md",
+      "url": "",
+      "gist_url": "https://gist.github.com/a6d1d75647e261d3c71ad9b3ef9defcb#poem_017.md",
+      "chapter_name": "A Seal upon the Wind",
+      "poet_style": "Emily Dickinson",
+      "published_date": "2026-12-17 18:58:39 UTC"
     }
   ]
 }
