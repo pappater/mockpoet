@@ -192,7 +192,9 @@ describe('newsService (24h Twitter-style live stream)', () => {
   });
 
   it('assigns unique IDs across world digest brief sections and disambiguates duplicate input IDs', async () => {
-    const todayIso = new Date(Date.now() - 2 * 3600 * 1000).toISOString().slice(0, 10);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-16T12:00:00Z'));
+    const todayIso = '2026-12-16';
     vi.mocked(fetchDigestArchive).mockResolvedValueOnce({
       issues: [
         {

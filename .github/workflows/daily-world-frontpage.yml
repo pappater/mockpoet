@@ -2,7 +2,7 @@ name: Daily Trending Web Index (The World Frontpage) to Gist
 
 on:
   schedule:
-    - cron: '07 13 * * *'  # Runs ahead of daily-email-digest (15:12 UTC) and off top-of-hour spikes
+    - cron: '07 13 * * *'  # Runs ahead of daily-email-digest (00:19 UTC / ~06:00 IST) and off top-of-hour spikes
   workflow_dispatch:
 
 concurrency:

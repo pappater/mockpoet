@@ -2,11 +2,15 @@ name: Daily Literary Email Digest
 
 on:
   schedule:
-    - cron: '12 15 * * *'  # Daily at 15:12 UTC (off top-of-hour queue spikes)
+    - cron: '19 0 * * *'  # Daily at 00:19 UTC (05:49 IST; off :00/:30 queue spikes for ~06:00 IST delivery)
   workflow_dispatch:
     inputs:
       force_regenerate:
         description: 'Regenerate today issue even if it already exists'
+        required: false
+        default: 'false'
+      force_resend:
+        description: 'Override one-per-date lock and resend today digest email'
         required: false
         default: 'false'
 
@@ -59,6 +63,7 @@ jobs:
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           FORCE_REGENERATE: ${{ github.event.inputs.force_regenerate || 'false' }}
+          FORCE_RESEND: ${{ github.event.inputs.force_resend || 'false' }}
           SITE_URL: https://pappater.github.io/mockpoet/
         run: python scripts/email-digest/send_daily_digest.py
 

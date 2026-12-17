@@ -42,6 +42,7 @@ from sources import (  # noqa: E402
 )
 
 MAX_ARCHIVE_ISSUES = 45
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
 def format_ordinal_date(dt):
@@ -283,11 +284,22 @@ def save_archive_to_gist(
     niche_quotes_gist_id="",
     latest_issue=None,
 ):
-    ordered = sorted(
+    sorted_candidates = sorted(
         issues,
         key=lambda x: (x.get("date", ""), int(x.get("issueNumber") or 0)),
         reverse=True,
-    )[:MAX_ARCHIVE_ISSUES]
+    )
+    ordered = []
+    seen_dates = set()
+    for iss in sorted_candidates:
+        d = (iss.get("date") or "").strip()
+        if d:
+            if d in seen_dates:
+                continue
+            seen_dates.add(d)
+        ordered.append(iss)
+        if len(ordered) >= MAX_ARCHIVE_ISSUES:
+            break
 
     for iss in ordered:
         iss["masthead"] = "MOCKPOET"
@@ -393,14 +405,14 @@ def generate_and_publish(force=False, seed_days=0, use_gemini=True):
     niche_quotes_gist_id, _ = ensure_niche_quotes_gist()
     gist_obj, archive_gist_id, existing = load_existing_archive()
 
-    now_utc = datetime.now(timezone.utc)
+    now_ist = datetime.now(IST)
     issues = list(existing)
 
     if seed_days > 0 and len(issues) < seed_days:
         existing_dates = {i.get("date") for i in issues}
         needed_dates = []
         for offset in range(seed_days - 1, 0, -1):
-            dt = now_utc - timedelta(days=offset)
+            dt = now_ist - timedelta(days=offset)
             dstr = dt.strftime("%Y-%m-%d")
             if dstr not in existing_dates:
                 needed_dates.append(dt)
@@ -410,21 +422,21 @@ def generate_and_publish(force=False, seed_days=0, use_gemini=True):
             issues.insert(0, iss)
             next_num += 1
 
-    today_str = now_utc.strftime("%Y-%m-%d")
+    today_str = now_ist.strftime("%Y-%m-%d")
     existing_today = next((i for i in issues if i.get("date") == today_str), None)
 
     if existing_today and not force:
-        print(f"Issue for {today_str} already exists (#{existing_today.get('issueNumber')}).")
+        print(f"Issue for {today_str} (IST) already exists (#{existing_today.get('issueNumber')}).")
         today_issue = existing_today
     else:
         issues = [i for i in issues if i.get("date") != today_str]
         next_issue_num = max([int(i.get("issueNumber") or 0) for i in issues] or [0]) + 1
         today_issue = build_issue_for_date(
-            now_utc, next_issue_num, issues, use_gemini=use_gemini
+            now_ist, next_issue_num, issues, use_gemini=use_gemini
         )
         issues.insert(0, today_issue)
         print(
-            f"Generated MOCKPOET Digest Issue #{next_issue_num} ({today_str}) "
+            f"Generated MOCKPOET Digest Issue #{next_issue_num} ({today_str} IST) "
             f"[Kural #{today_issue['kural'].get('number')}, Word: {today_issue['words']['english'].get('word')}]"
         )
 
