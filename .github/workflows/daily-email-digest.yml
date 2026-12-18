@@ -2,7 +2,13 @@ name: Daily Literary Email Digest
 
 on:
   schedule:
-    - cron: '19 0 * * *'  # Daily at 00:19 UTC (05:49 IST; off :00/:30 queue spikes for ~06:00 IST delivery)
+    # Quiet low-congestion GitHub Actions window (08:07 IST primary; avoids 00:00 UTC & 14:00-21:00 UTC spikes)
+    - cron: '37 2 * * *'
+    # Staggered fail-safe retry slots across the same calm morning/midday IST window (1 email/day enforced below)
+    - cron: '17 4 * * *'
+    - cron: '43 5 * * *'
+    - cron: '11 7 * * *'
+    - cron: '41 8 * * *'
   workflow_dispatch:
     inputs:
       force_regenerate:
@@ -26,18 +32,69 @@ jobs:
       contents: write
 
     steps:
+      - name: Check if today (IST) digest was already delivered
+        id: delivery_gate
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          DIGEST_ARCHIVE_GIST_ID: ${{ secrets.DIGEST_ARCHIVE_GIST_ID }}
+          FORCE_REGENERATE: ${{ github.event.inputs.force_regenerate || 'false' }}
+          FORCE_RESEND: ${{ github.event.inputs.force_resend || 'false' }}
+        run: |
+          if [ "$FORCE_REGENERATE" = "true" ] || [ "$FORCE_RESEND" = "true" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          TODAY_IST=$(TZ=Asia/Kolkata date +%Y-%m-%d)
+          GIST_ID="${DIGEST_ARCHIVE_GIST_ID:-630be2c8a6090040524f10f9e151fb73}"
+          ALREADY_SENT=$(python3 - "$GIST_ID" "$TODAY_IST" <<'PY'
+          import json, os, sys, urllib.request
+          gist_id, today_ist = sys.argv[1], sys.argv[2]
+          token = (os.environ.get("GIST_TOKEN") or "").strip()
+          try:
+              if token:
+                  req = urllib.request.Request(
+                      f"https://api.github.com/gists/{gist_id}",
+                      headers={"Authorization": f"token {token}", "User-Agent": "mockpoet-digest-gate"},
+                  )
+                  with urllib.request.urlopen(req, timeout=10) as r:
+                      gist = json.loads(r.read().decode())
+                  raw = (gist.get("files", {}).get("delivery_log.json") or {}).get("content") or "{}"
+              else:
+                  req = urllib.request.Request(
+                      f"https://gist.githubusercontent.com/pappater/{gist_id}/raw/delivery_log.json",
+                      headers={"User-Agent": "mockpoet-digest-gate"},
+                  )
+                  with urllib.request.urlopen(req, timeout=10) as r:
+                      raw = r.read().decode()
+              rec = (json.loads(raw).get("sentDates") or {}).get(today_ist) or {}
+              print("true" if rec.get("completed") else "false")
+          except Exception:
+              print("false")
+          PY
+          )
+          if [ "$ALREADY_SENT" = "true" ]; then
+            echo "Digest for $TODAY_IST (IST) already delivered; skipping backup slot."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout repository
+        if: steps.delivery_gate.outputs.should_run == 'true'
         uses: actions/checkout@v4
 
       - name: Set up Python
+        if: steps.delivery_gate.outputs.should_run == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
       - name: Install dependencies
+        if: steps.delivery_gate.outputs.should_run == 'true'
         run: pip install PyGithub>=2.1.1 google-cloud-firestore>=2.16.0 google-genai>=1.0.0
 
       - name: Generate Gist archive & send MOCKPOET daily digest
+        if: steps.delivery_gate.outputs.should_run == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-4-hydrogen
@@ -68,6 +125,7 @@ jobs:
         run: python scripts/email-digest/send_daily_digest.py
 
       - name: Sync new Gist IDs in config if bootstrapped
+        if: steps.delivery_gate.outputs.should_run == 'true'
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"

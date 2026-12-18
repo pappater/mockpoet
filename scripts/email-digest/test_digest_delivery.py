@@ -97,6 +97,7 @@ class DigestScheduleAndDedupTests(unittest.TestCase):
                 patch.object(send_daily_digest, "GMAIL_APP_PASSWORD", "app-secret"),
                 patch.object(send_daily_digest, "DIGEST_RECIPIENTS", "User.Name@gmail.com, username@gmail.com"),
                 patch.object(send_daily_digest, "GIST_TOKEN", ""),
+                patch.object(send_daily_digest, "_resolve_archive_gist_id", return_value=""),
                 patch.object(send_daily_digest, "generate_and_publish", return_value=(sample_issue, {"archiveGistId": ""})),
                 patch.object(send_daily_digest, "_build_firestore_client", return_value=(None, None)),
                 patch.object(send_daily_digest, "build_digest_email_html", return_value="<html><body>digest</body></html>"),
