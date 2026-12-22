@@ -460,12 +460,12 @@ export default function Digest({
                 <ArtworkFrame image={heroRight} aspect="square" label="Plate II" />
               </section>
 
-              {/* 3. Split Band: Black Word Sidebar + White Numbered Dispatches */}
+              {/* 3. Stacked Band: Full-Width Words of the Day on Top + Article List Below */}
               <section className="broadsheet-split-band" aria-label="Word of the Day and Reading Dispatches">
                 <aside className="broadsheet-word-col">
-                  <p className="broadsheet-word-kicker">A Word</p>
                   {englishWord.word && (
                     <div className="broadsheet-word-block">
+                      <p className="broadsheet-word-kicker">English Word of the Day</p>
                       <h3 className="broadsheet-eng-word">{englishWord.word}</h3>
                       {englishWord.ipa && (
                         <p className="broadsheet-eng-ipa">{englishWord.ipa}</p>
@@ -497,6 +497,9 @@ export default function Digest({
                 </aside>
 
                 <div className="broadsheet-dispatches-col">
+                  <p className="broadsheet-dispatches-heading">
+                    Today&rsquo;s Reading &amp; Articles ({dispatches.length})
+                  </p>
                   {dispatches.map((item) => {
                     const target = getDispatchLinkTarget(item);
                     return (

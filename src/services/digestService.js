@@ -24,6 +24,32 @@ const FALLBACK_ENGLISH_WORDS = [
   { word: 'SONOROUS', ipa: '/ˈsɒn.ər.əs/', definition: 'Imposingly deep and full in sound; rich in resonance.', example: 'A sonorous bell opened the evening reading across the square.' },
   { word: 'HALCYON', ipa: '/ˈhæl.si.ən/', definition: 'Idyllically calm, peaceful, and untroubled.', example: 'They remembered halcyon afternoons beside the old bookshop.' },
   { word: 'SUSURRUS', ipa: '/suːˈsʌr.əs/', definition: 'A soft whispering or rustling sound.', example: 'The susurrus of turning pages filled the hall.' },
+  { word: 'CREPUSCULAR', ipa: '/krɪˈpʌs.kjʊ.lər/', definition: 'Of, resembling, or active during twilight.', example: 'Crepuscular birds traced low arcs above the wet tiles.' },
+  { word: 'VERDANT', ipa: '/ˈvɜː.dənt/', definition: 'Lushly green with thriving vegetation.', example: 'Two weeks of rain turned the dry ridge verdant.' },
+  { word: 'QUOTIDIAN', ipa: '/kwɒˈtɪd.i.ən/', definition: 'Occurring every day; quiet, ordinary, and habitual.', example: 'She found small comedy inside the most quotidian bus rides.' },
+  { word: 'TACITURN', ipa: '/ˈtæs.ɪ.tɜːn/', definition: 'Habitually reserved in speech; speaking little by nature.', example: 'The taciturn stationmaster answered only with a lantern nod.' },
+  { word: 'SANGUINE', ipa: '/ˈsæŋ.ɡwɪn/', definition: 'Steadily optimistic even during uncertain weather.', example: 'Despite delayed ferries, the fisherman stayed sanguine.' },
+  { word: 'NUMINOUS', ipa: '/ˈnjuː.mɪ.nəs/', definition: 'Charged with quiet wonder or a sense of sacred presence.', example: 'The granite corridor felt numinous just before sunrise.' },
+  { word: 'PELLUCID', ipa: '/pəˈluː.sɪd/', definition: 'Translucently clear in water, light, or prose.', example: 'Her pellucid essay explained tides without clutter.' },
+  { word: 'AUBADE', ipa: '/əʊˈbɑːd/', definition: 'A morning song or poem greeting the dawn.', example: 'Sparrows sang a ragged aubade along the railway fence.' },
+  { word: 'NOCTURNE', ipa: '/ˈnɒk.tɜːn/', definition: 'A dreamy artistic piece evocative of night.', example: 'He sketched a charcoal nocturne of boats under low cloud.' },
+  { word: 'MELLIFLUOUS', ipa: '/mɛˈlɪf.lu.əs/', definition: 'Smoothly sweet and musical to hear.', example: 'A mellifluous flute floated down from the upper balcony.' },
+  { word: 'REVERIE', ipa: '/ˈrɛv.ər.i/', definition: 'A state of being pleasantly lost in thought.', example: 'The whistle snapped him out of a sunlit reverie.' },
+  { word: 'OBLIQUE', ipa: '/əˈbliːk/', definition: 'Slanting, indirect, or angled away from the straight line.', example: 'Oblique winter light stretched every shadow across the brick.' },
+  { word: 'CADENCE', ipa: '/ˈkeɪ.dəns/', definition: 'The rhythmic rise and fall of voice or music.', example: 'The poet read slowly, trusting the cadence of short vowels.' },
+  { word: 'PATINA', ipa: '/ˈpæt.ɪ.nə/', definition: 'The soft surface sheen acquired by age and careful handling.', example: 'Decades of use gave the brass compass a warm patina.' },
+  { word: 'VESPERS', ipa: '/ˈvɛs.pəz/', definition: 'Quiet evening prayers, bells, or twilight stillness.', example: 'Harbor traffic thinned noticeably around vespers.' },
+  { word: 'GOSSAMER', ipa: '/ˈɡɒs.ə.mər/', definition: 'Delicately fine, airy, and translucent like cobweb silk.', example: 'Gossamer mist drifted past the banyan roots.' },
+  { word: 'HINTERLAND', ipa: '/ˈhɪn.tə.lænd/', definition: 'The quiet inland region lying beyond a port or city edge.', example: 'Grain carts rolled in daily from the red-soil hinterland.' },
+  { word: 'IRIDESCENT', ipa: '/ˌɪr.ɪˈdɛs.ənt/', definition: 'Showing shifting rainbow colors as the viewing angle changes.', example: 'Rainwater turned briefly iridescent under streetlamps.' },
+  { word: 'OPALINE', ipa: '/ˈəʊ.pə.laɪn/', definition: 'Milky and softly luminous like polished opal.', example: 'Opaline clouds pooled along the river bend at six.' },
+  { word: 'PENUMBRA', ipa: '/pɪˈnʌm.brə/', definition: 'The half-lit fringe encircling a darker shadow.', example: 'She sat reading inside the lamp’s warm penumbra.' },
+  { word: 'QUIESCENT', ipa: '/kwɪˈɛs.ənt/', definition: 'Temporarily still, dormant, and quietly at rest.', example: 'By afternoon heat, the entire marketplace grew quiescent.' },
+  { word: 'SYLVAN', ipa: '/ˈsɪl.vən/', definition: 'Belonging to deep woods and leafy shade.', example: 'The narrow track vanished into a cool sylvan hollow.' },
+  { word: 'TERROIR', ipa: '/tɛˈrwɑːr/', definition: 'The distinctive character imparted by local soil and climate.', example: 'Every journal carries the unmistakable terroir of its city.' },
+  { word: 'ALACRITY', ipa: '/əˈlæk.rɪ.ti/', definition: 'Brisk and cheerful readiness to act.', example: 'The apprentice sorted brass type with uncommon alacrity.' },
+  { word: 'FLANEUR', ipa: '/flæˈnɜː/', definition: 'An observant stroller who wanders cities solely to notice.', example: 'A rainy Sunday suits the patient flaneur best.' },
+  { word: 'FUGACIOUS', ipa: '/fjʊˈɡeɪ.ʃəs/', definition: 'Quick to vanish; elusive and short-lived.', example: 'A fugacious breeze cooled the terrace for ten seconds.' },
 ];
 
 const FALLBACK_TAMIL_WORDS = [
@@ -35,6 +61,34 @@ const FALLBACK_TAMIL_WORDS = [
   { word: 'தென்றல்', transliteration: 'Thendral', meaning: 'Gentle southern breeze carrying ease after heat.', tamilMeaning: 'தெற்கிலிருந்து வீசும் குளிர்ந்த காற்று' },
   { word: 'ஒளி', transliteration: 'Oli', meaning: 'Light, clarity, or inner radiance.', tamilMeaning: 'இருளை நீக்கும் பிரகாசம்' },
   { word: 'மருதம்', transliteration: 'Marutham', meaning: 'Fertile riverine farmland in classical Tamil Sangam poetics.', tamilMeaning: 'வயலும் வயல் சார்ந்த வளமான நிலம்' },
+  { word: 'குறிஞ்சி', transliteration: 'Kurinji', meaning: 'Misty mountainous Sangam terrain tied to union and rare bloom.', tamilMeaning: 'மலையும் மலை சார்ந்த நிலமும்' },
+  { word: 'முல்லை', transliteration: 'Mullai', meaning: 'Forest and jasmine pastureland of patient waiting in Sangam verse.', tamilMeaning: 'காடும் காடு சார்ந்த நிலமும்' },
+  { word: 'பாலை', transliteration: 'Paalai', meaning: 'Sun-parched wasteland evoking separation and endurance.', tamilMeaning: 'வறண்ட சுரமும் சுரம் சார்ந்த நிலமும்' },
+  { word: 'விடியல்', transliteration: 'Vidiyal', meaning: 'First break of dawn when night releases the sky.', tamilMeaning: 'இரவு முடிந்து பகல் தொடங்கும் அதிகாலை' },
+  { word: 'வைகறை', transliteration: 'Vaigarai', meaning: 'Predawn hour before sunrise, prized for quiet study.', tamilMeaning: 'சூரிய உதயத்திற்கு முந்தைய மெல்லிய பொழுது' },
+  { word: 'நிழல்', transliteration: 'Nizhal', meaning: 'Cooling shade or quiet shadow cast by trees and memory.', tamilMeaning: 'வெயிலில் இருந்து காக்கும் நிழல்' },
+  { word: 'தூறல்', transliteration: 'Thooral', meaning: 'Soft intermittent drizzle speckling rooftops and leaves.', tamilMeaning: 'மெல்லியதாகத் துளிர்விடும் மழை' },
+  { word: 'ஓடை', transliteration: 'Odai', meaning: 'Slender stream winding gently through hills or groves.', tamilMeaning: 'சிறிய நீரோடை' },
+  { word: 'பனி', transliteration: 'Pani', meaning: 'Morning dew or drifting hill mist.', tamilMeaning: 'குளிர்காலத்தில் படரும் மெல்லிய ஈரப்பதம்' },
+  { word: 'கனவு', transliteration: 'Kanavu', meaning: 'Dream; quiet hope sketched behind closed eyelids.', tamilMeaning: 'தூக்கத்திலும் விழிப்பிலும் தோன்றும் கற்பனை' },
+  { word: 'ஆறுதல்', transliteration: 'Aarudhal', meaning: 'Gentle consolation that softens sharp grief.', tamilMeaning: 'மனக் கவலையைத் தணிக்கும் அன்பு' },
+  { word: 'நேசம்', transliteration: 'Nesam', meaning: 'Warm affection free of pretense or hurry.', tamilMeaning: 'தூய அன்பும் நட்புறவும்' },
+  { word: 'அமைதி', transliteration: 'Amaidhi', meaning: 'Unruffled calm settling over a room or conscience.', tamilMeaning: 'சலனமில்லாத நிதானமான நிலை' },
+  { word: 'தனிமை', transliteration: 'Thanimai', meaning: 'Restorative solitude chosen for reflection.', tamilMeaning: 'தனியாக இருந்து சிந்திக்கும் அமைதி' },
+  { word: 'மணம்', transliteration: 'Manam', meaning: 'Lingering fragrance of jasmine, rain-soaked earth, or sandal.', tamilMeaning: 'இனிய வாசனை' },
+  { word: 'சுடர்', transliteration: 'Sudar', meaning: 'Steady small flame of an oil lamp.', tamilMeaning: 'விளக்கின் ஒளிவீசும் தீப்பிழம்பு' },
+  { word: 'சுவடு', transliteration: 'Suvadu', meaning: 'Footprint or lingering trace left behind.', tamilMeaning: 'கடந்து சென்றதின் அடையாளம்' },
+  { word: 'சாளரம்', transliteration: 'Saalaram', meaning: 'Window framing shifting clouds and neighborhood sounds.', tamilMeaning: 'காற்றும் வெளிச்சமும் புகும் ஜன்னல்' },
+  { word: 'திண்ணை', transliteration: 'Thinnai', meaning: 'Traditional shaded porch bench welcoming passersby.', tamilMeaning: 'வீட்டின் முகப்பில் இருக்கும் அமரும் மேடை' },
+  { word: 'கடிதம்', transliteration: 'Kaditham', meaning: 'Handwritten letter carrying voice across distance.', tamilMeaning: 'எழுத்து மூலம் அனுப்பும் செய்தி' },
+  { word: 'பொழுது', transliteration: 'Pozhudhu', meaning: 'Fleeting span of day or treasured hour.', tamilMeaning: 'நாளின் ஒரு குறிப்பிட்ட நேரம்' },
+  { word: 'நிலா', transliteration: 'Nilaa', meaning: 'Moonlight spilling silver across courtyards.', tamilMeaning: 'இரவு வானின் குளிர்ந்த ஒளி' },
+  { word: 'விண்மீன்', transliteration: 'Vinmeen', meaning: 'Star shining faintly beyond city haze.', tamilMeaning: 'வானில் மின்னும் நட்சத்திரம்' },
+  { word: 'மேகம்', transliteration: 'Megam', meaning: 'Monsoon cloud gathering slowly above hills.', tamilMeaning: 'மழையைச் சுமக்கும் வானக் கூட்டம்' },
+  { word: 'தாளம்', transliteration: 'Thaalam', meaning: 'Measured rhythmic pulse beneath song or prose.', tamilMeaning: 'இசையின் கால அளவு ஒழுங்கு' },
+  { word: 'அகல்', transliteration: 'Agal', meaning: 'Clay oil lamp shaped simply for warm light.', tamilMeaning: 'மண்ணால் செய்யப்பட்ட சிறு விளக்கு' },
+  { word: 'மொழி', transliteration: 'Mozhi', meaning: 'Language carrying memory across generations.', tamilMeaning: 'உணர்வைப் பகிரும் சொற்களின் அமைப்பு' },
+  { word: 'ஓசை', transliteration: 'Osai', meaning: 'Natural sound, chime, or resonant hush.', tamilMeaning: 'காதுக்கு எட்டும் ஒலி' },
 ];
 
 const FALLBACK_WEBSITES = [
@@ -1385,8 +1439,12 @@ async function composeLiveGistBackedArchive() {
       return out;
     };
 
-    const english = pickFrom(FALLBACK_ENGLISH_WORDS, rng);
-    const tamil = pickFrom(FALLBACK_TAMIL_WORDS, rng);
+    const usedEng = new Set(issues.map((i) => i.words?.english?.word).filter(Boolean));
+    const usedTam = new Set(issues.map((i) => i.words?.tamil?.word).filter(Boolean));
+    const freshEng = FALLBACK_ENGLISH_WORDS.filter((w) => !usedEng.has(w.word));
+    const freshTam = FALLBACK_TAMIL_WORDS.filter((w) => !usedTam.has(w.word));
+    const english = pickFrom(freshEng.length ? freshEng : FALLBACK_ENGLISH_WORDS, rng);
+    const tamil = pickFrom(freshTam.length ? freshTam : FALLBACK_TAMIL_WORDS, rng);
     const kural = pickFrom(kuralsPool, rng);
 
     const freshSites = FALLBACK_WEBSITES.filter((w) => !usedWebsites.has(w.url));

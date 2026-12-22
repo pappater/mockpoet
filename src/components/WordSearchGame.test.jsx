@@ -276,4 +276,58 @@ describe('WordSearchGame end-to-end gameplay', () => {
 
     expect(screen.getByText('1 / 2')).toBeInTheDocument();
   });
+
+  it('switches to Hard 14x14 mode and stores Hard progress locally without sending invalid keys to Firestore', async () => {
+    const { expandWordsForHardMode } = await import('../utils/wordSearchGenerator');
+    const { EXTRA_UNIQUE_ENTRIES } = await import('../data/wordSearchGlossary');
+
+    const baseWords = ['KURAL', 'POETRY'];
+    const expanded = expandWordsForHardMode('2026-12-17', baseWords, EXTRA_UNIQUE_ENTRIES, 12);
+    const hardPuzzle = buildWordSearchPuzzle('2026-12-17', expanded.words, 14, 'hard');
+    const coords = hardPuzzle.placements.KURAL;
+    const start = coords[0];
+    const end = coords[coords.length - 1];
+
+    const user = { uid: 'uid_hard_1', emailVerified: true, email: 'reader@mockpoet.com' };
+
+    render(
+      <WordSearchGame
+        issueDate="2026-12-17"
+        themeTitle="Hard Mode Test"
+        targetWords={baseWords}
+        user={user}
+        progressMap={{}}
+        issueDates={['2026-12-17']}
+      />
+    );
+
+    expect(screen.getAllByRole('gridcell')).toHaveLength(144);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hard' }));
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('gridcell')).toHaveLength(196);
+    });
+
+    const startBtn = screen.getByRole('gridcell', {
+      name: new RegExp(`Row ${start.row + 1} Column ${start.col + 1}:`),
+    });
+    const endBtn = screen.getByRole('gridcell', {
+      name: new RegExp(`Row ${end.row + 1} Column ${end.col + 1}:`),
+    });
+
+    fireEvent.pointerDown(startBtn, { button: 0 });
+    fireEvent.pointerUp(startBtn);
+    fireEvent.pointerDown(endBtn, { button: 0 });
+    fireEvent.pointerUp(endBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Found KURAL')).toBeInTheDocument();
+    });
+
+    const savedHard = JSON.parse(localStorage.getItem('mockpoet_word_search_hard_v1') || '{}');
+    expect(savedHard['2026-12-17']?.foundWords).toContain('KURAL');
+    expect(savedHard['2026-12-17']?.totalWords).toBe(12);
+    expect(firestoreService.saveWordSearchProgressToFirestore).not.toHaveBeenCalled();
+  });
 });

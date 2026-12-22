@@ -44,135 +44,129 @@ SITE_URL = os.environ.get("SITE_URL", "https://pappater.github.io/mockpoet/")
 _CACHE = {}
 
 FALLBACK_ENGLISH_WORDS = [
-    {
-        "word": "PSITHURISM",
-        "ipa": "/ˈsɪθ.jʊə.rɪ.zəm/",
-        "partOfSpeech": "noun",
-        "definition": "The sound of wind rustling through trees and dry leaves.",
-        "example": "We stood in silence as evening psithurism moved across the courtyard.",
-    },
-    {
-        "word": "APRICITY",
-        "ipa": "/əˈprɪs.ɪ.ti/",
-        "partOfSpeech": "noun",
-        "definition": "The warmth of the sun felt on a cold winter day.",
-        "example": "A brief hour of apricity coaxed readers onto the stone steps.",
-    },
-    {
-        "word": "PETRICHOR",
-        "ipa": "/ˈpɛt.rɪ.kɔːr/",
-        "partOfSpeech": "noun",
-        "definition": "The earthy fragrance released when warm rain falls on parched ground.",
-        "example": "By dusk, petrichor rose faster than anyone could shut the windows.",
-    },
-    {
-        "word": "VELLEITY",
-        "ipa": "/vɛˈliː.ɪ.ti/",
-        "partOfSpeech": "noun",
-        "definition": "A wish or inclination strong enough to be felt, yet too faint to spur action.",
-        "example": "His promise to leave the coastal town remained a fond velleity.",
-    },
-    {
-        "word": "PALIMPSEST",
-        "ipa": "/ˈpæl.ɪmp.sɛst/",
-        "partOfSpeech": "noun",
-        "definition": "Something reused or altered that still carries visible traces of its earlier form.",
-        "example": "Every old harbour city reads like a palimpsest of half-erased alphabets.",
-    },
-    {
-        "word": "SEMPITERNAL",
-        "ipa": "/ˌsɛm.pɪˈtɜː.nəl/",
-        "partOfSpeech": "adjective",
-        "definition": "Eternal and unchanging; having neither beginning nor foreseeable end.",
-        "example": "The lighthouse kept its sempiternal measure against the tide.",
-    },
-    {
-        "word": "LIMINAL",
-        "ipa": "/ˈlɪm.ɪ.nəl/",
-        "partOfSpeech": "adjective",
-        "definition": "Relating to a threshold or transitional moment between two states.",
-        "example": "Rain at dawn turns the verandah into a liminal room between night and waking.",
-    },
-    {
-        "word": "SONOROUS",
-        "ipa": "/ˈsɒn.ər.əs/",
-        "partOfSpeech": "adjective",
-        "definition": "Imposingly deep and full in sound; rich in resonance.",
-        "example": "A sonorous bell opened the evening reading across the square.",
-    },
-    {
-        "word": "HALCYON",
-        "ipa": "/ˈhæl.si.ən/",
-        "partOfSpeech": "adjective",
-        "definition": "Idyllically calm, peaceful, and untroubled.",
-        "example": "They remembered those halcyon afternoons beside the old harbor bookstore.",
-    },
-    {
-        "word": "SUSURRUS",
-        "ipa": "/suːˈsʌr.əs/",
-        "partOfSpeech": "noun",
-        "definition": "A soft whispering or rustling sound.",
-        "example": "The susurrus of pages turning filled the reading room.",
-    },
+    {"word": "PSITHURISM", "ipa": "/ˈsɪθ.jʊə.rɪ.zəm/", "partOfSpeech": "noun", "definition": "The sound of wind rustling through trees and dry leaves.", "example": "We stood in silence as evening psithurism moved across the courtyard."},
+    {"word": "APRICITY", "ipa": "/əˈprɪs.ɪ.ti/", "partOfSpeech": "noun", "definition": "The warmth of the sun felt on a cold winter day.", "example": "A brief hour of apricity coaxed readers onto the stone steps."},
+    {"word": "PETRICHOR", "ipa": "/ˈpɛt.rɪ.kɔːr/", "partOfSpeech": "noun", "definition": "The earthy fragrance released when warm rain falls on parched ground.", "example": "By dusk, petrichor rose faster than anyone could shut the windows."},
+    {"word": "VELLEITY", "ipa": "/vɛˈliː.ɪ.ti/", "partOfSpeech": "noun", "definition": "A wish strong enough to be felt, yet too faint to spur action.", "example": "His promise to leave the coastal town remained a fond velleity."},
+    {"word": "PALIMPSEST", "ipa": "/ˈpæl.ɪmp.sɛst/", "partOfSpeech": "noun", "definition": "Something reused or altered that still carries visible traces of its earlier form.", "example": "Every old harbour city reads like a palimpsest of half-erased alphabets."},
+    {"word": "SEMPITERNAL", "ipa": "/ˌsɛm.pɪˈtɜː.nəl/", "partOfSpeech": "adjective", "definition": "Eternal and unchanging; having neither beginning nor foreseeable end.", "example": "The lighthouse kept its sempiternal measure against the tide."},
+    {"word": "LIMINAL", "ipa": "/ˈlɪm.ɪ.nəl/", "partOfSpeech": "adjective", "definition": "Relating to a threshold or transitional moment between two states.", "example": "Rain at dawn turns the verandah into a liminal room between night and waking."},
+    {"word": "SONOROUS", "ipa": "/ˈsɒn.ər.əs/", "partOfSpeech": "adjective", "definition": "Imposingly deep and full in sound; rich in resonance.", "example": "A sonorous bell opened the evening reading across the square."},
+    {"word": "HALCYON", "ipa": "/ˈhæl.si.ən/", "partOfSpeech": "adjective", "definition": "Idyllically calm, peaceful, and untroubled.", "example": "They remembered those halcyon afternoons beside the old harbor bookstore."},
+    {"word": "SUSURRUS", "ipa": "/suːˈsʌr.əs/", "partOfSpeech": "noun", "definition": "A soft whispering or rustling sound.", "example": "The susurrus of pages turning filled the reading room."},
+    {"word": "CREPUSCULAR", "ipa": "/krɪˈpʌs.kjʊ.lər/", "partOfSpeech": "adjective", "definition": "Of, resembling, or active during twilight.", "example": "Crepuscular birds traced low arcs above the wet tile roofs."},
+    {"word": "VERDANT", "ipa": "/ˈvɜː.dənt/", "partOfSpeech": "adjective", "definition": "Lushly green with thriving vegetation.", "example": "Two weeks of monsoon turned the dry ridge verdant."},
+    {"word": "QUOTIDIAN", "ipa": "/kwɒˈtɪd.i.ən/", "partOfSpeech": "adjective", "definition": "Occurring every day; quiet, ordinary, and habitual.", "example": "She found small comedy inside the most quotidian bus rides."},
+    {"word": "LACHRYMOSE", "ipa": "/ˈlæk.rɪ.məʊs/", "partOfSpeech": "adjective", "definition": "Tearful or inclined to awaken gentle sorrow.", "example": "The final violin passage stayed lachrymose without turning melodramatic."},
+    {"word": "EFFLORESCENCE", "ipa": "/ˌɛf.ləˈrɛs.əns/", "partOfSpeech": "noun", "definition": "A sudden flowering or luminous unfolding.", "example": "Spring brought an efflorescence of roadside cassia overnight."},
+    {"word": "TACITURN", "ipa": "/ˈtæs.ɪ.tɜːn/", "partOfSpeech": "adjective", "definition": "Habitually reserved in speech; speaking little by nature.", "example": "The taciturn stationmaster answered only with a lantern nod."},
+    {"word": "SANGUINE", "ipa": "/ˈsæŋ.ɡwɪn/", "partOfSpeech": "adjective", "definition": "Steadily optimistic even during uncertain weather.", "example": "Despite delayed ferries, the fisherman stayed sanguine about the tide."},
+    {"word": "NUMINOUS", "ipa": "/ˈnjuː.mɪ.nəs/", "partOfSpeech": "adjective", "definition": "Charged with quiet wonder or a sense of sacred presence.", "example": "The granite corridor felt numinous just before sunrise."},
+    {"word": "PERIPATETIC", "ipa": "/ˌpɛr.ɪ.pəˈtɛt.ɪk/", "partOfSpeech": "adjective", "definition": "Wandering or travelling steadily from place to place.", "example": "He kept a peripatetic library packed in two canvas satchels."},
+    {"word": "CHIMERICAL", "ipa": "/kaɪˈmɪə.rɪ.kəl/", "partOfSpeech": "adjective", "definition": "Born of vivid imagination; alluring yet unrealizable.", "example": "Building a glass opera house on sand seemed delightfully chimerical."},
+    {"word": "SOLILOQUY", "ipa": "/səˈlɪl.ə.kwi/", "partOfSpeech": "noun", "definition": "A spoken thought delivered aloud to oneself.", "example": "Over steaming tea, he muttered a brief soliloquy about misplaced spectacles."},
+    {"word": "ALACRITY", "ipa": "/əˈlæk.rɪ.ti/", "partOfSpeech": "noun", "definition": "Brisk and cheerful readiness to act.", "example": "The apprentice sorted the brass type with uncommon alacrity."},
+    {"word": "PELLUCID", "ipa": "/pəˈluː.sɪd/", "partOfSpeech": "adjective", "definition": "Translucently clear in water, light, or prose.", "example": "Her pellucid essay explained tides without a single clumsy sentence."},
+    {"word": "INCANDESCENT", "ipa": "/ˌɪn.kænˈdɛs.ənt/", "partOfSpeech": "adjective", "definition": "Glowing vividly with heat, light, or emotion.", "example": "An incandescent strip of horizon lingered after the storm passed."},
+    {"word": "AUBADE", "ipa": "/əʊˈbɑːd/", "partOfSpeech": "noun", "definition": "A morning song or poem greeting the dawn.", "example": "Sparrows sang a ragged aubade along the railway fence."},
+    {"word": "NOCTURNE", "ipa": "/ˈnɒk.tɜːn/", "partOfSpeech": "noun", "definition": "A dreamy artistic piece evocative of night.", "example": "He sketched a charcoal nocturne of fishing boats under low cloud."},
+    {"word": "EPHEMERAL", "ipa": "/ɪˈfɛm.ər.əl/", "partOfSpeech": "adjective", "definition": "Lasting for a brief, fleeting span of time.", "example": "Chalk drawings on the pavement are ephemeral by design."},
+    {"word": "MELLIFLUOUS", "ipa": "/mɛˈlɪf.lu.əs/", "partOfSpeech": "adjective", "definition": "Smoothly sweet and musical to hear.", "example": "A mellifluous flute floated down from the upper balcony."},
+    {"word": "REVERIE", "ipa": "/ˈrɛv.ər.i/", "partOfSpeech": "noun", "definition": "A state of being pleasantly lost in thought.", "example": "The conductor’s whistle snapped him out of a sunlit reverie."},
+    {"word": "SERENDIPITY", "ipa": "/ˌsɛr.ənˈdɪp.ɪ.ti/", "partOfSpeech": "noun", "definition": "The knack of discovering something fortunate by chance.", "example": "Finding a first edition tucked under cookbooks felt like pure serendipity."},
+    {"word": "OBLIQUE", "ipa": "/əˈbliːk/", "partOfSpeech": "adjective", "definition": "Slanting, indirect, or angled away from the straight line.", "example": "Oblique winter light stretched every shadow across the brick wall."},
+    {"word": "UMBRAGE", "ipa": "/ˈʌm.brɪdʒ/", "partOfSpeech": "noun", "definition": "Shadowy shelter, or a flash of quiet resentment.", "example": "The old oak cast broad umbrage over the reading bench."},
+    {"word": "DAPPLE", "ipa": "/ˈdæp.əl/", "partOfSpeech": "verb", "definition": "To mark a surface with shifting spots of light and shade.", "example": "Mango leaves dappled the verandah floor by ten o’clock."},
+    {"word": "WISTFUL", "ipa": "/ˈwɪst.fəl/", "partOfSpeech": "adjective", "definition": "Touched with gentle longing or affectionate regret.", "example": "She cast one wistful look at the departing coastal train."},
+    {"word": "GLIMMER", "ipa": "/ˈɡlɪm.ər/", "partOfSpeech": "verb", "definition": "To shine faintly with a wavering, unsteady light.", "example": "Lanterns began to glimmer along the flooded lane."},
+    {"word": "CADENCE", "ipa": "/ˈkeɪ.dəns/", "partOfSpeech": "noun", "definition": "The rhythmic rise and fall of voice or music.", "example": "The poet read slowly, trusting the cadence of short vowels."},
+    {"word": "PATINA", "ipa": "/ˈpæt.ɪ.nə/", "partOfSpeech": "noun", "definition": "The soft surface sheen acquired by age and careful handling.", "example": "Decades of use gave the brass compass a warm patina."},
+    {"word": "VESPERS", "ipa": "/ˈvɛs.pəz/", "partOfSpeech": "noun", "definition": "Quiet evening prayers, bells, or twilight stillness.", "example": "Harbor traffic thinned noticeably around vespers."},
+    {"word": "FUGACIOUS", "ipa": "/fjʊˈɡeɪ.ʃəs/", "partOfSpeech": "adjective", "definition": "Quick to vanish; elusive and short-lived.", "example": "A fugacious breeze cooled the terrace for barely ten seconds."},
+    {"word": "ARCADIAN", "ipa": "/ɑːˈkeɪ.di.ən/", "partOfSpeech": "adjective", "definition": "Suggesting simple, rustic harmony and ease.", "example": "The hillside village retained an unhurried Arcadian calm."},
+    {"word": "CACHET", "ipa": "/ˈkæʃ.eɪ/", "partOfSpeech": "noun", "definition": "Distinctive prestige or a mark of quiet authenticity.", "example": "The tiny corner press carried effortless literary cachet."},
+    {"word": "DENOUEMENT", "ipa": "/ˌdeɪ.nuːˈmɒ̃/", "partOfSpeech": "noun", "definition": "The calm untangling of threads at a story’s close.", "example": "The play resisted noise, preferring a hushed denouement."},
+    {"word": "ENCLAVE", "ipa": "/ˈɛn.kleɪv/", "partOfSpeech": "noun", "definition": "A sheltered distinct district enclosed within a larger whole.", "example": "The courtyard formed a quiet enclave off the busy bazaar."},
+    {"word": "FLANEUR", "ipa": "/flæˈnɜː/", "partOfSpeech": "noun", "definition": "An observant stroller who wanders cities solely to notice.", "example": "A rainy Sunday suits the patient flaneur better than sunshine."},
+    {"word": "GOSSAMER", "ipa": "/ˈɡɒs.ə.mər/", "partOfSpeech": "adjective", "definition": "Delicately fine, airy, and translucent like cobweb silk.", "example": "Gossamer mist drifted past the banyan aerial roots."},
+    {"word": "HINTERLAND", "ipa": "/ˈhɪn.tə.lænd/", "partOfSpeech": "noun", "definition": "The quiet inland region lying beyond a port or city edge.", "example": "Grain carts rolled in daily from the red-soil hinterland."},
+    {"word": "IRIDESCENT", "ipa": "/ˌɪr.ɪˈdɛs.ənt/", "partOfSpeech": "adjective", "definition": "Showing shifting rainbow colors as the viewing angle changes.", "example": "Oil on the wet street turned briefly iridescent under sodium lamps."},
+    {"word": "JUXTAPOSE", "ipa": "/ˌdʒʌk.stəˈpəʊz/", "partOfSpeech": "verb", "definition": "To place contrasting things side by side for sharper effect.", "example": "The layout juxtaposed bold serif headlines with calm white margin."},
+    {"word": "KEEN", "ipa": "/kiːn/", "partOfSpeech": "adjective", "definition": "Finely sharpened in perception, edge, or wind.", "example": "A keen coastal gust cleared every ribbon of haze."},
+    {"word": "LABYRINTH", "ipa": "/ˈlæb.ər.ɪnθ/", "partOfSpeech": "noun", "definition": "An intricate maze of winding corridors and turns.", "example": "Secondhand stalls formed a fragrant labyrinth of old paper."},
+    {"word": "MONOLITH", "ipa": "/ˈmɒn.ə.lɪθ/", "partOfSpeech": "noun", "definition": "A single massive stone or imposing unified structure.", "example": "The dark granite cliff rose like a weathered monolith."},
+    {"word": "NEBULOUS", "ipa": "/ˈnɛb.jʊ.ləs/", "partOfSpeech": "adjective", "definition": "Hazy, indistinct, and drifting like cloud vapor.", "example": "Early drafts stay usefully nebulous before editing sharpens them."},
+    {"word": "OPALINE", "ipa": "/ˈəʊ.pə.laɪn/", "partOfSpeech": "adjective", "definition": "Milky and softly luminous like polished opal.", "example": "Opaline clouds pooled along the river bend at six."},
+    {"word": "PENUMBRA", "ipa": "/pɪˈnʌm.brə/", "partOfSpeech": "noun", "definition": "The half-lit fringe encircling a darker shadow.", "example": "She sat reading right inside the lamp’s warm penumbra."},
+    {"word": "QUIESCENT", "ipa": "/kwɪˈɛs.ənt/", "partOfSpeech": "adjective", "definition": "Temporarily still, dormant, and quietly at rest.", "example": "By afternoon heat, the entire marketplace grew quiescent."},
+    {"word": "RESONANT", "ipa": "/ˈrɛz.ə.nənt/", "partOfSpeech": "adjective", "definition": "Echoing deeply with lasting sound or emotional weight.", "example": "A single resonant line lingered well after the book shut."},
+    {"word": "SYLVAN", "ipa": "/ˈsɪl.vən/", "partOfSpeech": "adjective", "definition": "Belonging to deep woods and leafy shade.", "example": "The narrow track vanished into a cool sylvan hollow."},
+    {"word": "TERROIR", "ipa": "/tɛˈrwɑːr/", "partOfSpeech": "noun", "definition": "The distinctive character imparted by local soil and climate.", "example": "Every literary journal carries the unmistakable terroir of its city."},
+    {"word": "UNDULATE", "ipa": "/ˈʌn.djʊ.leɪt/", "partOfSpeech": "verb", "definition": "To rise and fall smoothly in wave-like motion.", "example": "Paddy stalks began to undulate beneath the evening squall."},
+    {"word": "VERNACULAR", "ipa": "/vəˈnæk.jʊ.lər/", "partOfSpeech": "noun", "definition": "The everyday spoken idiom native to a place.", "example": "Sharp dialogue draws its pulse directly from street vernacular."},
 ]
 
 FALLBACK_TAMIL_WORDS = [
-    {
-        "word": "அந்தி",
-        "transliteration": "Andhi",
-        "meaning": "Twilight; the amber threshold between afternoon heat and nightfall.",
-        "tamilMeaning": "பகலும் இரவும் சந்திக்கும் மாலைப் பொழுது",
-        "example": "அந்தி சாயும் நேரத்தில் தெரு விளக்குகள் ஒவ்வொன்றாகத் திறந்தன.",
-    },
-    {
-        "word": "மௌனம்",
-        "transliteration": "Mounam",
-        "meaning": "Deliberate silence; stillness that speaks more clearly than speech.",
-        "tamilMeaning": "பேசாமல் இருக்கும் ஆழ்ந்த அமைதி",
-        "example": "கடிதத்தின் வரிகளுக்கு நடுவே ஒரு நீண்ட மௌனம் தங்கியிருந்தது.",
-    },
-    {
-        "word": "நெய்தல்",
-        "transliteration": "Neithal",
-        "meaning": "Coastal Sangam landscape symbolizing longing beside sea and salt marsh.",
-        "tamilMeaning": "கடலும் கடல் சார்ந்த நிலமும் (பிரிவுத் துயரம்)",
-        "example": "அலைகளின் ஓசை நெய்தல் திணையின் ஏக்கத்தை நினைவூட்டியது.",
-    },
-    {
-        "word": "சாரல்",
-        "transliteration": "Saaral",
-        "meaning": "Fine mist-like drizzle drifting sideways on a cool breeze.",
-        "tamilMeaning": "காற்றோடு வீசும் மெல்லிய மழைத் துளிகள்",
-        "example": "மலைப்பாதை முழுவதும் குளிர்ந்த சாரல் கம்பளம் விரித்திருந்தது.",
-    },
-    {
-        "word": "நினைவு",
-        "transliteration": "Ninaivu",
-        "meaning": "Remembrance; the quiet return of a place or voice inside thought.",
-        "tamilMeaning": "கடந்த காலத்தை மனதில் மீட்டெடுக்கும் எண்ணம்",
-        "example": "பழைய புத்தகத்தின் நடுவே இருந்த உலர்ந்த இலை ஒரு நினைவை எழுப்பியது.",
-    },
-    {
-        "word": "தென்றல்",
-        "transliteration": "Thendral",
-        "meaning": "Gentle southern breeze carrying ease after heat.",
-        "tamilMeaning": "தெற்கிலிருந்து வீசும் குளிர்ந்த மெல்லிய காற்று",
-        "example": "மாலைத் தென்றல் திறந்த சாளரங்களின் திரைகளை மெதுவாக அசைத்தது.",
-    },
-    {
-        "word": "ஒளி",
-        "transliteration": "Oli",
-        "meaning": "Light, clarity, or inner radiance.",
-        "tamilMeaning": "இருளை நீக்கும் பிரகாசம்",
-        "example": "அதிகாலை ஒளி கடற்கரை மணலில் மெல்லிய நிழல்களை வரைந்தது.",
-    },
-    {
-        "word": "மருதம்",
-        "transliteration": "Marutham",
-        "meaning": "Fertile riverine farmland in classical Tamil Sangam poetics.",
-        "tamilMeaning": "வயலும் வயல் சார்ந்த வளமான நிலம்",
-        "example": "விடியற்காலையில் மருத நிலம் பசுமையாக மின்னியது.",
-    },
+    {"word": "அந்தி", "transliteration": "Andhi", "meaning": "Twilight; the amber threshold between afternoon heat and nightfall.", "tamilMeaning": "பகலும் இரவும் சந்திக்கும் மாலைப் பொழுது", "example": "அந்தி சாயும் நேரத்தில் தெரு விளக்குகள் ஒவ்வொன்றாகத் திறந்தன."},
+    {"word": "மௌனம்", "transliteration": "Mounam", "meaning": "Deliberate silence; stillness that speaks more clearly than speech.", "tamilMeaning": "பேசாமல் இருக்கும் ஆழ்ந்த அமைதி", "example": "கடிதத்தின் வரிகளுக்கு நடுவே ஒரு நீண்ட மௌனம் தங்கியிருந்தது."},
+    {"word": "நெய்தல்", "transliteration": "Neithal", "meaning": "Coastal Sangam landscape symbolizing longing beside sea and salt marsh.", "tamilMeaning": "கடலும் கடல் சார்ந்த நிலமும் (பிரிவுத் துயரம்)", "example": "அலைகளின் ஓசை நெய்தல் திணையின் ஏக்கத்தை நினைவூட்டியது."},
+    {"word": "சாரல்", "transliteration": "Saaral", "meaning": "Fine mist-like drizzle drifting sideways on a cool breeze.", "tamilMeaning": "காற்றோடு வீசும் மெல்லிய மழைத் துளிகள்", "example": "மலைப்பாதை முழுவதும் குளிர்ந்த சாரல் கம்பளம் விரித்திருந்தது."},
+    {"word": "நினைவு", "transliteration": "Ninaivu", "meaning": "Remembrance; the quiet return of a place or voice inside thought.", "tamilMeaning": "கடந்த காலத்தை மனதில் மீட்டெடுக்கும் எண்ணம்", "example": "பழைய புத்தகத்தின் நடுவே இருந்த உலர்ந்த இலை ஒரு நினைவை எழுப்பியது."},
+    {"word": "தென்றல்", "transliteration": "Thendral", "meaning": "Gentle southern breeze carrying ease after heat.", "tamilMeaning": "தெற்கிலிருந்து வீசும் குளிர்ந்த மெல்லிய காற்று", "example": "மாலைத் தென்றல் திறந்த சாளரங்களின் திரைகளை மெதுவாக அசைத்தது."},
+    {"word": "ஒளி", "transliteration": "Oli", "meaning": "Light, clarity, or inner radiance.", "tamilMeaning": "இருளை நீக்கும் பிரகாசம்", "example": "அதிகாலை ஒளி கடற்கரை மணலில் மெல்லிய நிழல்களை வரைந்தது."},
+    {"word": "மருதம்", "transliteration": "Marutham", "meaning": "Fertile riverine farmland in classical Tamil Sangam poetics.", "tamilMeaning": "வயலும் வயல் சார்ந்த வளமான நிலம்", "example": "விடியற்காலையில் மருத நிலம் பசுமையாக மின்னியது."},
+    {"word": "குறிஞ்சி", "transliteration": "Kurinji", "meaning": "Misty mountainous Sangam terrain tied to union and rare bloom.", "tamilMeaning": "மலையும் மலை சார்ந்த நிலமும்", "example": "பனி மூடிய குறிஞ்சிப் பாதை அமைதியாக நீண்டது."},
+    {"word": "முல்லை", "transliteration": "Mullai", "meaning": "Forest and jasmine pastureland of patient waiting in Sangam verse.", "tamilMeaning": "காடும் காடு சார்ந்த நிலமும்", "example": "மழைத்துளி விழுந்ததும் முல்லைக் கொடிகள் மணத்தன."},
+    {"word": "பாலை", "transliteration": "Paalai", "meaning": "Sun-parched wasteland evoking separation and endurance.", "tamilMeaning": "வறண்ட சுரமும் சுரம் சார்ந்த நிலமும்", "example": "வெப்பமான பாலை வெளியில் நிழல் மரம் ஓர் ஆறுதல்."},
+    {"word": "விடியல்", "transliteration": "Vidiyal", "meaning": "First break of dawn when night releases the sky.", "tamilMeaning": "இரவு முடிந்து பகல் தொடங்கும் அதிகாலை", "example": "விடியல் பொழுதில் தெரு முழுவதும் குளிர்ந்த அமைதி."},
+    {"word": "வைகறை", "transliteration": "Vaigarai", "meaning": "Predawn hour before sunrise, prized for quiet study.", "tamilMeaning": "சூரிய உதயத்திற்கு முந்தைய மெல்லிய பொழுது", "example": "வைகறையில் எழுந்து படிக்கும் பழக்கம் மனதைத் தெளிவுபடுத்தும்."},
+    {"word": "நிழல்", "transliteration": "Nizhal", "meaning": "Cooling shade or quiet shadow cast by trees and memory.", "tamilMeaning": "வெயிலில் இருந்து காக்கும் தணல் நீக்கும் நிழல்", "example": "பழைய ஆலமர நிழலில் வழிப்போக்கர்கள் இளைப்பாறினர்."},
+    {"word": "தளிர்கள்", "transliteration": "Thalirgal", "meaning": "Fresh tender leaves unfurling after rain.", "tamilMeaning": "புதிதாகத் துளிர்க்கும் மென்மையான இலைகள்", "example": "முதல் மழையில் செடிகள் முழுவதும் தளிர்கள் தோன்றின."},
+    {"word": "அலை", "transliteration": "Alai", "meaning": "Sea wave or gentle ripple of sound and emotion.", "tamilMeaning": "கடலில் எழும்பித் தணியும் நீரின் ஓட்டம்", "example": "இரவு முழுவதும் அலைகள் கரையோடு பேசின."},
+    {"word": "மழை", "transliteration": "Mazhai", "meaning": "Monsoon rain bringing relief, earth scent, and song.", "tamilMeaning": "வானத்திலிருந்து பொழியும் நீர்", "example": "திடீர் மழையால் தெருவோரத் தேநீர்க்கடை நிரம்பியது."},
+    {"word": "தூறல்", "transliteration": "Thooral", "meaning": "Soft intermittent drizzle speckling rooftops and leaves.", "tamilMeaning": "மெல்லியதாகத் துளிர்விடும் மழை", "example": "தூறல் நின்றதும் வானில் மெல்லிய வானவில் தெரிந்தது."},
+    {"word": "கவிதை", "transliteration": "Kavithai", "meaning": "Poem; distilled language carried by image and cadence.", "tamilMeaning": "உணர்வும் ஓசையும் இணைந்த சொல்லாக்கம்", "example": "ஒரு சிறு கவிதை முழு மாலையையும் மாற்றவல்லது."},
+    {"word": "எழுத்து", "transliteration": "Ezhuthu", "meaning": "Letter, script, or the quiet craft of writing.", "tamilMeaning": "ஒலியைக் குறிக்கும் வரிவடிவம் மற்றும் எழுத்தாக்கம்", "example": "அவனது எளிய எழுத்தில் ஆழமான உண்மை இருந்தது."},
+    {"word": "ஓடை", "transliteration": "Odai", "meaning": "Slender stream winding gently through hills or groves.", "tamilMeaning": "சிறிய நீரோடை அல்லது அருவியின் வழி", "example": "கற்களைத் தடவிச் செல்லும் ஓடையின் சத்தம் இனிமையாக இருந்தது."},
+    {"word": "பனி", "transliteration": "Pani", "meaning": "Morning dew or drifting hill mist.", "tamilMeaning": "குளிர்காலத்தில் படரும் மெல்லிய ஈரப்பதம்", "example": "புல்நுனிகளில் பனித்துளிகள் முத்துகளைப் போலத் திகழ்ந்தன."},
+    {"word": "கனவு", "transliteration": "Kanavu", "meaning": "Dream; quiet hope sketched behind closed eyelids.", "tamilMeaning": "தூக்கத்திலும் விழிப்பிலும் தோன்றும் கற்பனை", "example": "காலையில் நினைவில் நின்ற கனவு ஒரு கதையானது."},
+    {"word": "ஆறுதல்", "transliteration": "Aarudhal", "meaning": "Gentle consolation that softens sharp grief.", "tamilMeaning": "மனக் கவலையைத் தணிக்கும் அன்பு", "example": "அவள் சொன்ன இரண்டு வார்த்தைகள் பெரிய ஆறுதலாக இருந்தன."},
+    {"word": "நேசம்", "transliteration": "Nesam", "meaning": "Warm affection free of pretense or hurry.", "tamilMeaning": "தூய அன்பும் நட்புறவும்", "example": "பழைய நண்பர்களின் நேசம் காலத்தால் மங்குவதில்லை."},
+    {"word": "இனிமை", "transliteration": "Inimai", "meaning": "Sweetness of speech, melody, or unhurried company.", "tamilMeaning": "மனதுக்கு மகிழ்ச்சி தரும் மென்மை", "example": "அவரது குரலின் இனிமை அறையை நிரப்பியது."},
+    {"word": "அமைதி", "transliteration": "Amaidhi", "meaning": "Unruffled calm settling over a room or conscience.", "tamilMeaning": "சலனமில்லாத நிதானமான நிலை", "example": "நூலகத்தின் அமைதியில் பக்கங்கள் புரளும் ஓசை கேட்டது."},
+    {"word": "வழி", "transliteration": "Vazhi", "meaning": "Path, journey, or quiet way forward.", "tamilMeaning": "பயணிக்கும் பாதை அல்லது முறை", "example": "மழைக்குப் பிறகு காட்டு வழி தெளிவாகத் தெரிந்தது."},
+    {"word": "தனிமை", "transliteration": "Thanimai", "meaning": "Restorative solitude chosen for reflection.", "tamilMeaning": "தனியாக இருந்து சிந்திக்கும் அமைதியான நிலை", "example": "தனிமையில் தான் சில எண்ணங்கள் தெளிவாக வடிவம் பெறுகின்றன."},
+    {"word": "துளி", "transliteration": "Thuli", "meaning": "A single drop of rain, ink, or bright memory.", "tamilMeaning": "மிகச் சிறிய நீர்த்துளி அல்லது பகுதி", "example": "வெள்ளைத் தாளில் விழுந்த மைத்துளி ஒரு பூவானது."},
+    {"word": "மணம்", "transliteration": "Manam", "meaning": "Lingering fragrance of jasmine, rain-soaked earth, or sandal.", "tamilMeaning": "இனிய வாசனை", "example": "ஈர மண்ணின் மணம் அனைவரையும் சாளரத்திற்கு அழைத்தது."},
+    {"word": "சிறகு", "transliteration": "Siragu", "meaning": "Wing; a quiet emblem of flight and imagination.", "tamilMeaning": "பறவைகளின் பறக்கும் இறக்கை", "example": "புத்தகங்கள் மனதுக்குப் புதிய சிறகுகளைத் தருகின்றன."},
+    {"word": "வானம்", "transliteration": "Vaanam", "meaning": "Open sky stretching above roofs and sea.", "tamilMeaning": "நமக்கு மேலே விரிந்த ஆகாயம்", "example": "மாலை வானம் செம்மஞ்சள் நிறத்தில் ஒளிர்ந்தது."},
+    {"word": "பறவை", "transliteration": "Paravai", "meaning": "Bird carrying dawn across courtyard trees.", "tamilMeaning": "வானில் பறக்கும் உயிரினம்", "example": "ஒரு சிறு பறவை சாளர ஓரத்தில் நின்று பாடியது."},
+    {"word": "கடல்", "transliteration": "Kadal", "meaning": "Boundless sea keeping its patient tidal clock.", "tamilMeaning": "விரிந்த உப்பு நீர் நிலை", "example": "கடலின் ஆழம் இரவு வானைப் போல அமைதியானது."},
+    {"word": "நதி", "transliteration": "Nadhi", "meaning": "River stitching distant towns into one basin.", "tamilMeaning": "ஓயாமல் ஓடும் பெரும் நீரோட்டம்", "example": "நதிக்கரைப் படிகள் மாலையில் குளிர்ச்சியாக இருந்தன."},
+    {"word": "வேர்", "transliteration": "Ver", "meaning": "Root anchoring tall trees and family stories.", "tamilMeaning": "மரத்தை மண்ணில் தாங்கும் அடிப்பகுதி", "example": "பழைய மரத்தின் வேர்கள் பாறையைத் தழுவி நின்றன."},
+    {"word": "சுடர்", "transliteration": "Sudar", "meaning": "Steady small flame of an oil lamp.", "tamilMeaning": "விளக்கின் ஒளிவீசும் தீப்பிழம்பு", "example": "காற்றிலும் சுடர் அசையாமல் எரிந்தது."},
+    {"word": "காலம்", "transliteration": "Kaalam", "meaning": "Time, season, and the slow measure of craft.", "tamilMeaning": "நிகழ்வுகளின் தொடர்ச்சியான ஓட்டம்", "example": "காலம் எல்லாக் கேள்விகளுக்கும் மெதுவாகப் பதில் தரும்."},
+    {"word": "அறிவு", "transliteration": "Arivu", "meaning": "Discernment, quiet learning, and tested insight.", "tamilMeaning": "உண்மையை உணரும் நுண்ணிய உணர்வு", "example": "பயணமும் வாசிப்பும் அறிவை விரிவாக்குகின்றன."},
+    {"word": "உவமை", "transliteration": "Uvamai", "meaning": "Simile or poetic mirror joining two images.", "tamilMeaning": "ஒன்றை மற்றொன்றோடு ஒப்பிடும் இலக்கிய அணி", "example": "சங்கப் பாடல்களின் உவமைகள் இன்றும் புத்துணர்ச்சி தருகின்றன."},
+    {"word": "ஓசை", "transliteration": "Osai", "meaning": "Natural sound, chime, or resonant hush.", "tamilMeaning": "காதுக்கு எட்டும் ஒலி", "example": "தூரத்தில் கேட்ட கோவில் மணி ஓசை மனதை அமைதிப்படுத்தியது."},
+    {"word": "சுவடு", "transliteration": "Suvadu", "meaning": "Footprint or lingering trace left behind.", "tamilMeaning": "கடந்து சென்றதின் அடையாளம்", "example": "மணலில் பதிந்த சுவடுகளை அலைகள் அழித்தன."},
+    {"word": "முடிச்சு", "transliteration": "Mudichu", "meaning": "Small knot or turning crux inside a plot.", "tamilMeaning": "இணைப்பு அல்லது சிக்கலான தருணம்", "example": "கதையின் நுட்பமான முடிச்சு இறுதியில் அழகாக அவிழ்ந்தது."},
+    {"word": "கதவு", "transliteration": "Kadhavu", "meaning": "Wooden door opening between street and shelter.", "tamilMeaning": "வீட்டின் நுழைவாயில் தடுப்பு", "example": "பழைய மரக் கதவு திறந்ததும் ஏலக்காய் மணம் வந்தது."},
+    {"word": "சாளரம்", "transliteration": "Saalaram", "meaning": "Window framing shifting clouds and neighborhood sounds.", "tamilMeaning": "காற்றும் வெளிச்சமும் புகும் ஜன்னல்", "example": "சாளர வழியே மழைச் சாரல் உள்ளே எட்டிப் பார்த்தது."},
+    {"word": "திண்ணை", "transliteration": "Thinnai", "meaning": "Traditional shaded porch bench welcoming passersby.", "tamilMeaning": "வீட்டின் முகப்பில் இருக்கும் அமரும் மேடை", "example": "மாலையில் திண்ணையில் அமர்ந்து பழைய கதைகள் பேசினர்."},
+    {"word": "கடிதம்", "transliteration": "Kaditham", "meaning": "Handwritten letter carrying voice across distance.", "tamilMeaning": "எழுத்து மூலம் அனுப்பும் செய்தி", "example": "நண்பரின் நீண்ட கடிதம் மகிழ்ச்சியான ஆச்சரியமாக இருந்தது."},
+    {"word": "பொழுது", "transliteration": "Pozhudhu", "meaning": "Fleeting span of day or treasured hour.", "tamilMeaning": "நாளின் ஒரு குறிப்பிட்ட நேரம்", "example": "அந்தச் சாயங்காலப் பொழுது நீண்ட நாட்கள் நினைவில் இருந்தது."},
+    {"word": "விளக்கு", "transliteration": "Vilakku", "meaning": "Lamp warming an evening room with steady glow.", "tamilMeaning": "இருளைப் போக்கும் ஒளி கருவி", "example": "மாலை நேரத்தில் வாசல் விளக்கு ஏற்றப்பட்டது."},
+    {"word": "நிலா", "transliteration": "Nilaa", "meaning": "Moonlight spilling silver across courtyards.", "tamilMeaning": "இரவு வானின் குளிர்ந்த ஒளி", "example": "முழு நிலா ஒளியில் மொட்டை மாடி அமைதியாக மின்னியது."},
+    {"word": "விண்மீன்", "transliteration": "Vinmeen", "meaning": "Star shining faintly beyond city haze.", "tamilMeaning": "வானில் மின்னும் நட்சத்திரம்", "example": "மழைக்குப் பிறகு விண்மீன்கள் தெளிவாகத் தெரிந்தன."},
+    {"word": "மேகம்", "transliteration": "Megam", "meaning": "Monsoon cloud gathering slowly above hills.", "tamilMeaning": "மழையைச் சுமக்கும் வானக் கூட்டம்", "example": "கருமேகங்கள் சூழ்ந்ததும் காற்று குளிர்ந்தது."},
+    {"word": "மண்", "transliteration": "Mann", "meaning": "Living earth holding scent, seed, and memory.", "tamilMeaning": "உயிர்களைத் தாங்கும் பூமியின் மேற்பரப்பு", "example": "முதல் துளி பட்டதும் மண் வாசனை எங்கும் பரவியது."},
+    {"word": "புயல்", "transliteration": "Puyal", "meaning": "Coastal storm testing harbors and patience.", "tamilMeaning": "வேகமான காற்றும் மழையும் கொண்ட புயல்", "example": "புயல் கரையைக் கடந்ததும் காலை வானம் தெளிந்தது."},
+    {"word": "இசை", "transliteration": "Isai", "meaning": "Music weaving stillness and movement together.", "tamilMeaning": "இனிய ஓசைகளின் ஒழுங்கமைப்பு", "example": "புல்லாங்குழல் இசை மாலையை ஆழமாக்கியது."},
+    {"word": "தாளம்", "transliteration": "Thaalam", "meaning": "Measured rhythmic pulse beneath song or prose.", "tamilMeaning": "இசையின் கால அளவு ஒழுங்கு", "example": "மழைத்துளிகளின் தாளம் ஜன்னலில் கேட்டது."},
+    {"word": "செடி", "transliteration": "Sedi", "meaning": "Small green plant growing quietly beside stone.", "tamilMeaning": "மண்ணில் வளரும் சிறு தாவரம்", "example": "சுவர் ஓரத்துச் செடி மீண்டும் பூக்கத் தொடங்கியது."},
+    {"word": "அகல்", "transliteration": "Agal", "meaning": "Clay oil lamp shaped simply for warm light.", "tamilMeaning": "மண்ணால் செய்யப்பட்ட சிறு விளக்கு", "example": "வாசலில் வரிசையாக அகல் விளக்குகள் ஒளிர்ந்தன."},
+    {"word": "மொழி", "transliteration": "Mozhi", "meaning": "Language carrying memory across generations.", "tamilMeaning": "உணர்வைப் பகிரும் சொற்களின் அமைப்பு", "example": "தாய்மொழியின் அழகு அன்றாடப் பழமொழிகளில் வாழ்கிறது."},
 ]
 
 FALLBACK_WEBSITES = [
@@ -527,58 +521,87 @@ def generate_words_of_the_day(rng, recent_words=None, use_gemini=True):
     api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
 
     if use_gemini and api_key:
-        avoid_hint = ", ".join(sorted(list(used))[:25]) or "none"
-        prompt = (
-            "Generate today's paired Word of the Day for an editorial literary newsletter (MOCKPOET).\n"
-            "Return STRICT valid JSON only (no markdown fences, no commentary) matching this exact schema:\n"
-            "{\n"
-            '  "english": {\n'
-            '    "word": "UPPERCASE RARE OR EVOCATIVE ENGLISH WORD",\n'
-            '    "ipa": "/IPA pronunciation/",\n'
-            '    "partOfSpeech": "noun | verb | adjective",\n'
-            '    "definition": "Concise 1-sentence literary definition (max 18 words).",\n'
-            '    "example": "One short evocative sentence using the word."\n'
-            "  },\n"
-            '  "tamil": {\n'
-            '    "word": "தமிழ் சொல் (single authentic literary/poetic Tamil word)",\n'
-            '    "transliteration": "Latin transliteration",\n'
-            '    "meaning": "Concise English definition (max 14 words).",\n'
-            '    "tamilMeaning": "குறுகிய தமிழ் விளக்கம்",\n'
-            '    "example": "ஒரு சிறிய தமிழ் வாக்கியம்."\n'
-            "  }\n"
-            "}\n"
-            f"Avoid repeating these recent words: {avoid_hint}."
-        )
-        try:
-            from gist_sync_helper import generate_text_with_gemini
+        avoid_list = sorted(list(used))
+        avoid_hint = ", ".join(avoid_list[:120]) or "none"
+        target_letter = rng.choice("ABCDEFGHIJKLMNOPQRSTUVWY")
+        for attempt in range(2):
+            retry_note = (
+                " IMPORTANT: Your previous suggestion repeated an already-used word. Pick completely different words."
+                if attempt > 0
+                else ""
+            )
+            prompt = (
+                "Generate today's paired Word of the Day for an editorial literary newsletter (MOCKPOET).\n"
+                "Choose genuinely fresh, uncommon vocabulary — avoid cliché newsletter favorites like "
+                "petrichor, palimpsest, liminal, apricity, vellichor, or halcyon.\n"
+                f"To encourage variety, consider an English word starting near '{target_letter}' (optional if another fresh letter fits better).{retry_note}\n"
+                "Return STRICT valid JSON only (no markdown fences, no commentary) matching this exact schema:\n"
+                "{\n"
+                '  "english": {\n'
+                '    "word": "UPPERCASE RARE OR EVOCATIVE ENGLISH WORD",\n'
+                '    "ipa": "/IPA pronunciation/",\n'
+                '    "partOfSpeech": "noun | verb | adjective",\n'
+                '    "definition": "Concise 1-sentence literary definition (max 18 words).",\n'
+                '    "example": "One short evocative sentence using the word."\n'
+                "  },\n"
+                '  "tamil": {\n'
+                '    "word": "தமிழ் சொல் (single authentic literary/poetic Tamil word)",\n'
+                '    "transliteration": "Latin transliteration",\n'
+                '    "meaning": "Concise English definition (max 14 words).",\n'
+                '    "tamilMeaning": "குறுகிய தமிழ் விளக்கம்",\n'
+                '    "example": "ஒரு சிறிய தமிழ் வாக்கியம்."\n'
+                "  }\n"
+                "}\n"
+                f"STRICTLY DO NOT repeat any of these previously used words: {avoid_hint}."
+            )
+            try:
+                from gist_sync_helper import generate_text_with_gemini
 
-            raw = generate_text_with_gemini(api_key, prompt, preferred_model=GEMINI_MODEL)
-            parsed = _extract_json_block(raw)
-            eng = parsed.get("english") or {}
-            tam = parsed.get("tamil") or {}
-            if eng.get("word") and eng.get("definition") and tam.get("word") and tam.get("meaning"):
-                return {
-                    "english": {
-                        "word": str(eng["word"]).strip().upper(),
-                        "ipa": str(eng.get("ipa", "")).strip(),
-                        "partOfSpeech": str(eng.get("partOfSpeech", "")).strip(),
-                        "definition": str(eng["definition"]).strip(),
-                        "example": str(eng.get("example", "")).strip(),
-                    },
-                    "tamil": {
-                        "word": str(tam["word"]).strip(),
-                        "transliteration": str(tam.get("transliteration", "")).strip(),
-                        "meaning": str(tam["meaning"]).strip(),
-                        "tamilMeaning": str(tam.get("tamilMeaning", "")).strip(),
-                        "example": str(tam.get("example", "")).strip(),
-                    },
-                    "generatedByGemini": True,
-                }
-        except Exception as exc:
-            print(f"WARNING: Gemini word-of-the-day generation failed ({exc}); using curated bank.")
+                raw = generate_text_with_gemini(api_key, prompt, preferred_model=GEMINI_MODEL)
+                parsed = _extract_json_block(raw)
+                eng = parsed.get("english") or {}
+                tam = parsed.get("tamil") or {}
+                eng_w = str(eng.get("word") or "").strip().upper()
+                tam_w = str(tam.get("word") or "").strip()
+                tam_tr = str(tam.get("transliteration") or "").strip()
+                if eng_w and eng.get("definition") and tam_w and tam.get("meaning"):
+                    eng_dup = eng_w.lower() in used
+                    tam_dup = tam_w.lower() in used or (tam_tr and tam_tr.lower() in used)
+                    if (eng_dup or tam_dup) and attempt == 0:
+                        print(f"INFO: Gemini returned repeated word ({eng_w} / {tam_w}); retrying once.")
+                        target_letter = rng.choice("BCDEFGHJKLMNOQRSTVW")
+                        continue
+                    if eng_dup or tam_dup:
+                        print(f"INFO: Gemini repeated word ({eng_w} / {tam_w}); filling unused fallback.")
+                        break
+                    return {
+                        "english": {
+                            "word": eng_w,
+                            "ipa": str(eng.get("ipa", "")).strip(),
+                            "partOfSpeech": str(eng.get("partOfSpeech", "")).strip(),
+                            "definition": str(eng["definition"]).strip(),
+                            "example": str(eng.get("example", "")).strip(),
+                        },
+                        "tamil": {
+                            "word": tam_w,
+                            "transliteration": tam_tr,
+                            "meaning": str(tam["meaning"]).strip(),
+                            "tamilMeaning": str(tam.get("tamilMeaning", "")).strip(),
+                            "example": str(tam.get("example", "")).strip(),
+                        },
+                        "generatedByGemini": True,
+                    }
+            except Exception as exc:
+                print(f"WARNING: Gemini word-of-the-day generation failed ({exc}); using curated bank.")
+                break
 
-    eng_fresh = [w for w in FALLBACK_ENGLISH_WORDS if w["word"].lower() not in used]
-    tam_fresh = [w for w in FALLBACK_TAMIL_WORDS if w["word"].lower() not in used]
+    eng_fresh = [w for w in FALLBACK_ENGLISH_WORDS if w["word"].strip().lower() not in used]
+    tam_fresh = [
+        w
+        for w in FALLBACK_TAMIL_WORDS
+        if w["word"].strip().lower() not in used
+        and w.get("transliteration", "").strip().lower() not in used
+    ]
     return {
         "english": dict(rng.choice(eng_fresh or FALLBACK_ENGLISH_WORDS)),
         "tamil": dict(rng.choice(tam_fresh or FALLBACK_TAMIL_WORDS)),
@@ -2294,7 +2317,11 @@ def _can_place_ws_word(grid, word, row, col, dr, dc):
     return True
 
 
-def build_word_search_puzzle(date_str, raw_words, grid_size=12):
+def build_word_search_puzzle(date_str, raw_words, grid_size=12, difficulty="standard"):
+    is_hard = str(difficulty or "").lower() == "hard"
+    max_words = 12 if is_hard else 10
+    min_diag_ratio = 0.58 if is_hard else 0.40
+
     seen = set()
     words = []
     for item in raw_words or []:
@@ -2302,26 +2329,72 @@ def build_word_search_puzzle(date_str, raw_words, grid_size=12):
         if 3 <= len(clean) <= grid_size and clean not in seen:
             seen.add(clean)
             words.append(clean)
-        if len(words) >= 10:
+        if len(words) >= max_words:
             break
 
-    rng_fn = _make_ws_rng(f"mockpoet-ws-{date_str}-{','.join(words)}")
+    seed_suffix = f"-hard-{grid_size}" if is_hard else ""
+    rng_fn = _make_ws_rng(f"mockpoet-ws-{date_str}{seed_suffix}-{','.join(words)}")
     grid = [["" for _ in range(grid_size)] for _ in range(grid_size)]
     placed_words = set()
-    weighted_dirs = [(0, 1), (1, 0), (1, 1), (0, 1), (1, 0), *WORD_SEARCH_DIRECTIONS]
 
-    for word in sorted(words, key=len, reverse=True):
+    diag_dirs = [(1, 1), (-1, 1), (1, -1), (-1, -1)]
+    weighted_dirs = (
+        [*diag_dirs, (-1, -1), (1, -1), (0, -1), (-1, 0), (0, 1), (1, 0)]
+        if is_hard
+        else [*diag_dirs, (1, 1), (-1, 1), (0, 1), (1, 0), (0, -1), (-1, 0)]
+    )
+
+    sorted_words = sorted(words, key=len, reverse=True)
+    target_diags = max(1 if len(sorted_words) >= 2 else 0, int(-(-len(sorted_words) * min_diag_ratio // 1)))
+    diag_placed = 0
+
+    for idx_w, word in enumerate(sorted_words):
         placed = False
-        for _ in range(220):
-            dr, dc = weighted_dirs[int(rng_fn() * len(weighted_dirs))]
-            row = int(rng_fn() * grid_size)
-            col = int(rng_fn() * grid_size)
-            if _can_place_ws_word(grid, word, row, col, dr, dc):
-                for idx, ch in enumerate(word):
-                    grid[row + dr * idx][col + dc * idx] = ch
-                placed_words.add(word)
-                placed = True
-                break
+        remaining = len(sorted_words) - idx_w
+        must_diag = diag_placed < target_diags and (remaining <= (target_diags - diag_placed) or idx_w % 2 == 0)
+
+        if must_diag:
+            for _ in range(280):
+                dr, dc = diag_dirs[int(rng_fn() * len(diag_dirs))]
+                row = int(rng_fn() * grid_size)
+                col = int(rng_fn() * grid_size)
+                if _can_place_ws_word(grid, word, row, col, dr, dc):
+                    for idx, ch in enumerate(word):
+                        grid[row + dr * idx][col + dc * idx] = ch
+                    placed_words.add(word)
+                    diag_placed += 1
+                    placed = True
+                    break
+            if not placed:
+                for r in range(grid_size):
+                    if placed:
+                        break
+                    for c in range(grid_size):
+                        if placed:
+                            break
+                        for dr, dc in diag_dirs:
+                            if _can_place_ws_word(grid, word, r, c, dr, dc):
+                                for idx, ch in enumerate(word):
+                                    grid[r + dr * idx][c + dc * idx] = ch
+                                placed_words.add(word)
+                                diag_placed += 1
+                                placed = True
+                                break
+
+        if not placed:
+            for _ in range(240):
+                dr, dc = weighted_dirs[int(rng_fn() * len(weighted_dirs))]
+                row = int(rng_fn() * grid_size)
+                col = int(rng_fn() * grid_size)
+                if _can_place_ws_word(grid, word, row, col, dr, dc):
+                    for idx, ch in enumerate(word):
+                        grid[row + dr * idx][col + dc * idx] = ch
+                    placed_words.add(word)
+                    if dr != 0 and dc != 0:
+                        diag_placed += 1
+                    placed = True
+                    break
+
         if not placed:
             for r in range(grid_size):
                 if placed:
@@ -2334,16 +2407,24 @@ def build_word_search_puzzle(date_str, raw_words, grid_size=12):
                             for idx, ch in enumerate(word):
                                 grid[r + dr * idx][c + dc * idx] = ch
                             placed_words.add(word)
+                            if dr != 0 and dc != 0:
+                                diag_placed += 1
                             placed = True
                             break
 
+    filler_pool = (
+        WORD_SEARCH_LETTER_POOL + "".join(words) * 2
+        if is_hard and words
+        else WORD_SEARCH_LETTER_POOL
+    )
     for r in range(grid_size):
         for c in range(grid_size):
             if grid[r][c] == "":
-                grid[r][c] = WORD_SEARCH_LETTER_POOL[int(rng_fn() * len(WORD_SEARCH_LETTER_POOL))]
+                grid[r][c] = filler_pool[int(rng_fn() * len(filler_pool))]
 
     return {
         "size": grid_size,
+        "difficulty": "hard" if is_hard else "standard",
         "grid": grid,
         "words": [w for w in words if w in placed_words],
     }

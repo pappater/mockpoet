@@ -1,15 +1,51 @@
-const DIRECTIONS = [
+const STRAIGHT_DIRECTIONS = [
   [0, 1],   // right
   [1, 0],   // down
-  [1, 1],   // down-right
-  [-1, 1],  // up-right
   [0, -1],  // left
   [-1, 0],  // up
+];
+
+const DIAGONAL_DIRECTIONS = [
+  [1, 1],   // down-right
+  [-1, 1],  // up-right
   [1, -1],  // down-left
   [-1, -1], // up-left
 ];
 
+const DIRECTIONS = [...DIAGONAL_DIRECTIONS, ...STRAIGHT_DIRECTIONS];
+
+// Reverse & diagonal-heavy directions for Hard mode
+const HARD_REVERSE_AND_DIAG = [
+  [1, 1],
+  [-1, 1],
+  [1, -1],
+  [-1, -1],
+  [-1, -1],
+  [1, -1],
+  [0, -1],
+  [-1, 0],
+];
+
 const LETTER_POOL = 'EEEEEEEEEEEEAAAAAAAARRRRRRTTTTTTIIIIIIOOOOOONNNNNNSSSSSSLLLLCCCUUDDMPGHBYFVWKZXJQ';
+
+export const WORD_SEARCH_DIFFICULTIES = {
+  standard: {
+    key: 'standard',
+    label: 'Standard',
+    gridSize: 12,
+    maxWords: 10,
+    minDiagonalRatio: 0.4,
+    description: '12×12 · Includes diagonal words',
+  },
+  hard: {
+    key: 'hard',
+    label: 'Hard',
+    gridSize: 14,
+    maxWords: 12,
+    minDiagonalRatio: 0.58,
+    description: '14×14 · Heavy diagonals, reverse & decoys',
+  },
+};
 
 function createRng(seedStr) {
   let h = 2166136261 >>> 0;
@@ -25,7 +61,7 @@ function createRng(seedStr) {
   };
 }
 
-function sanitizeWords(rawWords, maxLen) {
+function sanitizeWords(rawWords, maxLen, maxCount = 10) {
   const seen = new Set();
   const out = [];
   for (const item of rawWords || []) {
@@ -36,7 +72,7 @@ function sanitizeWords(rawWords, maxLen) {
       seen.add(clean);
       out.push(clean);
     }
-    if (out.length >= 10) break;
+    if (out.length >= maxCount) break;
   }
   return out;
 }
@@ -64,69 +100,129 @@ function placeWord(grid, word, row, col, dr, dc) {
   return coords;
 }
 
+function tryPlaceWithDirections(grid, word, dirPool, rng, attempts = 240) {
+  const gridSize = grid.length;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const [dr, dc] = dirPool[Math.floor(rng() * dirPool.length)];
+    const row = Math.floor(rng() * gridSize);
+    const col = Math.floor(rng() * gridSize);
+    if (canPlaceWord(grid, word, row, col, dr, dc)) {
+      return placeWord(grid, word, row, col, dr, dc);
+    }
+  }
+  return null;
+}
+
 /**
- * Generates a deterministic 12x12 Word Search puzzle for a given date & word list.
+ * Generates a deterministic Word Search puzzle for a given date, word list, grid size, and difficulty.
+ * Ensures a generous mix of diagonal (and reverse on Hard) placements instead of only horizontal/vertical.
  */
-export function buildWordSearchPuzzle(dateStr, rawWords, gridSize = 12) {
-  const words = sanitizeWords(rawWords, gridSize);
-  const rng = createRng(`mockpoet-ws-${dateStr}-${words.join(',')}`);
-  const grid = Array.from({ length: gridSize }, () => Array(gridSize).fill(''));
+export function buildWordSearchPuzzle(dateStr, rawWords, gridSize = 12, difficulty = 'standard') {
+  const isHard = difficulty === 'hard';
+  const cfg = isHard ? WORD_SEARCH_DIFFICULTIES.hard : WORD_SEARCH_DIFFICULTIES.standard;
+  const resolvedSize = Math.max(8, Number(gridSize) || cfg.gridSize);
+  const words = sanitizeWords(rawWords, resolvedSize, cfg.maxWords);
+  const seedSuffix = isHard ? `-hard-${resolvedSize}` : '';
+  const rng = createRng(`mockpoet-ws-${dateStr}${seedSuffix}-${words.join(',')}`);
+  const grid = Array.from({ length: resolvedSize }, () => Array(resolvedSize).fill(''));
   const placements = {};
 
   // Place longest words first for maximum success
   const sorted = [...words].sort((a, b) => b.length - a.length);
+  const targetDiagonals = Math.max(
+    sorted.length >= 2 ? 1 : 0,
+    Math.ceil(sorted.length * cfg.minDiagonalRatio)
+  );
 
-  for (const word of sorted) {
-    let placed = false;
-    // Prefer readable forward directions first, then reverse/diagonal
-    const weightedDirs = [
-      [0, 1],
-      [1, 0],
-      [1, 1],
-      [0, 1],
-      [1, 0],
-      ...DIRECTIONS,
-    ];
+  // Choose balanced mix of directions; guarantee diagonal quota up front
+  let diagonalPlaced = 0;
+  const balancedPool = isHard
+    ? [...HARD_REVERSE_AND_DIAG, ...DIAGONAL_DIRECTIONS, [0, 1], [1, 0]]
+    : [
+        ...DIAGONAL_DIRECTIONS,
+        [1, 1],
+        [-1, 1],
+        [0, 1],
+        [1, 0],
+        [0, -1],
+        [-1, 0],
+      ];
 
-    for (let attempt = 0; attempt < 220; attempt += 1) {
-      const [dr, dc] = weightedDirs[Math.floor(rng() * weightedDirs.length)];
-      const row = Math.floor(rng() * gridSize);
-      const col = Math.floor(rng() * gridSize);
-      if (canPlaceWord(grid, word, row, col, dr, dc)) {
-        placements[word] = placeWord(grid, word, row, col, dr, dc);
-        placed = true;
-        break;
+  for (let wIdx = 0; wIdx < sorted.length; wIdx += 1) {
+    const word = sorted[wIdx];
+    const remainingWords = sorted.length - wIdx;
+    const mustTryDiagonal = diagonalPlaced < targetDiagonals && (
+      isHard
+        ? remainingWords <= (targetDiagonals - diagonalPlaced) + 1 || wIdx % 2 === 0
+        : remainingWords <= (targetDiagonals - diagonalPlaced) || wIdx % 2 === 0
+    );
+
+    let coords = null;
+    if (mustTryDiagonal) {
+      coords = tryPlaceWithDirections(grid, word, DIAGONAL_DIRECTIONS, rng, 280);
+      if (!coords) {
+        // Exhaustive diagonal scan before falling back to straight axes
+        diagScan: for (let r = 0; r < resolvedSize; r += 1) {
+          for (let c = 0; c < resolvedSize; c += 1) {
+            for (const [dr, dc] of DIAGONAL_DIRECTIONS) {
+              if (canPlaceWord(grid, word, r, c, dr, dc)) {
+                coords = placeWord(grid, word, r, c, dr, dc);
+                break diagScan;
+              }
+            }
+          }
+        }
+      }
+      if (coords) diagonalPlaced += 1;
+    }
+
+    if (!coords) {
+      coords = tryPlaceWithDirections(grid, word, balancedPool, rng, 240);
+      if (coords) {
+        const dr = coords[1].row - coords[0].row;
+        const dc = coords[1].col - coords[0].col;
+        if (dr !== 0 && dc !== 0) diagonalPlaced += 1;
       }
     }
 
     // Deterministic exhaustive fallback scan if random probes missed
-    if (!placed) {
-      outer: for (let r = 0; r < gridSize; r += 1) {
-        for (let c = 0; c < gridSize; c += 1) {
+    if (!coords) {
+      outer: for (let r = 0; r < resolvedSize; r += 1) {
+        for (let c = 0; c < resolvedSize; c += 1) {
           for (const [dr, dc] of DIRECTIONS) {
             if (canPlaceWord(grid, word, r, c, dr, dc)) {
-              placements[word] = placeWord(grid, word, r, c, dr, dc);
-              placed = true;
+              coords = placeWord(grid, word, r, c, dr, dc);
+              if (dr !== 0 && dc !== 0) diagonalPlaced += 1;
               break outer;
             }
           }
         }
       }
     }
+
+    if (coords) {
+      placements[word] = coords;
+    }
   }
 
-  // Fill remaining cells with balanced uppercase letters
-  for (let r = 0; r < gridSize; r += 1) {
-    for (let c = 0; c < gridSize; c += 1) {
+  // On Hard mode, bias filler letters toward letters appearing inside target words for convincing decoys
+  const targetLetters = words.join('');
+  const fillerPool = isHard && targetLetters.length > 0
+    ? `${LETTER_POOL}${targetLetters}${targetLetters}`
+    : LETTER_POOL;
+
+  for (let r = 0; r < resolvedSize; r += 1) {
+    for (let c = 0; c < resolvedSize; c += 1) {
       if (grid[r][c] === '') {
-        grid[r][c] = LETTER_POOL[Math.floor(rng() * LETTER_POOL.length)];
+        grid[r][c] = fillerPool[Math.floor(rng() * fillerPool.length)];
       }
     }
   }
 
   const placedWords = words.filter((w) => Array.isArray(placements[w]));
   return {
-    size: gridSize,
+    size: resolvedSize,
+    difficulty: isHard ? 'hard' : 'standard',
     grid,
     words: placedWords,
     placements,
@@ -199,14 +295,55 @@ export function describePlacementDirection(coords) {
   if (!Array.isArray(coords) || coords.length < 2) return 'Horizontal';
   const dr = coords[1].row - coords[0].row;
   const dc = coords[1].col - coords[0].col;
-  if (dr === 0) return 'Horizontal';
-  if (dc === 0) return 'Vertical';
-  return 'Diagonal';
+  if (dr === 0) return dc > 0 ? 'Horizontal →' : 'Horizontal ←';
+  if (dc === 0) return dr > 0 ? 'Vertical ↓' : 'Vertical ↑';
+  if (dr > 0 && dc > 0) return 'Diagonal ↘';
+  if (dr < 0 && dc > 0) return 'Diagonal ↗';
+  if (dr > 0 && dc < 0) return 'Diagonal ↙';
+  return 'Diagonal ↖';
+}
+
+export function expandWordsForHardMode(dateStr, baseWords, candidateEntries = [], targetCount = 12) {
+  const seen = new Set();
+  const out = [];
+  const extraMeanings = {};
+
+  for (const w of baseWords || []) {
+    const clean = String(w || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+    if (clean.length >= 3 && clean.length <= 13 && !seen.has(clean)) {
+      seen.add(clean);
+      out.push(clean);
+    }
+  }
+
+  if (out.length < targetCount && Array.isArray(candidateEntries) && candidateEntries.length > 0) {
+    const rng = createRng(`mockpoet-ws-hard-extra-${dateStr}`);
+    const pool = [...candidateEntries];
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    for (const item of pool) {
+      const raw = typeof item === 'string' ? item : item?.word;
+      const clean = String(raw || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+      if (clean.length >= 5 && clean.length <= 13 && !seen.has(clean)) {
+        seen.add(clean);
+        out.push(clean);
+        if (typeof item === 'object' && item?.meaning) {
+          extraMeanings[clean] = item.meaning;
+        }
+      }
+      if (out.length >= targetCount) break;
+    }
+  }
+
+  return { words: out, extraMeanings };
 }
 
 export function computeWordSearchStreak(progressMap, issueDates = []) {
   let solvedCount = 0;
-  for (const val of Object.values(progressMap || {})) {
+  for (const [key, val] of Object.entries(progressMap || {})) {
+    if (key.includes('__')) continue;
     if (val?.completed) solvedCount += 1;
   }
 

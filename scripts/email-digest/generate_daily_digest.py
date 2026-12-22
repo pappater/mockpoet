@@ -124,6 +124,17 @@ def _collect_recent_used(existing_issues):
     used_quotes = set()
     used_places = set()
 
+    for iss in sorted_all:
+        words = iss.get("words") or {}
+        eng_w = (words.get("english") or {}).get("word")
+        if eng_w:
+            used_words.add(str(eng_w).strip().upper())
+        tam_obj = words.get("tamil") or {}
+        if tam_obj.get("word"):
+            used_words.add(str(tam_obj["word"]).strip())
+        if tam_obj.get("transliteration"):
+            used_words.add(str(tam_obj["transliteration"]).strip().lower())
+
     for iss in recent:
         for img in iss.get("heroImages") or []:
             if img.get("imageUrl"):
@@ -139,12 +150,6 @@ def _collect_recent_used(existing_issues):
         kural_num = (iss.get("kural") or {}).get("number")
         if kural_num is not None:
             used_kurals.add(kural_num)
-
-        words = iss.get("words") or {}
-        if (words.get("english") or {}).get("word"):
-            used_words.add(words["english"]["word"])
-        if (words.get("tamil") or {}).get("word"):
-            used_words.add(words["tamil"]["word"])
 
     for iss in recent_sites:
         site_url = (iss.get("websiteOfTheDay") or {}).get("url")

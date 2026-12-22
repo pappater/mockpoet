@@ -121,6 +121,148 @@ class DigestScheduleAndDedupTests(unittest.TestCase):
                 send_daily_digest.main(["--force-resend"])
                 self.assertEqual(smtp_instance.sendmail.call_count, 1)
 
+    def test_email_template_stacks_words_above_articles_and_stays_under_gmail_limit(self):
+        import email_template
+
+        issue = {
+            "issueNumber": 31,
+            "date": "2026-12-17",
+            "dateLabel": "17TH DEC 2026",
+            "words": {
+                "english": {
+                    "word": "SYZYGY",
+                    "ipa": "/ˈsɪz.ɪ.dʒi/",
+                    "partOfSpeech": "noun",
+                    "definition": "An alignment of three celestial bodies.",
+                    "example": "The eclipse marked a quiet lunar syzygy.",
+                },
+                "tamil": {
+                    "word": "நேயம்",
+                    "transliteration": "Neyam",
+                    "meaning": "Affection, tenderness, and abiding goodwill.",
+                    "tamilMeaning": "அன்பு, பாசம்",
+                    "example": "அவர்களின் நேயம் காலத்தை வென்றது.",
+                },
+            },
+            "dispatches": [
+                {
+                    "number": 1,
+                    "category": "Essay",
+                    "collection": "The Curious Ledger",
+                    "title": "Lantern on the Pier",
+                    "summary": "A quiet essay beside winter rain.",
+                    "url": "https://pappater.github.io/mockpoet/reader/curious_ledger/lantern_on_the_pier",
+                }
+            ],
+            "kural": {
+                "number": 1,
+                "line1": "அகர முதல எழுத்தெல்லாம் ஆதி",
+                "line2": "பகவன் முதற்றே உலகு",
+                "meaning": "As the letter A leads all letters, the primal source leads the world.",
+            },
+        }
+        rendered = email_template.build_digest_email_html(issue)
+        self.assertIn(".mp-word-col", rendered)
+        self.assertIn("max-width:560px", rendered)
+        eng_idx = rendered.index("SYZYGY")
+        tam_idx = rendered.index("நேயம்")
+        articles_idx = rendered.index("Today&rsquo;s Reading &amp; Articles (1)")
+        self.assertLess(eng_idx, articles_idx)
+        self.assertLess(tam_idx, articles_idx)
+        self.assertLess(len(rendered.encode("utf-8")), email_template.MAX_GMAIL_SAFE_BYTES)
+
+    def test_python_word_search_places_diagonals_in_standard_and_hard_modes(self):
+        import sources
+
+        def count_diagonals_on_grid(grid, words):
+            size = len(grid)
+            diag_dirs = [(1, 1), (-1, 1), (1, -1), (-1, -1)]
+            found = 0
+            for word in words:
+                matched = False
+                for r in range(size):
+                    if matched:
+                        break
+                    for c in range(size):
+                        if matched:
+                            break
+                        for dr, dc in diag_dirs:
+                            er = r + dr * (len(word) - 1)
+                            ec = c + dc * (len(word) - 1)
+                            if 0 <= er < size and 0 <= ec < size:
+                                spelled = "".join(grid[r + dr * i][c + dc * i] for i in range(len(word)))
+                                if spelled == word:
+                                    found += 1
+                                    matched = True
+                                    break
+            return found
+
+        words = [
+            "KURAL", "MONSOON", "LANTERN", "CHENNAI", "POETRY",
+            "HARBOR", "SAARAL", "ANDHI", "RHYTHM", "VESPER",
+            "MARINA", "BANYAN",
+        ]
+        std = sources.build_word_search_puzzle("2026-12-17", words[:10], grid_size=12, difficulty="standard")
+        self.assertEqual(std["size"], 12)
+        self.assertEqual(std["difficulty"], "standard")
+        self.assertGreaterEqual(count_diagonals_on_grid(std["grid"], std["words"]), 4)
+
+        hard = sources.build_word_search_puzzle("2026-12-17", words, grid_size=14, difficulty="hard")
+        self.assertEqual(hard["size"], 14)
+        self.assertEqual(hard["difficulty"], "hard")
+        self.assertEqual(len(hard["words"]), 12)
+        self.assertGreaterEqual(count_diagonals_on_grid(hard["grid"], hard["words"]), 7)
+
+    def test_words_of_the_day_expand_bank_and_reject_duplicate_gemini_word(self):
+        import random
+        import sources
+
+        self.assertGreaterEqual(len(sources.FALLBACK_ENGLISH_WORDS), 60)
+        self.assertGreaterEqual(len(sources.FALLBACK_TAMIL_WORDS), 60)
+
+        # Fallback respects full used history across consecutive calls
+        rng = random.Random("fresh-words-test")
+        seen_eng = set()
+        seen_tam = set()
+        for _ in range(25):
+            used = seen_eng | seen_tam
+            picked = sources.generate_words_of_the_day(rng, recent_words=used, use_gemini=False)
+            eng_w = picked["english"]["word"].lower()
+            tam_w = picked["tamil"]["word"].lower()
+            self.assertNotIn(eng_w, seen_eng)
+            self.assertNotIn(tam_w, seen_tam)
+            seen_eng.add(eng_w)
+            seen_tam.add(tam_w)
+
+        # Gemini returning a duplicate on attempt 1 triggers retry; fresh word on attempt 2 is accepted
+        dup_resp = json.dumps({
+            "english": {"word": "OLDWORD", "definition": "Already used."},
+            "tamil": {"word": "பழையது", "transliteration": "Pazhayathu", "meaning": "Old."},
+        })
+        fresh_resp = json.dumps({
+            "english": {"word": "NIDIFICATION", "definition": "The building of a nest."},
+            "tamil": {"word": "கூடு", "transliteration": "Koodu", "meaning": "A woven nest."},
+        })
+        import types
+
+        fake_helper = types.ModuleType("gist_sync_helper")
+        mock_gen = MagicMock(side_effect=[dup_resp, fresh_resp])
+        fake_helper.generate_text_with_gemini = mock_gen
+
+        with (
+            patch.dict("os.environ", {"GEMINI_API_KEY": "fake-key"}, clear=False),
+            patch.dict(sys.modules, {"gist_sync_helper": fake_helper}),
+        ):
+            out = sources.generate_words_of_the_day(
+                random.Random("retry-test"),
+                recent_words={"oldword", "பழையது", "pazhayathu"},
+                use_gemini=True,
+            )
+            self.assertEqual(mock_gen.call_count, 2)
+            self.assertTrue(out["generatedByGemini"])
+            self.assertEqual(out["english"]["word"], "NIDIFICATION")
+            self.assertEqual(out["tamil"]["word"], "கூடு")
+
 
 if __name__ == "__main__":
     unittest.main()

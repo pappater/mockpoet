@@ -419,6 +419,46 @@
   color: #141416;
 }
 
+.ws-difficulty-toggle {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid #141416;
+  background: #ffffff;
+}
+
+.ws-difficulty-btn {
+  border: none;
+  border-right: 1px solid #141416;
+  background: #ffffff;
+  color: #141416;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.ws-difficulty-btn:last-child {
+  border-right: none;
+}
+
+.ws-difficulty-btn.active {
+  background: #141416;
+  color: #ffffff;
+}
+
+.ws-difficulty-btn:hover:not(.active) {
+  background: #f4f4f0;
+}
+
+.ws-grid--hard .ws-cell {
+  min-height: 31px;
+  font-size: clamp(0.76rem, 1.35vw, 0.94rem);
+}
+
 @media (max-width: 760px) {
   .ws-section {
     padding: 18px 14px;
@@ -432,5 +472,15 @@
   .ws-cell {
     min-height: 27px;
     font-size: 0.8rem;
+  }
+
+  .ws-grid--hard {
+    gap: 2px;
+    padding: 3px;
+  }
+
+  .ws-grid--hard .ws-cell {
+    min-height: 22px;
+    font-size: 0.68rem;
   }
 }

@@ -5,9 +5,11 @@ import {
   resolveSelectedWord,
   describePlacementDirection,
   computeWordSearchStreak,
+  expandWordsForHardMode,
+  WORD_SEARCH_DIFFICULTIES,
 } from '../utils/wordSearchGenerator';
 import { saveWordSearchProgressToFirestore } from '../services/firestoreService';
-import { lookupWordMeaning } from '../data/wordSearchGlossary';
+import { EXTRA_UNIQUE_ENTRIES, lookupWordMeaning } from '../data/wordSearchGlossary';
 import './WordSearchGame.css';
 
 const FOUND_PALETTE = [
@@ -20,6 +22,36 @@ const FOUND_PALETTE = [
 ];
 
 const LOCAL_STORAGE_KEY = 'mockpoet_word_search_guest_v1';
+const HARD_STORAGE_KEY = 'mockpoet_word_search_hard_v1';
+const DIFFICULTY_STORAGE_KEY = 'mockpoet_word_search_difficulty_v1';
+
+function readStoredDifficulty() {
+  try {
+    const val = localStorage.getItem(DIFFICULTY_STORAGE_KEY);
+    return val === 'hard' ? 'hard' : 'standard';
+  } catch {
+    return 'standard';
+  }
+}
+
+function readHardProgressMap() {
+  try {
+    const raw = localStorage.getItem(HARD_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeHardProgressMap(map) {
+  try {
+    localStorage.setItem(HARD_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function readGuestProgressMap() {
   try {
@@ -58,14 +90,65 @@ export default function WordSearchGame({
   onProgressUpdated = null,
   issueDates = [],
 }) {
-  const wordsSignature = (targetWords || []).join(',');
-  const puzzle = useMemo(
-    () => buildWordSearchPuzzle(issueDate || '2026-12-07', targetWords, 12),
+  const [difficulty, setDifficulty] = useState(() => readStoredDifficulty());
+  const isHard = difficulty === 'hard';
+  const difficultyCfg = WORD_SEARCH_DIFFICULTIES[isHard ? 'hard' : 'standard'];
+
+  const handleChangeDifficulty = (nextDiff) => {
+    const normalized = nextDiff === 'hard' ? 'hard' : 'standard';
+    setDifficulty(normalized);
+    try {
+      localStorage.setItem(DIFFICULTY_STORAGE_KEY, normalized);
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
+  const baseWordsSignature = (targetWords || []).join(',');
+  const expanded = useMemo(() => {
+    if (!isHard) {
+      return { words: targetWords || [], extraMeanings: {} };
+    }
+    return expandWordsForHardMode(
+      issueDate || '2026-12-07',
+      targetWords,
+      EXTRA_UNIQUE_ENTRIES,
+      difficultyCfg.maxWords
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [issueDate, wordsSignature]
+  }, [isHard, issueDate, baseWordsSignature, difficultyCfg.maxWords]);
+
+  const effectiveMeanings = useMemo(
+    () => (isHard ? { ...expanded.extraMeanings, ...(wordMeanings || {}) } : wordMeanings || {}),
+    [isHard, expanded.extraMeanings, wordMeanings]
   );
 
-  const savedEntry = progressMap?.[issueDate] || null;
+  const wordsSignature = expanded.words.join(',');
+  const puzzle = useMemo(
+    () =>
+      buildWordSearchPuzzle(
+        issueDate || '2026-12-07',
+        expanded.words,
+        difficultyCfg.gridSize,
+        difficulty
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [issueDate, wordsSignature, difficultyCfg.gridSize, difficulty]
+  );
+
+  const diagonalCount = useMemo(() => {
+    let count = 0;
+    for (const coords of Object.values(puzzle.placements || {})) {
+      if (Array.isArray(coords) && coords.length >= 2) {
+        const dr = coords[1].row - coords[0].row;
+        const dc = coords[1].col - coords[0].col;
+        if (dr !== 0 && dc !== 0) count += 1;
+      }
+    }
+    return count;
+  }, [puzzle.placements]);
+
+  const savedEntry = isHard ? null : progressMap?.[issueDate] || null;
   const [foundWords, setFoundWords] = useState([]);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [anchorCell, setAnchorCell] = useState(null);
@@ -101,7 +184,7 @@ export default function WordSearchGame({
 
   // Separate puzzle navigation from auth identity transitions so signing in never wipes active guest progress
   const userId = user?.uid || '';
-  const puzzleKey = `${issueDate}::${wordsSignature}`;
+  const puzzleKey = `${issueDate}::${difficulty}::${wordsSignature}`;
 
   useEffect(() => {
     const puzzleChanged = prevPuzzleKeyRef.current !== puzzleKey;
@@ -110,6 +193,25 @@ export default function WordSearchGame({
 
     prevPuzzleKeyRef.current = puzzleKey;
     prevUserIdRef.current = userId;
+
+    if (isHard) {
+      if (puzzleChanged) {
+        const hardEntry = readHardProgressMap()?.[issueDate] || null;
+        const validHard = (hardEntry?.foundWords || []).filter((w) => puzzle.words.includes(w));
+        setFoundWords(validHard);
+        setElapsedSeconds(Number(hardEntry?.elapsedSeconds) || 0);
+        updateSelection(null, null);
+        isDraggingRef.current = false;
+        dragMovedRef.current = false;
+        setIsDragging(false);
+        setHintInfo(null);
+        setFeedbackMsg('');
+        setSyncState('idle');
+        setSelectedMeaningWord(puzzle.words[0] || null);
+        setShowAllMeanings(false);
+      }
+      return;
+    }
 
     const validSaved = (savedEntry?.foundWords || []).filter((w) => puzzle.words.includes(w));
     const guestEntry = readGuestProgressMap()?.[issueDate] || null;
@@ -171,7 +273,7 @@ export default function WordSearchGame({
 
   // Sync external Firestore progress load after initial mount without disrupting active clicks or wiping progress
   useEffect(() => {
-    if (!savedEntry) return;
+    if (isHard || !savedEntry) return;
     const validSaved = (savedEntry.foundWords || []).filter((w) => puzzle.words.includes(w));
     setFoundWords((prev) => {
       if (savedEntry.completed === false && validSaved.length === 0 && (Number(savedEntry.elapsedSeconds) || 0) === 0) {
@@ -188,7 +290,7 @@ export default function WordSearchGame({
     if (savedEntry.elapsedSeconds > 0) {
       setElapsedSeconds((prev) => (prev === 0 ? Number(savedEntry.elapsedSeconds) || 0 : prev));
     }
-  }, [savedEntry, puzzle.words, userId]);
+  }, [isHard, savedEntry, puzzle.words, userId]);
 
   // Quiet elapsed counter while puzzle is open and unfinished
   useEffect(() => {
@@ -238,6 +340,13 @@ export default function WordSearchGame({
         elapsedSeconds: nextElapsed,
       };
 
+      if (isHard) {
+        const hardMap = readHardProgressMap();
+        hardMap[issueDate] = { ...payload, difficulty: 'hard' };
+        writeHardProgressMap(hardMap);
+        return;
+      }
+
       if (onProgressUpdated) {
         onProgressUpdated(issueDate, payload);
       }
@@ -257,7 +366,7 @@ export default function WordSearchGame({
         setSyncState('error');
       }
     },
-    [issueDate, onProgressUpdated, puzzle.words.length, user]
+    [isHard, issueDate, onProgressUpdated, puzzle.words.length, user]
   );
 
   const commitSelection = useCallback(
@@ -471,7 +580,7 @@ export default function WordSearchGame({
       ? selectedMeaningWord
       : puzzle.words[0] || null;
   const activeMeaningText = activeMeaningWord
-    ? lookupWordMeaning(activeMeaningWord, wordMeanings)
+    ? lookupWordMeaning(activeMeaningWord, effectiveMeanings)
     : '';
 
   return (
@@ -482,14 +591,34 @@ export default function WordSearchGame({
     >
       <header className="ws-header">
         <div className="ws-title-group">
-          <p className="ws-kicker">DAILY WORD SEARCH &middot; {issueDate}</p>
+          <p className="ws-kicker">
+            DAILY WORD SEARCH &middot; {issueDate} &middot; {puzzle.size}&times;{puzzle.size}
+          </p>
           <h2 className="ws-heading">{themeTitle || 'Editorial Word Search'}</h2>
           <p className="ws-instructions">
-            Tap the first letter and tap the last letter, or drag straight across a word.
+            Words run across, down, diagonal{diagonalCount > 0 ? ` (${diagonalCount} diagonal)` : ''}, and backwards. Tap first &amp; last letter, or drag straight across.
           </p>
         </div>
 
         <div className="ws-metrics-bar">
+          <div className="ws-difficulty-toggle" role="group" aria-label="Word Search difficulty">
+            {['standard', 'hard'].map((key) => {
+              const cfg = WORD_SEARCH_DIFFICULTIES[key];
+              const active = difficulty === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  className={`ws-difficulty-btn ${active ? 'active' : ''}`}
+                  aria-pressed={active}
+                  title={cfg.description}
+                  onClick={() => handleChangeDifficulty(key)}
+                >
+                  {cfg.label}
+                </button>
+              );
+            })}
+          </div>
           <div className="ws-metric-box">
             <span className="ws-metric-label">Found</span>
             <strong className="ws-metric-value">
@@ -514,7 +643,7 @@ export default function WordSearchGame({
       <div className="ws-workspace">
         <div
           ref={gridRef}
-          className="ws-grid"
+          className={`ws-grid ${isHard ? 'ws-grid--hard' : ''}`}
           role="grid"
           aria-label="Word search letter grid"
           style={{ gridTemplateColumns: `repeat(${puzzle.size}, minmax(0, 1fr))` }}
@@ -633,7 +762,7 @@ export default function WordSearchGame({
                   {puzzle.words.map((w) => (
                     <div key={w} className="ws-all-meanings-row">
                       <dt>{w}</dt>
-                      <dd>{lookupWordMeaning(w, wordMeanings) || 'Literary vocabulary entry.'}</dd>
+                      <dd>{lookupWordMeaning(w, effectiveMeanings) || 'Literary vocabulary entry.'}</dd>
                     </div>
                   ))}
                 </dl>

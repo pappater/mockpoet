@@ -364,10 +364,14 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
 
     eng_word = _e(eng.get("word") or "")
     eng_ipa = _e(eng.get("ipa") or "")
+    eng_pos = _e(eng.get("partOfSpeech") or "")
     eng_def = _e(eng.get("definition") or "")
+    eng_example = _e(eng.get("example") or "")
     tam_word = _e(tam.get("word") or "")
     tam_translit = _e(tam.get("transliteration") or "")
     tam_meaning = _e(tam.get("meaning") or "")
+    tam_subdef = _e(tam.get("tamilMeaning") or "")
+    tam_example = _e(tam.get("example") or "")
 
     dispatches = issue.get("dispatches") or []
     dispatch_rows = []
@@ -504,13 +508,30 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
         + '</td></tr>'
     )
 
+    eng_pos_html = f' &middot; {eng_pos}' if eng_pos else ''
+    eng_example_html = (
+        f'<p style="margin:8px 0 0; font-family:Georgia, \'Times New Roman\', serif; font-style:italic; font-size:12.5px; line-height:1.5; color:#C8C8C0;">&ldquo;{eng_example}&rdquo;</p>'
+        if eng_example
+        else ''
+    )
+    tam_subdef_html = (
+        f'<p style="margin:6px 0 0; font-size:12px; line-height:1.48; color:#C8C8C0;">{tam_subdef}</p>'
+        if tam_subdef
+        else ''
+    )
+    tam_example_html = (
+        f'<p style="margin:6px 0 0; font-size:12px; line-height:1.48; font-style:italic; color:#B4B4AC;">&ldquo;{tam_example}&rdquo;</p>'
+        if tam_example
+        else ''
+    )
+
     def render_document(almanac_html, frontpage_html):
         raw_doc = f"""<!doctype html>
 <html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<style>.ws-g td{{width:23px;height:23px;border:1px solid #D2D2CA;text-align:center;vertical-align:middle;font-family:'IBM Plex Mono',Consolas,monospace;font-size:12px;font-weight:700;color:#0E0E0E;padding:0;line-height:23px;}}</style>
+<style>.ws-g td{{width:23px;height:23px;border:1px solid #D2D2CA;text-align:center;vertical-align:middle;font-family:'IBM Plex Mono',Consolas,monospace;font-size:12px;font-weight:700;color:#0E0E0E;padding:0;line-height:23px;}}@media only screen and (max-width:560px){{.mp-word-col{{display:block !important;width:100% !important;box-sizing:border-box !important;border-right:0 !important;border-bottom:1px solid #363631 !important;padding:18px 18px !important;}}.mp-word-col--last{{border-bottom:0 !important;}}.mp-pad-mobile{{padding:18px 16px !important;}}}}</style>
 </head>
 <body style="margin:0; padding:24px 10px; background:#F4F4F0; color:#181818; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:640px; margin:0 auto; background:#FAFAF7; border:1px solid #141414;">
@@ -561,41 +582,50 @@ def build_digest_email_html(issue, site_url="https://pappater.github.io/mockpoet
       </td>
     </tr>
 
-    <!-- 3. SPLIT ROW: INVERTED WORD SIDEBAR + 4 DISPATCHES -->
+    <!-- 3A. FULL-WIDTH TOP BAND: ENGLISH & TAMIL WORDS OF THE DAY (STACKS CLEANLY ON MOBILE) -->
     <tr>
-      <td style="padding:0; border-bottom:1px solid #141414;">
+      <td style="padding:0; background:#0E0E0E; color:#F4F4F0; border-bottom:1px solid #141414;">
         <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
           <tr>
-            <td width="35%" valign="top" style="background:#0E0E0E; color:#F4F4F0; padding:24px 18px; border-right:1px solid #141414;">
-              <p style="margin:0 0 10px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:#D2D2CA;">A Word</p>
-              <p style="margin:0 0 4px; font-family:'Archivo', -apple-system, BlinkMacSystemFont, sans-serif; font-size:16px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#F4F4F0;">
+            <td class="mp-word-col" width="50%" valign="top" style="background:#0E0E0E; color:#F4F4F0; padding:22px 22px; border-right:1px solid #363631;">
+              <p style="margin:0 0 8px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; color:#D2D2CA;">English Word of the Day</p>
+              <p style="margin:0 0 4px; font-family:'Archivo', -apple-system, BlinkMacSystemFont, sans-serif; font-size:19px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#F4F4F0;">
                 {eng_word}
               </p>
-              <p style="margin:0 0 12px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11.5px; letter-spacing:0.04em; color:#D2D2CA;">
-                {eng_ipa}
+              <p style="margin:0 0 10px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11.5px; letter-spacing:0.04em; color:#D2D2CA;">
+                {eng_ipa}{eng_pos_html}
               </p>
-              <p style="margin:0 0 18px; font-size:12px; line-height:1.58; color:#F4F4F0;">
+              <p style="margin:0; font-size:13px; line-height:1.58; color:#F4F4F0;">
                 {eng_def}
               </p>
-              <div style="border-top:1px solid #363631; margin:16px 0;"></div>
-              <p style="margin:0 0 4px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:#D2D2CA;">
-                Tamil Word
-              </p>
-              <p style="margin:0 0 4px; font-size:18px; font-weight:700; color:#F4F4F0;">
+              {eng_example_html}
+            </td>
+            <td class="mp-word-col mp-word-col--last" width="50%" valign="top" style="background:#0E0E0E; color:#F4F4F0; padding:22px 22px;">
+              <p style="margin:0 0 8px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; color:#D2D2CA;">Tamil Word of the Day</p>
+              <p style="margin:0 0 4px; font-size:21px; font-weight:700; color:#F4F4F0;">
                 {tam_word}
               </p>
-              <p style="margin:0 0 8px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11.5px; color:#D2D2CA;">
+              <p style="margin:0 0 10px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:11.5px; color:#D2D2CA;">
                 {tam_translit}
               </p>
-              <p style="margin:0; font-size:12px; line-height:1.5; color:#EAEAE4;">
+              <p style="margin:0; font-size:13px; line-height:1.55; color:#EAEAE4;">
                 {tam_meaning}
               </p>
-            </td>
-            <td width="65%" valign="top" style="padding:22px 22px; background:#FAFAF7;">
-              {dispatches_html}
+              {tam_subdef_html}
+              {tam_example_html}
             </td>
           </tr>
         </table>
+      </td>
+    </tr>
+
+    <!-- 3B. FULL-WIDTH ARTICLES & DISPATCH LIST BELOW -->
+    <tr>
+      <td class="mp-pad-mobile" style="padding:24px 24px; background:#FAFAF7; border-bottom:1px solid #141414;">
+        <p style="margin:0 0 14px; font-family:'IBM Plex Mono', Consolas, monospace; font-size:10px; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; color:#4D4D49; border-bottom:1px solid #D2D2CA; padding-bottom:8px;">
+          Today&rsquo;s Reading &amp; Articles ({len(shown_dispatches)})
+        </p>
+        {dispatches_html}
       </td>
     </tr>
 
