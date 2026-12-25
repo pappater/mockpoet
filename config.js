@@ -260,7 +260,7 @@ const CONFIG = {
   newsWire: {
     gist: {
       username: 'pappater',
-      id: '8928d4c15cc301b463f1347a0e9c28a8'
+      id: '5a17cf2183761a183042fa62b8cc1cc5'
     }
   },
 
