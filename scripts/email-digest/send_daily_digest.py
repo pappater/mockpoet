@@ -28,7 +28,7 @@ from generate_daily_digest import (  # noqa: E402
 )
 
 IST = timezone(timedelta(hours=5, minutes=30))
-MAX_DELIVERY_LOG_DATES = 60
+# Retain full delivery log history so issue numbering remains monotonic.
 CACHE_DELIVERY_LOG_PATH = (
     Path(tempfile.gettempdir()) / "mockpoet_digest_cache" / "delivery_log.json"
 )
@@ -300,10 +300,10 @@ def record_delivery_status(
     gist_log = dict(delivery_state.get("gistLog") or {})
     sent_dates = dict(gist_log.get("sentDates") or {})
     sent_dates[issue_date] = record
-    trimmed_keys = sorted(sent_dates.keys(), reverse=True)[:MAX_DELIVERY_LOG_DATES]
+    ordered_keys = sorted(sent_dates.keys(), reverse=True)
     trimmed_log = {
         "updatedAt": now_ist_iso,
-        "sentDates": {k: sent_dates[k] for k in trimmed_keys},
+        "sentDates": {k: sent_dates[k] for k in ordered_keys},
     }
     encoded = json.dumps(trimmed_log, indent=2, ensure_ascii=False)
 

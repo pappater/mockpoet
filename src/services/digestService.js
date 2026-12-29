@@ -998,13 +998,11 @@ function mergeAndSortIssues(primaryList = [], secondaryList = []) {
     if (!clean || !clean.date) continue;
     byDate.set(clean.date, clean);
   }
-  return Array.from(byDate.values())
-    .sort((a, b) => {
-      const dateCmp = String(b.date || '').localeCompare(String(a.date || ''));
-      if (dateCmp !== 0) return dateCmp;
-      return Number(b.issueNumber || 0) - Number(a.issueNumber || 0);
-    })
-    .slice(0, 45);
+  return Array.from(byDate.values()).sort((a, b) => {
+    const dateCmp = String(b.date || '').localeCompare(String(a.date || ''));
+    if (dateCmp !== 0) return dateCmp;
+    return Number(b.issueNumber || 0) - Number(a.issueNumber || 0);
+  });
 }
 
 async function fetchJsonSafe(url) {
@@ -1651,11 +1649,17 @@ export async function fetchDigestArchive({ forceRefresh = false } = {}) {
       throw new Error('Digest archive is not available yet.');
     }
 
+    const highestIssueNumber = issues.reduce(
+      (maxNum, iss) => Math.max(maxNum, Number(iss?.issueNumber || 0)),
+      Number(remoteData?.highestIssueNumber || 0)
+    );
+
     const payload = {
       title: 'mockpoet Daily Digest Archive',
       masthead: 'MOCKPOET',
       updatedAt: remoteData?.updatedAt || issues[0]?.date || '',
       totalIssues: issues.length,
+      highestIssueNumber,
       issues,
     };
 

@@ -263,6 +263,67 @@ class DigestScheduleAndDedupTests(unittest.TestCase):
             self.assertEqual(out["english"]["word"], "NIDIFICATION")
             self.assertEqual(out["tamil"]["word"], "கூடு")
 
+    def test_archive_keeps_all_issues_and_aborts_instead_of_resetting_on_read_failure(self):
+        from datetime import timedelta
+
+        base_dt = datetime(2026, 11, 1, 6, 0, 0, tzinfo=generate_daily_digest.IST)
+        fifty_issues = [
+            {
+                "date": (base_dt + timedelta(days=i)).strftime("%Y-%m-%d"),
+                "issueNumber": i + 1,
+                "words": {"english": {"word": f"W{i}"}},
+            }
+            for i in range(50)
+        ]
+
+        # 1. Keeping all 50 issues (no 45-issue cap) and advancing past highest_seen_num (e.g. 60)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_archive = Path(tmpdir) / "digest_archive.json"
+            with (
+                patch.object(generate_daily_digest, "CACHE_ARCHIVE_PATH", tmp_archive),
+                patch.object(generate_daily_digest, "ensure_thirukkural_gist", return_value=("k1", None)),
+                patch.object(generate_daily_digest, "ensure_niche_quotes_gist", return_value=("q1", None)),
+                patch.object(
+                    generate_daily_digest,
+                    "load_existing_archive",
+                    return_value=(None, "arch1", fifty_issues, 60, False),
+                ),
+                patch.dict("os.environ", {"GIST_TOKEN": ""}, clear=False),
+                patch.object(
+                    generate_daily_digest,
+                    "build_issue_for_date",
+                    side_effect=lambda dt, num, ex, use_gemini=True: {
+                        "issueNumber": num,
+                        "date": dt.strftime("%Y-%m-%d"),
+                        "dateLabel": generate_daily_digest.format_ordinal_date(dt),
+                        "kural": {"number": 1},
+                        "words": {"english": {"word": "ONWARD"}, "tamil": {"word": "நடை"}},
+                    },
+                ),
+            ):
+                today_issue, payload = generate_daily_digest.generate_and_publish(
+                    force=False, seed_days=30, use_gemini=False
+                )
+            self.assertGreater(len(payload["issues"]), 45)
+            self.assertEqual(payload["totalIssues"], len(payload["issues"]))
+            self.assertEqual(today_issue["issueNumber"], 61)
+            self.assertEqual(payload["highestIssueNumber"], 61)
+
+        # 2. If existing Gist archive read fails, refuse to wipe/reset with 30 fresh issues
+        with (
+            patch.object(generate_daily_digest, "ensure_thirukkural_gist", return_value=("k1", None)),
+            patch.object(generate_daily_digest, "ensure_niche_quotes_gist", return_value=("q1", None)),
+            patch.object(
+                generate_daily_digest,
+                "load_existing_archive",
+                return_value=(None, "arch1", [], 33, True),
+            ),
+        ):
+            with self.assertRaises(RuntimeError):
+                generate_daily_digest.generate_and_publish(
+                    force=False, seed_days=30, use_gemini=False
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

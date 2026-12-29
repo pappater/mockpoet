@@ -149,13 +149,16 @@ export default function DigestSubscribeBar({
     saveUserSettings(next, null);
   };
 
+  const isFeatured = variant === 'featured';
   const rootClasses = [
     'digest-subscribe',
-    variant === 'compact'
-      ? 'digest-subscribe--compact'
-      : variant === 'grid'
-        ? 'digest-subscribe--grid'
-        : 'digest-subscribe--bar',
+    isFeatured
+      ? 'digest-subscribe--featured'
+      : variant === 'compact'
+        ? 'digest-subscribe--compact'
+        : variant === 'grid'
+          ? 'digest-subscribe--grid'
+          : 'digest-subscribe--bar',
     className,
   ]
     .filter(Boolean)
@@ -166,7 +169,9 @@ export default function DigestSubscribeBar({
       <div className="digest-subscribe-row">
         <div className="digest-subscribe-copy">
           <div className="digest-subscribe-head">
-            <span className="digest-subscribe-title">Daily digest</span>
+            <span className="digest-subscribe-title">
+              {isFeatured ? 'Subscribe to the Daily Digest' : 'Daily digest'}
+            </span>
             {typeof subscriberCount === 'number' && (
               <>
                 <span className="digest-subscribe-sep" aria-hidden="true">&middot;</span>
@@ -178,18 +183,20 @@ export default function DigestSubscribeBar({
             )}
             {hasRouter ? (
               <Link to="/digest" className="digest-subscribe-archive-link">
-                Read issues &rarr;
+                {isFeatured ? 'Browse all issues →' : 'Read issues →'}
               </Link>
             ) : (
               <a href="/digest" className="digest-subscribe-archive-link">
-                Read issues &rarr;
+                {isFeatured ? 'Browse all issues →' : 'Read issues →'}
               </a>
             )}
           </div>
           <span className="digest-subscribe-desc">
             {isSubscribed
               ? `Subscribed · ${activeEmail}`
-              : 'MOCKPOET daily words, Thirukkural, short fiction, essays & visual plates.'}
+              : isFeatured
+                ? 'One quiet morning edition every day: English & Tamil words of the day, Thirukkural, essays, short fiction, pocket notes, world news & a fresh word search puzzle.'
+                : 'MOCKPOET daily words, Thirukkural, short fiction, essays & visual plates.'}
           </span>
         </div>
 

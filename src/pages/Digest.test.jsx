@@ -364,6 +364,10 @@ describe('Digest page', () => {
     // Interactive Word Search section
     expect(screen.getByRole('grid', { name: 'Word search letter grid' })).toBeInTheDocument();
 
+    // Archive lists all previous issues without "Last N Days" framing
+    expect(screen.getByRole('heading', { name: 'Previous Issues (2)' })).toBeInTheDocument();
+    expect(screen.queryByText(/Last \d+ Days/i)).not.toBeInTheDocument();
+
     // Archive switching to previous day (verifies legacy plain-string fallback too)
     const olderBtn = screen.getByRole('button', { name: /APRICITY/i });
     fireEvent.click(olderBtn);

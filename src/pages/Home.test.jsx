@@ -94,7 +94,11 @@ describe('Home', () => {
     expect(screen.getAllByText('PUBLISHED ENTRIES').length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(/SPECIMEN PLATE/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/HALFTONE FIELD STUDY/i)).not.toBeInTheDocument();
-    // Only the single clean bottom subscribe bar remains
+    // Clean Colossal-style front: no section index/description/01 COLLECTION clutter
+    expect(screen.queryByText(/COLLECTION$/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/30-day archive/i)).not.toBeInTheDocument();
+    expect(screen.getByText('Subscribe to the Daily Digest')).toBeInTheDocument();
+    // Single prominent subscription form on Home
     expect(screen.getAllByRole('button', { name: 'Subscribe' })).toHaveLength(1);
   });
 

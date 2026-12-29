@@ -932,11 +932,11 @@ export default function Digest({
           </>
         )}
 
-        {/* Last One Month Archive Index */}
+        {/* Full Archive Index */}
         {!loading && !error && issues.length > 0 && (
-          <section className="digest-archive-section" aria-label="Last one month newsletter archive">
+          <section className="digest-archive-section" aria-label="All previous digest issues">
             <div className="digest-archive-header">
-              <h2 className="digest-archive-title">Previous Issues (Last {issues.length} Days)</h2>
+              <h2 className="digest-archive-title">Previous Issues ({issues.length})</h2>
               <span className="digest-archive-hint">Click any date to read that edition</span>
             </div>
 

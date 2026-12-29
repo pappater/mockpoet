@@ -31,9 +31,9 @@
   --shadow-color: rgba(17, 17, 17, 0.05);
   --shadow-strong: rgba(17, 17, 17, 0.16);
 
-  --font-sans: 'Plus Jakarta Sans', 'Noto Serif Tamil', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-brut: 'Plus Jakarta Sans', 'Noto Serif Tamil', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: 'Plus Jakarta Sans', 'Noto Serif Tamil', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', 'Noto Serif Tamil', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-brut: 'Space Grotesk', 'Noto Serif Tamil', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Space Grotesk', 'Noto Serif Tamil', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: 'Source Serif 4', 'Noto Serif Tamil', Georgia, serif;
   --font-mono: 'IBM Plex Mono', monospace;
 

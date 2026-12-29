@@ -13,6 +13,7 @@ import random
 import re
 import sys
 import tempfile
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -41,7 +42,7 @@ from sources import (  # noqa: E402
     select_latlong,
 )
 
-MAX_ARCHIVE_ISSUES = 45
+# Never truncate archive issues; keep all previous editions forever.
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
@@ -65,6 +66,35 @@ def _read_config_digest_gist_id():
     return m.group(1).strip() if m else ""
 
 
+def _max_issue_number_from_delivery_dict(raw_log):
+    highest = 0
+    if not isinstance(raw_log, dict):
+        return 0
+    sent_dates = raw_log.get("sentDates") or {}
+    if isinstance(sent_dates, dict):
+        for rec in sent_dates.values():
+            if isinstance(rec, dict):
+                try:
+                    num = int(rec.get("issueNumber") or 0)
+                    if num > highest:
+                        highest = num
+                except (TypeError, ValueError):
+                    pass
+    return highest
+
+
+def _fetch_raw_gist_json(archive_gist_id, filename):
+    import urllib.request
+
+    raw_url = f"https://gist.githubusercontent.com/pappater/{archive_gist_id}/raw/{filename}"
+    req = urllib.request.Request(
+        raw_url,
+        headers={"Accept": "application/json", "User-Agent": "mockpoet-digest-generator"},
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
 def load_existing_archive():
     gist_token = (os.environ.get("GIST_TOKEN") or "").strip()
     archive_gist_id = (
@@ -73,37 +103,96 @@ def load_existing_archive():
 
     gist_obj = None
     issues = []
+    highest_seen_num = 0
+    loaded_ok = False
 
     if archive_gist_id:
-        try:
-            if gist_token:
-                from github import Github
+        if gist_token:
+            for attempt in range(3):
+                try:
+                    from github import Github
 
-                gist_obj = Github(gist_token).get_gist(archive_gist_id)
-                if "digest_archive.json" in gist_obj.files:
-                    raw = json.loads(gist_obj.files["digest_archive.json"].content or "{}")
+                    gist_obj = Github(gist_token).get_gist(archive_gist_id)
+                    if "digest_archive.json" in gist_obj.files:
+                        raw = json.loads(gist_obj.files["digest_archive.json"].content or "{}")
+                        if isinstance(raw.get("issues"), list):
+                            issues = raw["issues"]
+                            loaded_ok = True
+                        try:
+                            highest_seen_num = max(
+                                highest_seen_num, int(raw.get("highestIssueNumber") or 0)
+                            )
+                        except (TypeError, ValueError):
+                            pass
+                    if "delivery_log.json" in gist_obj.files:
+                        try:
+                            dlog = json.loads(gist_obj.files["delivery_log.json"].content or "{}")
+                            highest_seen_num = max(
+                                highest_seen_num, _max_issue_number_from_delivery_dict(dlog)
+                            )
+                        except Exception:
+                            pass
+                    break
+                except Exception as exc:
+                    print(
+                        f"WARNING: Attempt {attempt + 1}/3 failed to read archive from Gist API ({exc})."
+                    )
+                    if attempt < 2:
+                        time.sleep(1.5 * (attempt + 1))
+
+        if not loaded_ok:
+            for attempt in range(2):
+                try:
+                    raw = _fetch_raw_gist_json(archive_gist_id, "digest_archive.json")
                     if isinstance(raw.get("issues"), list):
                         issues = raw["issues"]
-            else:
-                import urllib.request
+                        loaded_ok = True
+                    try:
+                        highest_seen_num = max(
+                            highest_seen_num, int(raw.get("highestIssueNumber") or 0)
+                        )
+                    except (TypeError, ValueError):
+                        pass
+                    break
+                except Exception as exc:
+                    print(
+                        f"WARNING: Attempt {attempt + 1}/2 failed to read raw archive from Gist ({exc})."
+                    )
+                    if attempt == 0:
+                        time.sleep(1.5)
 
-                raw_url = f"https://gist.githubusercontent.com/pappater/{archive_gist_id}/raw/digest_archive.json"
-                with urllib.request.urlopen(raw_url, timeout=12) as resp:
-                    raw = json.loads(resp.read().decode("utf-8"))
-                    if isinstance(raw.get("issues"), list):
-                        issues = raw["issues"]
-        except Exception as exc:
-            print(f"WARNING: Could not read archive from Gist ({exc}); checking temp cache.")
+        if highest_seen_num == 0 or not gist_token:
+            try:
+                dlog = _fetch_raw_gist_json(archive_gist_id, "delivery_log.json")
+                highest_seen_num = max(
+                    highest_seen_num, _max_issue_number_from_delivery_dict(dlog)
+                )
+            except Exception:
+                pass
 
     if not issues and CACHE_ARCHIVE_PATH.exists():
         try:
             raw = json.loads(CACHE_ARCHIVE_PATH.read_text(encoding="utf-8"))
             if isinstance(raw.get("issues"), list):
                 issues = raw["issues"]
+                loaded_ok = True
+            try:
+                highest_seen_num = max(
+                    highest_seen_num, int(raw.get("highestIssueNumber") or 0)
+                )
+            except (TypeError, ValueError):
+                pass
         except Exception:
             pass
 
-    return gist_obj, archive_gist_id, issues
+    for iss in issues:
+        try:
+            highest_seen_num = max(highest_seen_num, int(iss.get("issueNumber") or 0))
+        except (TypeError, ValueError):
+            pass
+
+    load_failed = bool(archive_gist_id and not loaded_ok)
+    return gist_obj, archive_gist_id, issues, highest_seen_num, load_failed
 
 
 def _collect_recent_used(existing_issues):
@@ -288,6 +377,7 @@ def save_archive_to_gist(
     thirukkural_gist_id="",
     niche_quotes_gist_id="",
     latest_issue=None,
+    highest_issue_number=0,
 ):
     sorted_candidates = sorted(
         issues,
@@ -303,8 +393,6 @@ def save_archive_to_gist(
                 continue
             seen_dates.add(d)
         ordered.append(iss)
-        if len(ordered) >= MAX_ARCHIVE_ISSUES:
-            break
 
     for iss in ordered:
         iss["masthead"] = "MOCKPOET"
@@ -333,10 +421,16 @@ def save_archive_to_gist(
                         image_url=img.get("imageUrl", ""),
                     )
 
+    computed_highest = max(
+        [int(highest_issue_number or 0)]
+        + [int(iss.get("issueNumber") or 0) for iss in ordered]
+    )
+
     payload = {
         "title": "mockpoet Daily Digest Archive",
         "masthead": "MOCKPOET",
         "totalIssues": len(ordered),
+        "highestIssueNumber": computed_highest,
         "archiveGistId": archive_gist_id,
         "thirukkuralGistId": thirukkural_gist_id,
         "nicheQuotesGistId": niche_quotes_gist_id,
@@ -371,7 +465,7 @@ def save_archive_to_gist(
                     "digest_archive.json": InputFileContent(encoded),
                     "README.md": InputFileContent(
                         "# MOCKPOET Daily Digest Archive\n\n"
-                        f"Single source of truth Gist holding the latest {len(ordered)} daily editions for mockpoet.\n"
+                        f"Single source of truth Gist holding all {len(ordered)} daily editions for mockpoet.\n"
                     ),
                 }
                 if latest_issue and latest_issue.get("date"):
@@ -408,10 +502,25 @@ def save_archive_to_gist(
 def generate_and_publish(force=False, seed_days=0, use_gemini=True):
     thirukkural_gist_id, _ = ensure_thirukkural_gist()
     niche_quotes_gist_id, _ = ensure_niche_quotes_gist()
-    gist_obj, archive_gist_id, existing = load_existing_archive()
+    loaded = load_existing_archive()
+    if len(loaded) == 5:
+        gist_obj, archive_gist_id, existing, highest_seen_num, load_failed = loaded
+    else:
+        gist_obj, archive_gist_id, existing = loaded
+        highest_seen_num = max([int(i.get("issueNumber") or 0) for i in existing] or [0])
+        load_failed = False
+
+    if load_failed and not existing:
+        raise RuntimeError(
+            f"Refusing to overwrite existing Digest Archive Gist ({archive_gist_id}) "
+            "because the current archive could not be read. Aborting to preserve issue history."
+        )
 
     now_ist = datetime.now(IST)
     issues = list(existing)
+    running_max_num = max(
+        [int(highest_seen_num or 0)] + [int(i.get("issueNumber") or 0) for i in issues]
+    )
 
     if seed_days > 0 and len(issues) < seed_days:
         existing_dates = {i.get("date") for i in issues}
@@ -421,10 +530,11 @@ def generate_and_publish(force=False, seed_days=0, use_gemini=True):
             dstr = dt.strftime("%Y-%m-%d")
             if dstr not in existing_dates:
                 needed_dates.append(dt)
-        next_num = max([int(i.get("issueNumber") or 0) for i in issues] or [0]) + 1
+        next_num = running_max_num + 1
         for dt in needed_dates:
             iss = build_issue_for_date(dt, next_num, issues, use_gemini=False)
             issues.insert(0, iss)
+            running_max_num = max(running_max_num, next_num)
             next_num += 1
 
     today_str = now_ist.strftime("%Y-%m-%d")
@@ -434,11 +544,17 @@ def generate_and_publish(force=False, seed_days=0, use_gemini=True):
         print(f"Issue for {today_str} (IST) already exists (#{existing_today.get('issueNumber')}).")
         today_issue = existing_today
     else:
+        if existing_today and existing_today.get("issueNumber"):
+            try:
+                running_max_num = max(running_max_num, int(existing_today["issueNumber"]))
+            except (TypeError, ValueError):
+                pass
         issues = [i for i in issues if i.get("date") != today_str]
-        next_issue_num = max([int(i.get("issueNumber") or 0) for i in issues] or [0]) + 1
+        next_issue_num = running_max_num + 1
         today_issue = build_issue_for_date(
             now_ist, next_issue_num, issues, use_gemini=use_gemini
         )
+        running_max_num = max(running_max_num, next_issue_num)
         issues.insert(0, today_issue)
         print(
             f"Generated MOCKPOET Digest Issue #{next_issue_num} ({today_str} IST) "
@@ -452,6 +568,7 @@ def generate_and_publish(force=False, seed_days=0, use_gemini=True):
         thirukkural_gist_id=thirukkural_gist_id,
         niche_quotes_gist_id=niche_quotes_gist_id,
         latest_issue=today_issue,
+        highest_issue_number=running_max_num,
     )
     return today_issue, archive_payload
 

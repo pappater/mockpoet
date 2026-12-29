@@ -212,4 +212,28 @@ describe('digestService', () => {
 
     expect(data.issues[0].newsBriefs.tamilNadu[0].sourceUrl).toMatch(/^https?:\/\//);
   });
+
+  it('preserves all previous issues beyond 45 and exposes highestIssueNumber', async () => {
+    const start = Date.UTC(2026, 9, 1);
+    const sixtyIssues = Array.from({ length: 60 }, (_, idx) => ({
+      issueNumber: idx + 1,
+      date: new Date(start + idx * 86400000).toISOString().slice(0, 10),
+      words: { english: { word: `WORD${idx + 1}` } },
+    }));
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        title: 'mockpoet Daily Digest Archive',
+        highestIssueNumber: 65,
+        issues: sixtyIssues,
+      }),
+    });
+
+    const data = await fetchDigestArchive({ forceRefresh: true });
+    expect(data.issues).toHaveLength(60);
+    expect(data.totalIssues).toBe(60);
+    expect(data.highestIssueNumber).toBe(65);
+    expect(data.issues[0].issueNumber).toBe(60);
+    expect(data.issues[59].issueNumber).toBe(1);
+  });
 });

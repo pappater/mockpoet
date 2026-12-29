@@ -40,6 +40,124 @@
   background: var(--surface-elevated);
 }
 
+.digest-subscribe--featured {
+  width: 100%;
+  padding: 48px 34px;
+  background: var(--primary-color);
+  color: var(--bg-color);
+  border-bottom: 1px solid var(--grid-ink);
+}
+
+.digest-subscribe--featured .digest-subscribe-row {
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px 40px;
+}
+
+.digest-subscribe--featured .digest-subscribe-copy {
+  flex: 1 1 420px;
+  gap: 10px;
+}
+
+.digest-subscribe--featured .digest-subscribe-head {
+  gap: 10px 14px;
+  align-items: baseline;
+}
+
+.digest-subscribe--featured .digest-subscribe-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3.6vw, 2.9rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: var(--bg-color);
+  width: 100%;
+}
+
+.digest-subscribe--featured .digest-subscribe-sep {
+  display: none;
+}
+
+.digest-subscribe--featured .digest-subscribe-count,
+.digest-subscribe--featured .digest-subscribe-archive-link {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bg-color);
+  opacity: 0.85;
+}
+
+.digest-subscribe--featured .digest-subscribe-archive-link:hover {
+  color: var(--bg-color);
+  opacity: 1;
+}
+
+.digest-subscribe--featured .digest-subscribe-desc {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  max-width: 56ch;
+  color: var(--bg-color);
+  opacity: 0.88;
+}
+
+.digest-subscribe--featured .digest-subscribe-controls {
+  flex: 0 1 460px;
+  width: 100%;
+}
+
+.digest-subscribe--featured .digest-subscribe-form {
+  width: 100%;
+  gap: 0;
+  border: 1px solid var(--bg-color);
+}
+
+.digest-subscribe--featured .digest-subscribe-input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  padding: 15px 18px;
+  font-size: 0.96rem;
+  background: var(--bg-color);
+  color: var(--primary-color);
+  border: none;
+  border-radius: 0;
+}
+
+.digest-subscribe--featured .digest-subscribe-btn {
+  padding: 15px 28px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  background: var(--primary-color);
+  color: var(--bg-color);
+  border: none;
+  border-left: 1px solid var(--bg-color);
+  border-radius: 0;
+}
+
+.digest-subscribe--featured .digest-subscribe-btn:hover:not(:disabled) {
+  background: var(--bg-color);
+  color: var(--primary-color);
+}
+
+.digest-subscribe--featured .digest-subscribe-status,
+.digest-subscribe--featured .digest-subscribe-link,
+.digest-subscribe--featured .digest-subscribe-error {
+  color: var(--bg-color);
+}
+
+@media (max-width: 768px) {
+  .digest-subscribe--featured {
+    padding: 34px 20px;
+  }
+
+  .digest-subscribe--featured .digest-subscribe-controls {
+    flex: 1 1 100%;
+  }
+}
+
 .digest-subscribe-row {
   display: flex;
   align-items: center;

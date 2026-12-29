@@ -54,41 +54,13 @@ const SECTION_ORDER = [
 ];
 
 const SECTION_META = {
-  novel: {
-    index: '01',
-    title: 'Novels',
-    note: 'Long-form psychological, coastal, and satirical works.',
-  },
-  non_fiction: {
-    index: '02',
-    title: 'Non-Fiction',
-    note: 'Serialized histories of craft, infrastructure, and everyday mechanisms.',
-  },
-  short_stories: {
-    index: '03',
-    title: 'Short Stories',
-    note: 'Daily tales, stream-of-consciousness voices, and complete story archives.',
-  },
-  poems: {
-    index: '04',
-    title: 'Poetry',
-    note: 'Sangam landscapes, Tamil couplets, and formal verse.',
-  },
-  essays: {
-    index: '05',
-    title: 'Essays',
-    note: 'Reflective essays, technology essays, newspaper editorials, and everyday practical guides.',
-  },
-  drama: {
-    index: '06',
-    title: 'Drama',
-    note: 'Three-act chamber mysteries, comedies, and farce.',
-  },
-  quotes: {
-    index: '07',
-    title: 'Quotes',
-    note: 'Daily bilingual aphorisms, Kurals, and contemplative notes.',
-  },
+  novel: { title: 'Novels' },
+  non_fiction: { title: 'Non-Fiction' },
+  short_stories: { title: 'Short Stories' },
+  poems: { title: 'Poetry' },
+  essays: { title: 'Essays' },
+  drama: { title: 'Drama' },
+  quotes: { title: 'Quotes' },
 };
 
 const CATEGORY_TABS = [
@@ -813,16 +785,15 @@ export default function Home({ user = null, onOpenSettings = null }) {
           </section>
         )}
 
-        {/* Asymmetric Modular Dispatch Wings (Bauhaus / Swiss Exhibition Style) */}
+        {/* Asymmetric Modular Dispatch Wings (Clean Colossal Editorial Style) */}
         <section className="swiss-wings-grid" aria-label="Daily editions and puzzles">
           <Link to="/digest" className="swiss-wing-tile">
             <div className="wing-tile-top">
-              <span className="wing-tile-num">01</span>
+              <span className="wing-tile-title">THE MORNING BROADSHEET</span>
               <span className="wing-tile-arrow">↗</span>
             </div>
             <div className="wing-tile-body">
-              <strong>THE MORNING BROADSHEET</strong>
-              <span>English &amp; Tamil words, Thirukkural couplets &amp; 30-day archive</span>
+              <span>English &amp; Tamil words, Thirukkural couplets &amp; full issue archive</span>
             </div>
             <BitmapHalftone
               variant="broadsheet"
@@ -836,12 +807,11 @@ export default function Home({ user = null, onOpenSettings = null }) {
 
           <Link to="/word-search" className="swiss-wing-tile swiss-wing-tile--inverted">
             <div className="wing-tile-top">
-              <span className="wing-tile-num">02</span>
+              <span className="wing-tile-title">DAILY WORD SEARCH</span>
               <span className="wing-tile-arrow">↗</span>
             </div>
             <div className="wing-tile-body">
-              <strong>DAILY WORD SEARCH</strong>
-              <span>50+ literary grids · Fresh daily puzzle &amp; saved reading streak</span>
+              <span>Literary grids · Fresh daily puzzle, Hard mode &amp; saved streak</span>
             </div>
             <BitmapHalftone
               variant="grid"
@@ -856,11 +826,10 @@ export default function Home({ user = null, onOpenSettings = null }) {
 
           <Link to="/stray-ink" className="swiss-wing-tile">
             <div className="wing-tile-top">
-              <span className="wing-tile-num">03</span>
+              <span className="wing-tile-title">STRAY INK NOTEBOOK</span>
               <span className="wing-tile-arrow">↗</span>
             </div>
             <div className="wing-tile-body">
-              <strong>STRAY INK NOTEBOOK</strong>
               <span>Live verse, marginalia &amp; coastal notes as they arrive</span>
             </div>
             <BitmapHalftone
@@ -875,11 +844,10 @@ export default function Home({ user = null, onOpenSettings = null }) {
 
           <Link to="/bitmaps" className="swiss-wing-tile swiss-wing-tile--inverted">
             <div className="wing-tile-top">
-              <span className="wing-tile-num">04</span>
+              <span className="wing-tile-title">DAILY ILLUSTRATIONS</span>
               <span className="wing-tile-arrow">↗</span>
             </div>
             <div className="wing-tile-body">
-              <strong>DAILY ILLUSTRATIONS</strong>
               <span>Unique animated plates · Non-repeating monochrome ink studies</span>
             </div>
             <BitmapHalftone
@@ -893,6 +861,9 @@ export default function Home({ user = null, onOpenSettings = null }) {
             />
           </Link>
         </section>
+
+        {/* Prominent Home Page Daily Digest Subscription Band */}
+        <DigestSubscribeBar user={user} onOpenSettings={onOpenSettings} variant="featured" />
 
         {/* Ruler Tick Divider + Filter & Search Toolbar */}
         <section id="library-catalog" className="swiss-filter-bar" aria-label="Filter library">
@@ -1050,34 +1021,11 @@ export default function Home({ user = null, onOpenSettings = null }) {
         {!loading && !error && (
           <div className="swiss-catalog-stack">
             {groupedBooks.map(({ type, items }) => {
-              const meta = SECTION_META[type] || { index: '00', title: 'Library', note: '' };
+              const meta = SECTION_META[type] || { title: 'Library' };
               return (
                 <section key={type} id={`section-${type}`} className="swiss-genre-band">
                   <header className="swiss-genre-banner">
-                    <div className="swiss-genre-banner-head">
-                      <div className="swiss-genre-index-box">{meta.index}</div>
-                      <h2 className="swiss-genre-title-mega">{meta.title}</h2>
-                    </div>
-
-                    <div className="swiss-genre-banner-meta">
-                      {meta.note && <p className="swiss-genre-note">{meta.note}</p>}
-                      <div className="swiss-genre-meta-foot">
-                        <div className="swiss-ruler-ticks" aria-hidden="true">
-                          <span />
-                          <span />
-                          <span />
-                          <span />
-                          <span />
-                          <span />
-                          <span />
-                          <span />
-                        </div>
-                        <span className="swiss-genre-count">
-                          {String(items.length).padStart(2, '0')}{' '}
-                          {items.length === 1 ? 'COLLECTION' : 'COLLECTIONS'}
-                        </span>
-                      </div>
-                    </div>
+                    <h2 className="swiss-genre-title-mega">{meta.title}</h2>
                   </header>
 
                   <div className="swiss-book-grid">
@@ -1111,11 +1059,6 @@ export default function Home({ user = null, onOpenSettings = null }) {
             })}
           </div>
         )}
-
-        {/* Bottom Monochrome Subscription Strip */}
-        <div className="swiss-subscribe-footer">
-          <DigestSubscribeBar user={user} onOpenSettings={onOpenSettings} variant="grid" />
-        </div>
       </div>
     </main>
   );
