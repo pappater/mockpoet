@@ -298,7 +298,7 @@ export const CONFIG = {
   newsWire: {
     gist: {
       username: 'pappater',
-      id: 'ba117b9db81d9685e2dbe56d93e7a0ff'
+      id: 'cc39abbdba2a0617fad890b4080ec8fb'
     }
   },
 
